@@ -1,6 +1,7 @@
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
-import { hrefFor, navigate } from "../hooks/useRoute";
+import { UpgradeButton } from "../components/UpgradeButton";
+import { hrefFor } from "../hooks/useRoute";
 
 type Props = {
   isOpen: boolean;
@@ -39,13 +40,7 @@ export function HomeScreen({ isOpen, countdown }: Props) {
           )}
         </button>
         {busiSection.enabled ? (
-          <button
-            className="busi-upgrade-btn home-upgrade-btn"
-            type="button"
-            onClick={() => navigate({ name: "busiDays" })}
-          >
-            {busiSection.upgradeLabel}
-          </button>
+          <UpgradeButton label={busiSection.upgradeLabel} disabled />
         ) : null}
       </div>
       <div className="peek-row">
