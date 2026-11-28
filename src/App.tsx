@@ -12,6 +12,8 @@ import { BusiScreen } from "./screens/BusiScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { MenuScreen } from "./screens/MenuScreen";
 import { RecipeScreen } from "./screens/RecipeScreen";
+import { SurveyAnswersScreen } from "./screens/SurveyAnswersScreen";
+import { SurveyDayScreen } from "./screens/SurveyDayScreen";
 import {
   formatHms,
   isMomentReached,
@@ -58,7 +60,8 @@ export default function App() {
 
   const busiUnlocked =
     busiSection.enabled &&
-    isMomentReached(nowMs, busiSection.unlockAt, appConfig.timeZone);
+    (import.meta.env.DEV ||
+      isMomentReached(nowMs, busiSection.unlockAt, appConfig.timeZone));
 
   const countdown = formatHms(
     remainingMs(nowMs, appConfig.mainUnlockAt, appConfig.timeZone),
@@ -89,7 +92,13 @@ export default function App() {
         navigate({ name: "home" });
       }
     }
-    if ((route.name === "busi" || route.name === "busiDays") && !busiUnlocked) {
+    if (
+      (route.name === "busi" ||
+        route.name === "busiDays" ||
+        route.name === "survey" ||
+        route.name === "answers") &&
+      !busiUnlocked
+    ) {
       navigate({ name: mainOpen ? "menu" : "home" });
     }
   }, [route, mainOpen, dishStates, busiUnlocked]);
@@ -104,6 +113,10 @@ export default function App() {
     screen = <BusiScreen />;
   } else if (route.name === "busiDays" && busiUnlocked) {
     screen = <BusiDaysScreen nowMs={nowMs} />;
+  } else if (route.name === "survey" && busiUnlocked) {
+    screen = <SurveyDayScreen day={route.day} />;
+  } else if (route.name === "answers" && busiUnlocked) {
+    screen = <SurveyAnswersScreen />;
   } else if (route.name === "dish") {
     const found = dishStates.find((item) => item.dish.id === route.id);
     if (found && mainOpen) {
