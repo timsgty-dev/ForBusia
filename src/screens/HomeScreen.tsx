@@ -40,7 +40,11 @@ export function HomeScreen({ isOpen, countdown }: Props) {
           )}
         </button>
         {busiSection.enabled ? (
-          <UpgradeButton label={busiSection.upgradeLabel} disabled />
+          <UpgradeButton
+            label={busiSection.upgradeLabel}
+            disabled={!import.meta.env.DEV}
+            onClick={() => navigate({ name: "busiDays" })}
+          />
         ) : null}
       </div>
       <div className="peek-row">
