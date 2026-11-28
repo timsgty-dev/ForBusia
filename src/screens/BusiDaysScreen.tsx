@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { busiSection } from "../config/busi";
 import { hrefFor } from "../hooks/useRoute";
 import { getBusiDays } from "../time/busiDays";
@@ -6,6 +7,8 @@ import { surveyQuestions } from "../config/survey";
 import {
   getLocalSurveyAnswers,
   isRemoteSurveyConfigured,
+  loadAllSurveyAnswers,
+  supabase,
 } from "../lib/surveyAnswers";
 
 type Props = {
@@ -15,7 +18,34 @@ type Props = {
 export function BusiDaysScreen({ nowMs }: Props) {
   const unlockedDays = getBusiDays(nowMs, appConfig.timeZone);
   const answers = getLocalSurveyAnswers();
+  const [remoteAnsweredDays, setRemoteAnsweredDays] = useState<number[] | null>(
+    null,
+  );
   const localPreview = import.meta.env.DEV;
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    let active = true;
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return;
+
+      try {
+        const savedAnswers = await loadAllSurveyAnswers();
+        if (active) {
+          setRemoteAnsweredDays([
+            ...new Set(savedAnswers.map((answer) => answer.day)),
+          ]);
+        }
+      } catch {
+        // Keep the local respondent status visible if remote loading fails.
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className="screen busi-days-screen" aria-labelledby="busi-days-title">
@@ -39,7 +69,7 @@ export function BusiDaysScreen({ nowMs }: Props) {
               (isRemoteSurveyConfigured
                 ? answer.synced === true
                 : localPreview),
-          );
+          ) || remoteAnsweredDays?.includes(question.day) === true;
 
           return unlocked ? (
             <a

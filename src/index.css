@@ -637,13 +637,19 @@ h2 {
 }
 
 .busi-day-button.is-answered {
-  border-color: #9bc7e5;
+  border-color: #91c9a1;
+  background: linear-gradient(110deg, #f4fff5, #dff4e4);
+  color: #285c3a;
 }
 
 .survey-day-indicator {
   color: var(--pink-deep);
   font-size: 1.45rem;
   line-height: 1;
+}
+
+.busi-day-button.is-answered .survey-day-indicator {
+  color: #398b52;
 }
 
 .survey-answers-link {
