@@ -26,7 +26,7 @@ export function HomeScreen({ isOpen, countdown }: Props) {
           disabled
         >
           {isOpen ? (
-            <span className="open-status">{appConfig.alreadyOpenLabel}</span>
+            <span className="open-status">{appConfig.startLabel}</span>
           ) : (
             <>
               <small>
