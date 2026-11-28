@@ -36,7 +36,7 @@ export function SurveyAnswersScreen() {
 
   useEffect(() => {
     if (!supabase) {
-      setAnswers(getLocalSurveyAnswers());
+      if (import.meta.env.DEV) setAnswers(getLocalSurveyAnswers());
       return;
     }
 
@@ -81,6 +81,15 @@ export function SurveyAnswersScreen() {
     {},
   );
 
+  if (!import.meta.env.DEV && !isRemoteSurveyConfigured) {
+    return (
+      <section className="screen survey-answers-screen">
+        <a className="back" href={hrefFor({ name: "busiDays" })}>Назад</a>
+        <p className="card survey-empty">Просмотр ответов пока недоступен.</p>
+      </section>
+    );
+  }
+
   return (
     <section className="screen survey-answers-screen" aria-labelledby="answers-title">
       <a className="back" href={hrefFor({ name: "busiDays" })}>Назад</a>
@@ -88,8 +97,8 @@ export function SurveyAnswersScreen() {
 
       {isRemoteSurveyConfigured && !signedIn ? (
         <form className="card survey-login-card" onSubmit={signIn}>
-          <h2>Вход автора</h2>
-          <p className="survey-hint">Войди в аккаунт владельца Supabase, чтобы увидеть ответы.</p>
+          <h2>Ответы участников</h2>
+          <p className="survey-hint">Войди, чтобы посмотреть сохранённые ответы.</p>
           <label className="survey-login-field">
             <span>Почта</span>
             <input

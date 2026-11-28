@@ -36,7 +36,9 @@ export function BusiDaysScreen({ nowMs }: Props) {
           const answered = answers.some(
             (answer) =>
               answer.day === question.day &&
-              (!isRemoteSurveyConfigured || answer.synced === true),
+              (isRemoteSurveyConfigured
+                ? answer.synced === true
+                : localPreview),
           );
 
           return unlocked ? (
@@ -64,9 +66,11 @@ export function BusiDaysScreen({ nowMs }: Props) {
           );
         })}
       </div>
-      <a className="survey-answers-link" href={hrefFor({ name: "answers" })}>
-        Посмотреть ответы
-      </a>
+      {localPreview || isRemoteSurveyConfigured ? (
+        <a className="survey-answers-link" href={hrefFor({ name: "answers" })}>
+          Посмотреть ответы
+        </a>
+      ) : null}
     </section>
   );
 }

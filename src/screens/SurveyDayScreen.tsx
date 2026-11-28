@@ -44,6 +44,17 @@ export function SurveyDayScreen({ day }: Props) {
     );
   }
 
+  if (!import.meta.env.DEV && !isRemoteSurveyConfigured) {
+    return (
+      <section className="screen survey-screen">
+        <a className="back" href={hrefFor({ name: "busiDays" })}>Назад</a>
+        <p className="card survey-message">
+          Анкета пока недоступна. Попробуй зайти немного позже.
+        </p>
+      </section>
+    );
+  }
+
   const isMulti = question.kind === "multi";
   const pickedOptions = Array.isArray(answer) ? answer : [];
   const textValue = typeof answer === "string" ? answer : "";
@@ -177,8 +188,8 @@ export function SurveyDayScreen({ day }: Props) {
         ) : null}
         <p className="survey-privacy-note">
           {isRemoteSurveyConfigured
-            ? "Ответ сохранится и будет виден автору анкеты."
-            : "Локальный preview: ответ хранится только в этом браузере. После подключения Supabase его сможет видеть автор анкеты."}{" "}
+            ? "Ответ увидит автор анкеты. После сохранения изменить его будет нельзя."
+            : "Локальный preview: ответ останется в этом браузере. После сохранения изменить его будет нельзя."}{" "}
           Не указывай пароли, адрес и другие секретные данные.
         </p>
         {error ? <p className="survey-error" role="alert">{error}</p> : null}
