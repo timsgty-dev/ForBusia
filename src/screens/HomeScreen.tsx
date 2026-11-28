@@ -1,7 +1,7 @@
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
 import { UpgradeButton } from "../components/UpgradeButton";
-import { hrefFor } from "../hooks/useRoute";
+import { hrefFor, navigate } from "../hooks/useRoute";
 
 type Props = {
   isOpen: boolean;
