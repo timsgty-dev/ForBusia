@@ -9,7 +9,6 @@ export const appConfig = {
   mainUnlockAt: "2026-11-25T00:00:00",
   homeEyebrow: "для тебя",
   homeLead: "Что же нас ждёт?",
-  startLabel: "Начать",
   alreadyOpenLabel: "Уже открыто",
   actionsPeekLabel: "А где муся?",
   actionsPeekAria: "Действия сейчас",

@@ -145,9 +145,37 @@ h2 {
   padding: 20px;
 }
 
+.home-magnifier {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  margin: 0 0 16px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 26px rgba(65, 137, 198, 0.13);
+  font-size: 4.6rem;
+  line-height: 1;
+}
+
+.countdown-btn.is-open {
+  min-height: 104px;
+  background: linear-gradient(180deg, #c7ddec, #a9c3d8);
+  box-shadow: 0 10px 24px rgba(65, 112, 150, 0.1);
+}
+
 .countdown-btn:disabled {
   cursor: default;
   opacity: 0.96;
+}
+
+.countdown-btn.is-open:disabled {
+  opacity: 0.66;
+}
+
+.open-status {
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
 .countdown-btn small {

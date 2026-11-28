@@ -17,21 +17,26 @@ export function HomeScreen({ isOpen, countdown }: Props) {
         <h1 id="home-lead" className="lead">
           {appConfig.homeLead}
         </h1>
-        <button className="countdown-btn" type="button" disabled>
-          <small>
-            {isOpen
-              ? appConfig.alreadyOpenLabel
-              : countdown === "00:00:00"
-                ? "Ещё закрыто"
-                : "Откроется через"}
-          </small>
-          <strong aria-live="polite">
-            {isOpen
-              ? appConfig.startLabel
-              : countdown === "00:00:00"
-                ? "—"
-                : countdown}
-          </strong>
+        <div className="home-magnifier" aria-hidden="true">
+          🔍
+        </div>
+        <button
+          className={`countdown-btn${isOpen ? " is-open" : ""}`}
+          type="button"
+          disabled
+        >
+          {isOpen ? (
+            <span className="open-status">{appConfig.alreadyOpenLabel}</span>
+          ) : (
+            <>
+              <small>
+                {countdown === "00:00:00" ? "Ещё закрыто" : "Откроется через"}
+              </small>
+              <strong aria-live="polite">
+                {countdown === "00:00:00" ? "—" : countdown}
+              </strong>
+            </>
+          )}
         </button>
         {busiSection.enabled ? (
           <button
