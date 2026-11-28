@@ -42,7 +42,6 @@ export function HomeScreen({ isOpen, countdown }: Props) {
         {busiSection.enabled ? (
           <UpgradeButton
             label={busiSection.upgradeLabel}
-            disabled={!import.meta.env.DEV}
             onClick={() => navigate({ name: "busiDays" })}
           />
         ) : null}
