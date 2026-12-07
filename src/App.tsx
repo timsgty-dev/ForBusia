@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ComplimentPopup } from "./components/ComplimentPopup";
 import { PreviewBar } from "./components/PreviewBar";
 import { appConfig } from "./config/app";
 import { busiSection } from "./config/busi";
@@ -145,6 +146,7 @@ export default function App() {
       </span>
       <PreviewBar preview={preview} />
       {screen}
+      <ComplimentPopup />
     </div>
   );
 }
