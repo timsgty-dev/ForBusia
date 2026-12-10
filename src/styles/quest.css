@@ -1,0 +1,1157 @@
+/* ---------- Quest map (dev-only draft) ---------- */
+
+.quest-screen {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.quest-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding:
+    calc(8px + var(--safe-top))
+    calc(12px + var(--safe-right))
+    8px
+    calc(12px + var(--safe-left));
+}
+
+.quest-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.14);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.quest-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.quest-title {
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quest-subtitle {
+  margin: 1px 0 0;
+  text-align: left;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quest-progress {
+  flex: none;
+  position: relative;
+  width: 72px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.14);
+  overflow: hidden;
+}
+
+.quest-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #a9dcff, var(--pink-deep));
+  transition: width 0.4s ease;
+}
+
+.quest-progress span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.quest-map-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-top: 1px solid rgba(36, 69, 101, 0.08);
+}
+
+.quest-map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  background: #eef3f0;
+}
+
+.quest-map-wrap:active {
+  cursor: grabbing;
+}
+
+.quest-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* static layers: stroke widths in screen px, scaled by --ws with zoom */
+.wm-outside { fill: #eef1ee; }
+.wm-districts path { stroke: #fff; stroke-width: calc(1px * var(--ws)); vector-effect: non-scaling-stroke; }
+.wm-water { fill: #8fc7ef; fill-rule: evenodd; }
+.wm-river { fill: none; stroke: #8fc7ef; stroke-width: calc(1.6px * var(--ws)); vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.wm-rail { fill: none; stroke: #9aa4ae; stroke-width: calc(1px * var(--ws)); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.wm-road { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.wm-road-tertiary { stroke: #ffffff; stroke-width: calc(1px * var(--ws)); }
+.wm-road-secondary { stroke: #fffbe8; stroke-width: calc(1.6px * var(--ws)); }
+.wm-road-primary { stroke: #ffe08a; stroke-width: calc(2.2px * var(--ws)); }
+.wm-road-trunk { stroke: #ffb86b; stroke-width: calc(2.6px * var(--ws)); }
+.wm-road-motorway { stroke: #f08a6b; stroke-width: calc(3px * var(--ws)); }
+.wm-group-borders path { fill: none; stroke: rgba(36, 69, 101, 0.45); stroke-width: calc(1.3px * var(--ws)); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.wm-city { fill: none; stroke: #244565; stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+.wm-labels text {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.wm-label-group {
+  font-family: Fredoka, Nunito, sans-serif;
+  font-weight: 700;
+  fill: #244565;
+  letter-spacing: 0.04em;
+}
+
+.wm-label-district {
+  font-weight: 700;
+  fill: #3d5f80;
+}
+
+.qm-pin { cursor: pointer; outline: none; }
+
+.qm-pin-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.quest-map-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quest-map-controls-left {
+  right: auto;
+  left: 10px;
+  flex-direction: row;
+}
+
+.quest-map-controls button {
+  min-width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.18);
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quest-map-controls button.wide {
+  font-size: 0.8rem;
+  padding: 0 12px;
+}
+
+.quest-map-attrib {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 0.62rem;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.7);
+  padding: 1px 5px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.quest-legend {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.quest-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quest-legend span {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(36, 69, 101, 0.2);
+}
+
+.quest-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(36, 69, 101, 0.28);
+  animation: qm-fade 0.2s ease;
+}
+
+.quest-sheet {
+  width: min(430px, 100%);
+  background: #fff;
+  border-radius: 28px 28px 0 0;
+  padding: 22px 22px calc(22px + var(--safe-bottom));
+  box-shadow: 0 -12px 36px rgba(65, 137, 198, 0.2);
+  text-align: center;
+  animation: qm-slide 0.25s ease;
+}
+
+.quest-sheet-emoji { font-size: 2.6rem; }
+.quest-sheet p { line-height: 1.45; margin: 10px 0 18px; }
+
+.quest-sheet-done,
+.quest-sheet-close {
+  width: 100%;
+  min-height: var(--tap);
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quest-sheet-done {
+  background: linear-gradient(180deg, #a9dcff, var(--pink-deep));
+  color: #fff;
+  margin-bottom: 8px;
+}
+
+.quest-sheet-close {
+  background: var(--blush);
+  color: var(--ink);
+}
+
+@keyframes qm-fade { from { opacity: 0; } }
+@keyframes qm-slide { from { transform: translateY(40px); opacity: 0; } }
+
+.quest-map-wrap .quest-legend {
+  position: absolute;
+  left: calc(10px + var(--safe-left));
+  bottom: calc(10px + var(--safe-bottom));
+  max-width: calc(100% - 130px);
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.16);
+  gap: 4px 10px;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.quest-map-wrap .quest-map-attrib {
+  bottom: calc(4px + var(--safe-bottom));
+}
+
+/* Quest: bottom bar, Telegram-like chats, tasks and ideas (dev-only draft). */
+
+/* ---------- bottom bar: one rectangle split in three ---------- */
+
+.quest-bottom-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(36, 69, 101, 0.14);
+  overflow: hidden;
+}
+
+.quest-bottom-bar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.quest-bottom-bar a + a {
+  border-left: 1px solid rgba(36, 69, 101, 0.12);
+}
+
+.quest-bottom-bar a span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.quest-bottom-bar a.is-active {
+  background: var(--blush);
+  color: var(--pink-deep);
+}
+
+/* ---------- page frame for the quest sub-screens ---------- */
+
+.quest-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 0 40px rgba(36, 69, 101, 0.08);
+}
+
+.tg-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+  background: #fff;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.tg-header-title {
+  flex: 1;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+.tg-icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--pink-deep);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.tg-icon-btn:hover {
+  background: #f2f6fa;
+}
+
+.tg-icon-spacer:hover {
+  background: none;
+}
+
+.tg-header-count {
+  flex: none;
+  min-width: 40px;
+  font-weight: 800;
+  color: var(--pink-deep);
+  text-align: right;
+}
+
+/* ---------- avatar ---------- */
+
+.chat-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.chat-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- chat list ---------- */
+
+.tg-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px;
+  padding: 0 14px;
+  height: 40px;
+  border-radius: 999px;
+  background: #f1f3f6;
+  color: #8a96a3;
+}
+
+.tg-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.tg-list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  color: var(--ink);
+}
+
+.tg-row:hover {
+  background: #f4f7fa;
+}
+
+.tg-row-main {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid #eef1f4;
+  padding-bottom: 8px;
+  margin-bottom: -8px;
+}
+
+.tg-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tg-row-top strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+}
+
+.tg-row-top time {
+  flex: none;
+  font-size: 0.78rem;
+  color: #8a96a3;
+}
+
+.tg-row-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: #7d8995;
+}
+
+.tg-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: #8a96a3;
+}
+
+/* ---------- conversation ---------- */
+
+.tg-chat-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.tg-chat-head strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.02rem;
+}
+
+.tg-hearts {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 0.95rem;
+  color: #f07a98;
+}
+
+.tg-hearts span:not(.is-full) {
+  opacity: 0.55;
+}
+
+.tg-typing-status {
+  font-size: 0.72rem;
+  color: var(--pink-deep);
+}
+
+.tg-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px) 0 0 / 46px 46px,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.25) 0 2px, transparent 3px) 0 0 / 60px 60px,
+    linear-gradient(160deg, #d6ebcf, #bcdcc8 45%, #c9e1ea);
+}
+
+.tg-messages-inner {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 12px 10px;
+}
+
+.tg-day {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.tg-day span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(55, 90, 70, 0.32);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.tg-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.tg-msg.is-last {
+  margin-bottom: 6px;
+}
+
+.tg-msg.is-me {
+  justify-content: flex-end;
+}
+
+.tg-avatar-gap {
+  flex: none;
+  width: 34px;
+}
+
+.tg-bubble {
+  position: relative;
+  max-width: min(78%, 480px);
+  padding: 6px 10px 6px 11px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tg-msg.is-me .tg-bubble {
+  background: #effdde;
+}
+
+.tg-msg.is-them.is-last .tg-bubble {
+  border-bottom-left-radius: 4px;
+}
+
+.tg-msg.is-me.is-last .tg-bubble {
+  border-bottom-right-radius: 4px;
+}
+
+.tg-meta {
+  float: right;
+  margin: 6px 0 -4px 10px;
+  font-size: 0.7rem;
+  color: #8a96a3;
+  white-space: nowrap;
+}
+
+.tg-msg.is-me .tg-meta {
+  color: #5fae5d;
+}
+
+.tg-ticks {
+  margin-left: 3px;
+  letter-spacing: -3px;
+}
+
+.tg-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.tg-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9aa7b3;
+  animation: tg-dot 1s ease-in-out infinite;
+}
+
+.tg-typing i:nth-child(2) { animation-delay: 0.15s; }
+.tg-typing i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes tg-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.tg-compose {
+  flex: none;
+  background: #fff;
+  border-top: 1px solid #edf0f3;
+  padding-bottom: var(--safe-bottom);
+}
+
+.tg-suggestions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 10px 2px;
+  scrollbar-width: none;
+}
+
+.tg-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.tg-suggestions button {
+  flex: none;
+  border: 1px solid #b8d8f2;
+  background: #f3f9ff;
+  color: #2f78b5;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tg-suggestions button:hover {
+  background: #e3f1fe;
+}
+
+.tg-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 10px;
+}
+
+.tg-input-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: #f1f3f6;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.tg-send {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #7cc4f5, var(--pink-deep));
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.tg-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tg-send:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+/* ---------- task list ---------- */
+
+.quest-task-list,
+.quest-ideas {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f6f9fc;
+}
+
+.quest-task-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(36, 69, 101, 0.07);
+}
+
+.quest-task-emoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--blush);
+  font-size: 1.4rem;
+}
+
+.quest-task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.quest-task-text strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.quest-task-list li.is-done .quest-task-text {
+  opacity: 0.6;
+}
+
+.quest-task-check {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #b8d8f2;
+  background: #fff;
+  color: #fff;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.quest-task-check[aria-pressed="true"] {
+  border-color: #5bbf7c;
+  background: #5bbf7c;
+}
+
+/* ---------- ideas ---------- */
+
+.quest-ideas li {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(36, 69, 101, 0.07);
+}
+
+.quest-ideas li span {
+  font-size: 1.5rem;
+}
+
+.quest-ideas li strong {
+  display: block;
+  margin-top: 4px;
+}
+
+.quest-ideas li p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* ---------- typed map pins (see questMarkers.ts) ---------- */
+
+.qp-shape {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.qp-inner { fill: #fff; }
+
+.qp-emoji {
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.qp-shadow {
+  fill: rgba(36, 69, 101, 0.28);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-shadow 1.6s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+.qp-body {
+  animation: qp-bounce 1.6s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+.qp-still .qp-body,
+.qp-still .qp-shadow {
+  animation: none;
+}
+
+.qp-badge circle {
+  fill: #fff;
+  stroke: var(--pin);
+  stroke-width: 2;
+}
+
+.qp-badge text {
+  font-size: 10px;
+  font-weight: 900;
+  fill: var(--pin);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+@keyframes qp-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes qp-shadow {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.75); opacity: 0.6; }
+}
+
+/* red: pulsing ring around the head */
+.qp-ring {
+  fill: none;
+  stroke: var(--pin);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-ring 1.4s ease-out infinite;
+}
+
+@keyframes qp-ring {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+/* purple: bigger (scale in markup) + soft breathing glow */
+.qp-glow {
+  fill: var(--pin);
+  opacity: 0.25;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes qp-glow {
+  0%, 100% { transform: scale(0.9); opacity: 0.18; }
+  50% { transform: scale(1.25); opacity: 0.38; }
+}
+
+/* pink: beating heart badge */
+.qp-duo .qp-badge > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-heartbeat 1.1s ease-in-out infinite;
+}
+
+@keyframes qp-heartbeat {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.35); }
+  30% { transform: scale(1.05); }
+  45% { transform: scale(1.25); }
+}
+
+/* gold: twinkling sparkles */
+.qp-sparkles text {
+  font-size: 9px;
+  fill: #f5c400;
+  stroke: #fff;
+  stroke-width: 0.6px;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-twinkle 1.5s ease-in-out infinite;
+}
+
+.qp-sparkles text:nth-child(2) { animation-delay: 0.5s; }
+.qp-sparkles text:nth-child(3) { animation-delay: 1s; }
+
+@keyframes qp-twinkle {
+  0%, 100% { transform: scale(0.4); opacity: 0.2; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+/* blue: speech badge gently "talks" */
+.qp-character .qp-badge > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qp-talk 2s ease-in-out infinite;
+}
+
+@keyframes qp-talk {
+  0%, 70%, 100% { transform: rotate(0); }
+  78% { transform: rotate(-14deg); }
+  86% { transform: rotate(12deg); }
+  94% { transform: rotate(-6deg); }
+}
+
+/* orange: dashed outline, still, a little faded */
+.qp-locked .qp-shape {
+  stroke: #fff;
+  stroke-dasharray: 4 3;
+}
+
+.qp-locked .qp-emoji {
+  opacity: 0.55;
+}
+
+/* white: archive */
+.qp-archive {
+  opacity: 0.8;
+}
+
+.qp-archive .qp-shape {
+  stroke: #9aa7b3;
+  stroke-width: 1.6;
+}
+
+.qp-archive .qp-inner {
+  fill: #eef2f5;
+}
+
+.qp-archive .qp-emoji {
+  opacity: 0.5;
+}
+
+.qp-archive .qp-badge circle {
+  stroke: #9aa7b3;
+}
+
+.qp-archive .qp-badge text {
+  fill: #5fae5d;
+}
+
+.qp-icon {
+  flex: none;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qp-body, .qp-shadow, .qp-ring, .qp-glow, .qp-sparkles text,
+  .qp-duo .qp-badge > *, .qp-character .qp-badge > * {
+    animation: none;
+  }
+}
+
+.qm-pin:focus-visible .qp-shape {
+  stroke: #244565;
+  stroke-width: 3;
+}
+
+/* ---------- rules button (header, next to the counter) ---------- */
+
+.quest-rules-btn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--pink-deep);
+  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.14);
+  font-size: 1.1rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* ---------- task sheet additions ---------- */
+
+.quest-sheet .qp-icon {
+  display: block;
+  margin: 0 auto 4px;
+}
+
+.quest-kind-chip {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pin) 14%, white);
+  color: color-mix(in srgb, var(--pin) 80%, #244565);
+  border: 1px solid color-mix(in srgb, var(--pin) 35%, white);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.quest-sheet-note {
+  margin: -8px 0 14px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.quest-sheet-note.is-urgent {
+  color: #e5484d;
+}
+
+.quest-sheet-chat {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: #e8f3fd;
+  color: #2f78b5;
+  font-weight: 800;
+}
+
+/* ---------- rules sheet ---------- */
+
+.quest-rules {
+  max-height: 88dvh;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.quest-rules h2 {
+  text-align: center;
+}
+
+.quest-rules h3 {
+  margin: 14px 0 2px;
+  font-size: 1rem;
+}
+
+.quest-rules-intro {
+  margin: 0 0 8px !important;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.quest-rules-markers {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quest-rules-markers li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: #f6f9fc;
+}
+
+.quest-rules-markers li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.quest-rules-markers strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.quest-rules-markers em {
+  font-size: 0.78rem;
+  color: #8a96a3;
+}
+
+/* task list with typed pins */
+.quest-task-text small {
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.quest-task-list li.is-archive {
+  opacity: 0.65;
+}
+
+.quest-task-list li.is-locked .quest-task-text > span {
+  font-style: italic;
+}

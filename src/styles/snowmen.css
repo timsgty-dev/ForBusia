@@ -1,0 +1,75 @@
+/* ---------- Snowmen running over the snow before the Events open ---------- */
+
+/* lies on the edge of the snowdrift, above the buttons */
+.snowmen {
+  position: absolute;
+  inset: auto 0 calc(100% - 6px);
+  height: 0;
+  pointer-events: none;
+}
+
+.snowmen-pair {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  animation: snowmen-run var(--run) linear both;
+}
+
+.snowman { position: relative; width: 62px; }
+.snowman.is-bow { width: 56px; }
+
+.snowman svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: snowman-hop 0.42s infinite;
+}
+
+/* the one in the hat is a little late for every hop */
+.snowman.is-hat svg,
+.snowman.is-hat .snowman-puff { animation-delay: -0.17s; }
+
+.snowman-puff {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(160, 186, 220, 0.5);
+  animation: snowman-puff 0.42s ease-out infinite;
+}
+
+.snowman-puff + .snowman-puff {
+  --up: -20px;
+  left: 4px;
+  width: 7px;
+  height: 7px;
+}
+
+@keyframes snowmen-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100vw); }
+}
+
+/* squash on the ground, stretch in the air */
+@keyframes snowman-hop {
+  0%, 100% {
+    transform: scale(1.1, 0.88) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  50% {
+    transform: translateY(-20px) scale(0.96, 1.05) rotate(9deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+}
+
+@keyframes snowman-puff {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(-24px, var(--up, -9px)) scale(0.5); }
+}

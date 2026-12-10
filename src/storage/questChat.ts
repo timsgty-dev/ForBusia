@@ -1,0 +1,46 @@
+import { chatContacts } from "../config/questChat";
+
+export type ChatMessage = {
+  id: string;
+  from: "me" | "them";
+  text: string;
+  at: number;
+};
+
+const KEY = "kotik.quest.chat.v1";
+
+type Store = Record<string, ChatMessage[]>;
+
+function readStore(): Store {
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? (parsed as Store) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Messages for a contact: saved history, or the config's starting messages. */
+export function readChat(contactId: string): ChatMessage[] {
+  const saved = readStore()[contactId];
+  if (Array.isArray(saved)) return saved;
+  const contact = chatContacts.find((c) => c.id === contactId);
+  const now = Date.now();
+  return (contact?.messages ?? []).map((m, i) => ({
+    id: `seed-${i}`,
+    from: m.from,
+    text: m.text,
+    at: now - m.minutesAgo * 60_000,
+  }));
+}
+
+export function writeChat(contactId: string, messages: ChatMessage[]) {
+  try {
+    const store = readStore();
+    store[contactId] = messages;
+    window.localStorage.setItem(KEY, JSON.stringify(store));
+  } catch {
+    // storage unavailable: chat just won't persist
+  }
+}

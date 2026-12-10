@@ -1,0 +1,80 @@
+import { useMemo, useState } from "react";
+import { ChatAvatar } from "../components/quest/ChatAvatar";
+import { QuestBottomBar } from "../components/quest/QuestBottomBar";
+import { chatContacts, questChatConfig } from "../config/questChat";
+import { hrefFor } from "../hooks/useRoute";
+import { formatListTime } from "../lib/chatTime";
+import { readChat } from "../storage/questChat";
+
+/** Telegram-like list of people: search on top, rows with round photo. */
+export function QuestChatsScreen() {
+  const [query, setQuery] = useState("");
+
+  const rows = useMemo(
+    () =>
+      chatContacts
+        .map((contact) => {
+          const messages = readChat(contact.id);
+          return { contact, last: messages[messages.length - 1] ?? null };
+        })
+        // newest conversation first, like Telegram
+        .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
+    [],
+  );
+
+  const q = query.trim().toLocaleLowerCase("ru");
+  const visible = q
+    ? rows.filter(({ contact }) => contact.name.toLocaleLowerCase("ru").includes(q))
+    : rows;
+
+  return (
+    <section className="quest-page" aria-labelledby="chats-title">
+      <header className="tg-header">
+        <a className="tg-icon-btn" href={hrefFor({ name: "quest" })} aria-label="К карте">
+          ←
+        </a>
+        <h1 id="chats-title" className="tg-header-title">
+          {questChatConfig.title}
+        </h1>
+        <span className="tg-icon-btn tg-icon-spacer" aria-hidden="true" />
+      </header>
+
+      <div className="tg-search">
+        <span aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={questChatConfig.searchPlaceholder}
+          aria-label={questChatConfig.searchPlaceholder}
+        />
+      </div>
+
+      <ul className="tg-list">
+        {visible.map(({ contact, last }) => (
+          <li key={contact.id}>
+            <a className="tg-row" href={hrefFor({ name: "questChat", id: contact.id })}>
+              <ChatAvatar contact={contact} size={54} />
+              <span className="tg-row-main">
+                <span className="tg-row-top">
+                  <strong>{contact.name}</strong>
+                  {last ? <time>{formatListTime(last.at)}</time> : null}
+                </span>
+                <span className="tg-row-preview">
+                  {last
+                    ? `${last.from === "me" ? "Вы: " : ""}${last.text}`
+                    : contact.status}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+        {visible.length === 0 ? (
+          <li className="tg-empty">{questChatConfig.emptySearch}</li>
+        ) : null}
+      </ul>
+
+      <QuestBottomBar active="questChats" />
+    </section>
+  );
+}

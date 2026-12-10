@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { ComplimentPopup } from "./components/ComplimentPopup";
 import { PreviewBar } from "./components/PreviewBar";
 import { appConfig } from "./config/app";
@@ -7,7 +14,6 @@ import { dishes } from "./config/dishes";
 import { useNow } from "./hooks/useNow";
 import { navigate, useRoute } from "./hooks/useRoute";
 import { readPreviewFromLocation, resolveNowMs } from "./preview/preview";
-import { ActionsScreen } from "./screens/ActionsScreen";
 import { BusiDaysScreen } from "./screens/BusiDaysScreen";
 import { BusiScreen } from "./screens/BusiScreen";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -26,6 +32,26 @@ import { wallStringToUtcMs } from "./time/warsaw";
 function readPreview() {
   return readPreviewFromLocation(window.location.search);
 }
+
+// Quest is a secret local-only draft: neither it nor its map data get into the
+// site build, and shared screens must not mention it.
+const QuestRoutes = import.meta.env.DEV
+  ? lazy(() =>
+      import("./screens/QuestRoutes").then((m) => ({
+        default: m.QuestRoutes,
+      })),
+    )
+  : null;
+
+const EventsScreen = lazy(() =>
+  import("./screens/EventsScreen").then((m) => ({ default: m.EventsScreen })),
+);
+
+const HomeEventCard = lazy(() =>
+  import("./components/home/HomeEventCard").then((m) => ({
+    default: m.HomeEventCard,
+  })),
+);
 
 export default function App() {
   const route = useRoute();
@@ -91,6 +117,10 @@ export default function App() {
     [nowMs, preview],
   );
 
+  const isQuest = import.meta.env.DEV && route.name.startsWith("quest");
+  // these screens paint the whole viewport themselves
+  const isWide = route.name === "home" || (isQuest && QuestRoutes !== null);
+
   useEffect(() => {
     if (route.name === "menu" && !mainOpen) {
       navigate({ name: "home" });
@@ -115,10 +145,30 @@ export default function App() {
     }
   }, [route, mainOpen, dishStates, busiUnlocked, surveyDayUnlocked]);
 
-  let screen = <HomeScreen isOpen={mainOpen} countdown={countdown} />;
+  let screen = (
+    <HomeScreen
+      isOpen={mainOpen}
+      countdown={countdown}
+      nowMs={nowMs}
+      onStart={
+        import.meta.env.DEV ? () => navigate({ name: "quest" }) : undefined
+      }
+      eventCard={<HomeEventCard nowMs={nowMs} />}
+    />
+  );
 
-  if (route.name === "now") {
-    screen = <ActionsScreen />;
+  if (isQuest && QuestRoutes) {
+    screen = (
+      <Suspense fallback={null}>
+        <QuestRoutes route={route} />
+      </Suspense>
+    );
+  } else if (route.name === "events") {
+    screen = (
+      <Suspense fallback={null}>
+        <EventsScreen />
+      </Suspense>
+    );
   } else if (route.name === "menu" && mainOpen) {
     screen = <MenuScreen dishes={dishStates} busiUnlocked={busiUnlocked} />;
   } else if (route.name === "busi" && busiUnlocked) {
@@ -137,7 +187,9 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell${isWide ? " app-shell-wide" : ""}`}
+    >
       <span className="decor decor-cloud" aria-hidden="true">
         ☁️
       </span>

@@ -10,11 +10,8 @@ export const appConfig = {
   homeEyebrow: "для тебя",
   homeLead: "Что же нас ждёт?",
   startLabel: "Начать",
-  alreadyOpenLabel: "Уже открыто",
-  actionsPeekLabel: "А где муся?",
-  actionsPeekAria: "Действия сейчас",
+  startHint: "Скоро",
   menuTitle: "Сегодня в меню",
   lockedDishLabel: "Откроется позже",
   recipeLaterLabel: "Рецепт будет добавлен позже",
-  scheduleLaterLabel: "Расписание будет добавлено позже",
 } as const;

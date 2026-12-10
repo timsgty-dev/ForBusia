@@ -20,7 +20,6 @@ export function readPreviewFromLocation(
     at: null,
     main: null,
     dishes: null,
-    demoSchedule: false,
   };
 
   if (!allowed) return disabled;
@@ -36,7 +35,6 @@ export function readPreviewFromLocation(
     at: params.get("at"),
     main: mainRaw === "open" || mainRaw === "closed" ? mainRaw : null,
     dishes: dishesRaw === "all" || dishesRaw === "none" ? dishesRaw : null,
-    demoSchedule: params.get("schedule") === "demo",
   };
 }
 
@@ -51,17 +49,10 @@ export function writePreviewParams(
   const nextMain = patch.main === undefined ? params.get("main") : patch.main;
   const nextDishes =
     patch.dishes === undefined ? params.get("dishes") : patch.dishes;
-  const nextSchedule =
-    patch.demoSchedule === undefined
-      ? params.get("schedule")
-      : patch.demoSchedule
-        ? "demo"
-        : null;
 
   setOrDelete(params, "at", nextAt);
   setOrDelete(params, "main", nextMain);
   setOrDelete(params, "dishes", nextDishes);
-  setOrDelete(params, "schedule", nextSchedule);
 
   const text = params.toString();
   return text ? `?${text}` : "?preview=1";

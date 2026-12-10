@@ -2,23 +2,37 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { name: "home" }
-  | { name: "now" }
   | { name: "menu" }
   | { name: "busi" }
   | { name: "busiDays" }
   | { name: "survey"; day: number }
   | { name: "answers" }
+  | { name: "events" }
+  | { name: "quest" }
+  | { name: "questTasks" }
+  | { name: "questChats" }
+  | { name: "questChat"; id: string }
+  | { name: "questIdeas" }
   | { name: "dish"; id: string };
 
 function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "") || "/";
   const clean = path.startsWith("/") ? path : `/${path}`;
   if (clean === "/" || clean === "") return { name: "home" };
-  if (clean === "/now") return { name: "now" };
   if (clean === "/menu") return { name: "menu" };
   if (clean === "/busi") return { name: "busi" };
   if (clean === "/busi/days") return { name: "busiDays" };
   if (clean === "/busi/answers") return { name: "answers" };
+  if (clean === "/events") return { name: "events" };
+  // Draft: the site build must not even contain its addresses.
+  if (import.meta.env.DEV) {
+    if (clean === "/quest") return { name: "quest" };
+    if (clean === "/quest/tasks") return { name: "questTasks" };
+    if (clean === "/quest/chat") return { name: "questChats" };
+    if (clean === "/quest/ideas") return { name: "questIdeas" };
+    const questChat = /^\/quest\/chat\/([^/]+)$/.exec(clean);
+    if (questChat) return { name: "questChat", id: decodeURIComponent(questChat[1]) };
+  }
   const surveyDay = /^\/busi\/day\/(\d+)$/.exec(clean);
   if (surveyDay) {
     const day = Number(surveyDay[1]);
@@ -31,13 +45,21 @@ function parseHash(hash: string): Route {
 
 export function hrefFor(route: Route): string {
   if (route.name === "home") return "#/";
-  if (route.name === "now") return "#/now";
   if (route.name === "menu") return "#/menu";
   if (route.name === "busi") return "#/busi";
   if (route.name === "busiDays") return "#/busi/days";
   if (route.name === "answers") return "#/busi/answers";
+  if (route.name === "events") return "#/events";
+  if (import.meta.env.DEV) {
+    if (route.name === "quest") return "#/quest";
+    if (route.name === "questTasks") return "#/quest/tasks";
+    if (route.name === "questChats") return "#/quest/chat";
+    if (route.name === "questIdeas") return "#/quest/ideas";
+    if (route.name === "questChat") return `#/quest/chat/${encodeURIComponent(route.id)}`;
+  }
   if (route.name === "survey") return `#/busi/day/${route.day}`;
-  return `#/dish/${encodeURIComponent(route.id)}`;
+  if (route.name === "dish") return `#/dish/${encodeURIComponent(route.id)}`;
+  return "#/";
 }
 
 export function navigate(route: Route) {

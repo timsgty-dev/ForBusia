@@ -13,7 +13,6 @@ export function PreviewBar({ preview }: Props) {
       at: preview.at,
       main: preview.main,
       dishes: preview.dishes,
-      demoSchedule: preview.demoSchedule,
       ...patch,
     });
     const url = `${next}${window.location.hash || "#/"}`;
@@ -47,12 +46,6 @@ export function PreviewBar({ preview }: Props) {
         </button>
         <button type="button" onClick={() => apply({ dishes: "all" })}>
           Блюда открыты
-        </button>
-        <button
-          type="button"
-          onClick={() => apply({ demoSchedule: !preview.demoSchedule })}
-        >
-          {preview.demoSchedule ? "Скрыть демо-расписание" : "Демо-расписание"}
         </button>
       </div>
     </div>

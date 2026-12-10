@@ -1,0 +1,120 @@
+/* ---------- Gift-wrapped card on the home screen ---------- */
+
+.gift {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.gift-inside { display: grid; min-width: 0; }
+.gift.is-wrapped .gift-inside { visibility: hidden; }
+
+.gift-paper {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 9px rgba(60, 16, 30, 0.28));
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* each half is a full sheet cut along the same ragged line */
+.gift-half {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 9px), #e0a02a calc(50% - 9px) calc(50% - 7px), #ffcf5e calc(50% - 7px) calc(50% + 7px), #e0a02a calc(50% + 7px) calc(50% + 9px), transparent calc(50% + 9px)),
+    linear-gradient(0deg, transparent calc(50% - 9px), #e0a02a calc(50% - 9px) calc(50% - 7px), #ffcf5e calc(50% - 7px) calc(50% + 7px), #e0a02a calc(50% + 7px) calc(50% + 9px), transparent calc(50% + 9px)),
+    /* folded corners of the paper */
+    linear-gradient(128deg, rgba(70, 5, 25, 0.28) 19%, rgba(255, 255, 255, 0.16) 19.6% 20.6%, transparent 21%),
+    linear-gradient(-52deg, rgba(70, 5, 25, 0.28) 19%, rgba(255, 255, 255, 0.16) 19.6% 20.6%, transparent 21%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%23ffe9d6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M9 4v10M4.7 6.500l8.600 5M4.7 11.500l8.600-5'/%3E%3Ccircle cx='27' cy='27' r='2.2' fill='%23ffe9d6' stroke='none'/%3E%3C/svg%3E"),
+    #b8283f;
+}
+
+.gift-half.is-left {
+  clip-path: polygon(-5% -5%, 50% -5%, 47% 12%, 53% 25%, 47% 40%, 54% 54%, 47% 68%, 53% 82%, 48% 105%, -5% 105%);
+}
+
+.gift-half.is-right {
+  clip-path: polygon(105% -5%, 50% -5%, 47% 12%, 53% 25%, 47% 40%, 54% 54%, 47% 68%, 53% 82%, 48% 105%, 105% 105%);
+}
+
+.gift-bow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 84px;
+  margin: -32px 0 0 -42px;
+}
+
+.gift-tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 11px 4px;
+  border-radius: 8px;
+  background: #fff7ea;
+  color: #7a1b30;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.3;
+  transform: rotate(-5deg);
+}
+
+.gift-new {
+  position: absolute;
+  top: -10px;
+  left: -8px;
+  padding: 3px 11px 4px;
+  border-radius: 10px 10px 10px 3px;
+  background: #c62f48;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(122, 27, 48, 0.3);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+  transform: rotate(-7deg);
+  animation: gift-new 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s both;
+}
+
+/* waiting to be opened: a small shake now and then */
+.gift.is-wrapped .gift-paper { animation: gift-shake 4.5s ease-in-out 1.5s infinite; }
+
+.gift.is-tearing .gift-paper { cursor: default; }
+.gift.is-tearing .gift-bow { animation: gift-bow 0.7s ease-in both; }
+.gift.is-tearing .gift-tag { animation: gift-tag 0.6s ease-in both; }
+.gift.is-tearing .is-left { animation: gift-left 0.85s cubic-bezier(0.5, 0, 0.8, 0.6) 0.15s both; }
+.gift.is-tearing .is-right { animation: gift-right 0.85s cubic-bezier(0.5, 0, 0.8, 0.6) 0.15s both; }
+
+@keyframes gift-shake {
+  0%, 12%, 100% { transform: none; }
+  2%, 6%, 10% { transform: rotate(-2deg) scale(1.02); }
+  4%, 8% { transform: rotate(2deg) scale(1.02); }
+}
+
+@keyframes gift-bow {
+  30% { transform: scale(1.2) rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-90px) rotate(35deg) scale(0.8); }
+}
+
+@keyframes gift-tag { to { opacity: 0; transform: translate(26px, 60px) rotate(40deg); } }
+
+@keyframes gift-left {
+  25% { transform: translateX(-7px) rotate(-3deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-85px, 75px) rotate(-34deg); }
+}
+
+@keyframes gift-right {
+  25% { transform: translateX(7px) rotate(3deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(85px, 75px) rotate(34deg); }
+}
+
+@keyframes gift-new { from { opacity: 0; transform: rotate(14deg) scale(0.3); } }
