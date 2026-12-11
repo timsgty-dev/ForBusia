@@ -1,0 +1,145 @@
+/* ---------- Орешек visiting the home snow ---------- */
+
+/* the edge of the snowdrift, like the snowmen */
+.ov-layer {
+  position: absolute;
+  inset: auto 0 calc(100% - 6px);
+  z-index: 3;
+  height: 0;
+  pointer-events: none;
+}
+
+.ov-actor {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.ov-body {
+  transform-origin: 50% 100%;
+}
+
+.ov-body canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* the little hole his face left in the snow */
+.ov-hole {
+  position: absolute;
+  top: -4px;
+  width: 34px;
+  height: 10px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #b9cbe2 0%, #d5e2f2 55%, #eef4fb 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(70, 100, 150, 0.35),
+    0 -1px 0 1px rgba(255, 255, 255, 0.9);
+  animation: ov-hole-in 0.25s ease-out both;
+}
+
+.ov-puff {
+  position: absolute;
+  top: -8px;
+  width: 0;
+  height: 0;
+}
+
+.ov-puff i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(160, 186, 220, 0.5);
+  animation: ov-puff 0.7s ease-out both;
+}
+
+.ov-puff i:nth-child(1) { --dx: -30px; --dy: -26px; }
+.ov-puff i:nth-child(2) { --dx: -14px; --dy: -40px; width: 7px; height: 7px; }
+.ov-puff i:nth-child(3) { --dx: 4px; --dy: -34px; }
+.ov-puff i:nth-child(4) { --dx: 22px; --dy: -24px; width: 6px; height: 6px; }
+.ov-puff i:nth-child(5) { --dx: 34px; --dy: -12px; }
+.ov-puff i:nth-child(6) { --dx: -38px; --dy: -8px; width: 6px; height: 6px; }
+
+/* what he says */
+.ov-bubble {
+  position: absolute;
+  right: 36px;
+  bottom: calc(100% + 4px);
+  width: max-content;
+  max-width: min(240px, 62vw);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 18px 18px 4px 18px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 8px 20px rgba(20, 30, 60, 0.25);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: auto;
+  cursor: default;
+  animation: ov-bubble-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.ov-bubble.is-tappable {
+  cursor: pointer;
+  animation:
+    ov-bubble-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    ov-bubble-call 1.6s ease-in-out 1.2s infinite;
+}
+
+.ov-bubble small {
+  display: block;
+  margin-top: 4px;
+  color: #8a6a3f;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* an invisible pad over the locked «Начать» that counts the taps */
+.ov-catcher {
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hm-start.is-nudged { animation: ov-nudge 0.32s ease; }
+
+@keyframes ov-hole-in {
+  from { transform: scale(0.3); opacity: 0; }
+}
+
+@keyframes ov-puff {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.5); }
+}
+
+@keyframes ov-bubble-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.6); transform-origin: 100% 100%; }
+}
+
+@keyframes ov-bubble-call {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes ov-nudge {
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  45% { transform: translateX(5px) rotate(1deg); }
+  70% { transform: translateX(-3px); }
+}

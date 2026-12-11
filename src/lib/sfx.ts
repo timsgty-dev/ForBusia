@@ -226,3 +226,168 @@ export function sfxRip() {
     });
   }
 }
+
+/* ---------- Орешек ---------- */
+
+/** Runs `play` as soon as sound is allowed: now, or right after the first tap. */
+export function whenSoundReady(play: () => void): () => void {
+  if (ctx && ctx.state !== "closed") {
+    play();
+    return () => {};
+  }
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    off();
+    // let the tap open the context first
+    window.setTimeout(play, 0);
+  };
+  const off = () => {
+    for (const type of ["pointerdown", "touchend", "click", "keydown"]) {
+      window.removeEventListener(type, go, true);
+    }
+  };
+  for (const type of ["pointerdown", "touchend", "click", "keydown"]) {
+    window.addEventListener(type, go, true);
+  }
+  return () => {
+    done = true;
+    off();
+  };
+}
+
+type Vowel = "a" | "i" | "o";
+const vowels: Record<Vowel, [number, number, number][]> = {
+  a: [[850, 5, 1], [1450, 7, 0.5], [2800, 9, 0.15]],
+  i: [[480, 5, 1], [2600, 9, 0.35], [3400, 10, 0.12]],
+  o: [[560, 5, 1], [950, 6, 0.45], [2600, 10, 0.08]],
+};
+
+/** One syllable of a small high voice: his «ха», «хи», «ой». */
+function syllable(at: number, pitch: number, length: number, vowel: Vowel, loud: number, endPitch = pitch * 0.9, pan = 0) {
+  const r = ready();
+  if (!r) return;
+  const c = r.ctx;
+  const mouth = c.createGain();
+  const panner = c.createStereoPanner();
+  panner.pan.value = pan;
+  panner.connect(r.out);
+  for (const [freq, q, level] of vowels[vowel]) {
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.value = level * 2.2;
+    mouth.connect(f).connect(g).connect(panner);
+  }
+  const env = c.createGain();
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(loud, at + 0.02);
+  env.gain.setTargetAtTime(0, at + length * 0.6, length / 5);
+  env.connect(mouth);
+  const osc = c.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(pitch, at);
+  osc.frequency.linearRampToValueAtTime(endPitch, at + length);
+  osc.connect(env);
+  osc.start(at);
+  osc.stop(at + length + 0.15);
+  // the breathy «х» before the vowel
+  hiss(at - 0.03, { from: 2400, q: 0.8, peak: loud * 0.5, length: 0.06 });
+}
+
+/** Light quick steps on the snow for `lengthS`, moving across the stereo field. */
+export function sfxSteps(lengthS: number, stepS = 0.12, fromPan = 0, toPan = 0, delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const count = Math.max(1, Math.round(lengthS / stepS));
+  for (let i = 0; i < count; i += 1) {
+    const at = r.now + delayS + i * stepS;
+    const pan = fromPan + ((toPan - fromPan) * i) / count;
+    const r2 = ready();
+    if (!r2) return;
+    const src = r2.ctx.createBufferSource();
+    src.buffer = noise(r2.ctx);
+    const f = r2.ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = i % 2 ? 1700 : 1300;
+    f.Q.value = 1.2;
+    const g = r2.ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.11, at + 0.004);
+    g.gain.setTargetAtTime(0, at + 0.01, 0.018);
+    const p = r2.ctx.createStereoPanner();
+    p.pan.value = pan;
+    src.connect(f).connect(g).connect(p).connect(r2.out);
+    src.start(at, Math.random() * 0.8, 0.1);
+  }
+}
+
+/** «Ой!» — he trips. */
+export function sfxOops(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  syllable(r.now + delayS, 620, 0.22, "o", 0.3, 980);
+}
+
+/** Face first into the snow. */
+export function sfxFlop(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { filter: "lowpass", from: 2200, to: 300, peak: 0.32, attack: 0.008, length: 0.35 });
+  tone(at, 120, { peak: 0.28, length: 0.2, slideTo: 55, slideS: 0.12 });
+}
+
+/** Shakes the snow off himself: «брр». */
+export function sfxShake(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  for (let i = 0; i < 9; i += 1) {
+    hiss(r.now + delayS + i * 0.045, { from: 2600, q: 1, peak: 0.08, length: 0.035 });
+  }
+  syllable(r.now + delayS + 0.05, 300, 0.4, "o", 0.12, 260);
+}
+
+/** «Пс-с». */
+export function sfxPsst() {
+  const r = ready();
+  if (!r) return;
+  hiss(r.now, { filter: "highpass", from: 1500, peak: 0.2, length: 0.03 });
+  hiss(r.now + 0.08, { filter: "highpass", from: 4500, peak: 0.14, attack: 0.05, length: 0.45 });
+  hiss(r.now + 0.62, { filter: "highpass", from: 4500, peak: 0.12, attack: 0.04, length: 0.35 });
+}
+
+/** A speech bubble pops up. */
+export function sfxBubble() {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, 700, { peak: 0.14, length: 0.14, slideTo: 1400, slideS: 0.06 });
+}
+
+/** A tap on a locked button: a dull «bonk». */
+export function sfxLocked() {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, 220, { type: "square", peak: 0.07, length: 0.1, slideTo: 160, slideS: 0.08 });
+  tone(r.now, 110, { peak: 0.2, length: 0.12 });
+}
+
+/** He can barely hold his laughter: a stifled «хи». */
+export function sfxSnicker() {
+  const r = ready();
+  if (!r) return;
+  syllable(r.now, 760, 0.09, "i", 0.12, 720);
+}
+
+/** Bursts out laughing: «ха-ха-ха-ха!». */
+export function sfxLaugh() {
+  const r = ready();
+  if (!r) return;
+  const pitches = [640, 700, 660, 610, 570, 540, 520];
+  pitches.forEach((pitch, i) => {
+    syllable(r.now + i * 0.16, pitch, 0.12, i % 3 === 2 ? "i" : "a", 0.3 - i * 0.025, pitch * 0.88);
+  });
+}

@@ -6,6 +6,7 @@ import {
 } from "../config/survey";
 import { SurveyFinale } from "../components/SurveyFinale";
 import { plannedEvents } from "../config/events";
+import { oreshekVisits } from "../config/oreshekVisits";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { sfxSelect, sfxSuccess } from "../lib/sfx";
 import {
@@ -102,6 +103,10 @@ export function SurveyDayScreen({ day }: Props) {
       // the last answer gets its own show with sounds of its own
       if (day === surpriseDay) setFinale(true);
       else sfxSuccess();
+      // Орешек waits for her on the home snow after these answers
+      if (day === oreshekVisits.runDay || day === oreshekVisits.prankDay) {
+        window.setTimeout(() => navigate({ name: "home" }), 1400);
+      }
     } catch {
       setError(
         "Не удалось сохранить ответ. Проверь подключение и попробуй ещё раз.",

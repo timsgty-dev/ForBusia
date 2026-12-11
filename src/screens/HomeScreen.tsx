@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { HomeCard } from "../components/home/HomeCard";
+import { OreshekVisit } from "../components/home/OreshekVisit";
 import { ChimneyCat, HomeSky, HomeTown } from "../components/home/HomeScene";
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
@@ -55,7 +56,8 @@ export function HomeScreen({
   const part = dayPart(nowMs, appConfig.timeZone);
   // once every answer is saved on this phone the survey card has done its
   // job; it stays on other devices, so the author still reaches the answers
-  const answered = answeredSurveyDays().size;
+  const answeredDays = answeredSurveyDays();
+  const answered = answeredDays.size;
   return (
     <section
       className={`hm is-${part}`}
@@ -76,6 +78,7 @@ export function HomeScreen({
         <svg className="hm-drift" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 31V15C40 4 78 6 120 14s82 9 128 1 98-14 152 2v14Z" />
         </svg>
+        <OreshekVisit answered={answeredDays} />
         <nav className="hm-nav" aria-label="Разделы">
           {isOpen ? (
             <button
