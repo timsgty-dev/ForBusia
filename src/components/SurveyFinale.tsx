@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import {
+  sfxChime,
+  sfxCount,
+  sfxPlops,
+  sfxSparkle,
+  sfxThud,
+} from "../lib/sfx";
 import "../styles/survey-finale.css";
 
 type Phase = "count" | "candy" | "fly" | "close" | "text";
@@ -61,6 +68,21 @@ export function SurveyFinale({ days, onDone }: Props) {
     }
     return () => window.clearTimeout(id);
   }, [phase, ticked, days]);
+
+  // sounds, in step with the CSS of survey-finale.css
+  useEffect(() => {
+    if (phase === "count" && ticked > 0) sfxCount(ticked - 1);
+  }, [phase, ticked]);
+
+  useEffect(() => {
+    if (phase === "candy") sfxSparkle(0.1);
+    // a chocolate reaches the box at about 85% of its flight
+    if (phase === "fly")
+      sfxPlops(days, (FLY_MS * 0.85) / 1000, FLY_STAGGER_MS / 1000);
+    // the lid lands at the end of its 0.55s fall
+    if (phase === "close") sfxThud(0.45);
+    if (phase === "text") sfxChime(0.1);
+  }, [phase, days]);
 
   // where every chocolate has to travel to land in the box
   useLayoutEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { compliments, complimentsConfig } from "../config/compliments";
+import { sfxSuccess } from "../lib/sfx";
 import { pickComplimentIndex } from "../storage/compliments";
 
 const CLOSE_ANIMATION_MS = 260;
@@ -14,6 +15,7 @@ export function ComplimentPopup() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const close = () => {
+    if (state === "open") sfxSuccess();
     setState((current) => (current === "open" ? "closing" : current));
   };
 

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { eventsConfig } from "../../config/events";
 import type { ShownEvent } from "../../config/events";
 import { daysUntil, formatLongDate, formatUntil } from "../../lib/eventDates";
+import { sfxLidPop, sfxSparkle } from "../../lib/sfx";
 import { answeredSurveyDays } from "../../storage/surveyLocal";
 import "../../styles/events-gift.css";
 
@@ -99,6 +100,14 @@ const chocolates = [
 function ChocolateBox() {
   // a tap replays the opening
   const [take, setTake] = useState(0);
+  // timed to events-gift.css: the lid flies at 0.55s, chocolates from 0.95s
+  const played = useRef(-1);
+  useEffect(() => {
+    if (played.current === take) return;
+    played.current = take;
+    sfxLidPop(0.6);
+    sfxSparkle(1);
+  }, [take]);
   return (
     <button
       type="button"

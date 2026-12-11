@@ -7,6 +7,7 @@ import {
 import { SurveyFinale } from "../components/SurveyFinale";
 import { plannedEvents } from "../config/events";
 import { hrefFor, navigate } from "../hooks/useRoute";
+import { sfxSelect, sfxSuccess } from "../lib/sfx";
 import {
   getLocalSurveyAnswers,
   isRemoteSurveyConfigured,
@@ -78,6 +79,7 @@ export function SurveyDayScreen({ day }: Props) {
   })();
 
   const toggleOption = (option: string) => {
+    sfxSelect();
     if (!isMulti) {
       setAnswer(option);
       return;
@@ -97,7 +99,9 @@ export function SurveyDayScreen({ day }: Props) {
     try {
       await saveSurveyAnswer(day, `survey-day-${day}`, answer);
       setSaved(true);
+      // the last answer gets its own show with sounds of its own
       if (day === surpriseDay) setFinale(true);
+      else sfxSuccess();
     } catch {
       setError(
         "Не удалось сохранить ответ. Проверь подключение и попробуй ещё раз.",
@@ -159,7 +163,10 @@ export function SurveyDayScreen({ day }: Props) {
                   className={`survey-scale-option${answer === value ? " is-selected" : ""}`}
                   type="button"
                   aria-pressed={answer === value}
-                  onClick={() => setAnswer(value)}
+                  onClick={() => {
+                    sfxSelect();
+                    setAnswer(value);
+                  }}
                   disabled={saved}
                 >
                   {value}

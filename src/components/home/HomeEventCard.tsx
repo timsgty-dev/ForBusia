@@ -11,6 +11,7 @@ import {
   toDateKey,
 } from "../../lib/eventDates";
 import { startMusicIfWanted } from "../../lib/musicPlayer";
+import { sfxRip } from "../../lib/sfx";
 import { playSnowmen } from "../../lib/snowmenSounds";
 import { upcomingEvents } from "../../lib/upcomingEvents";
 import { readEventsUnwrapped, writeEventsUnwrapped } from "../../storage/events";
@@ -58,6 +59,7 @@ export function HomeEventCard({ nowMs }: { nowMs: number }) {
   }, [stage]);
 
   const unwrap = () => {
+    sfxRip();
     writeEventsUnwrapped();
     setStage("tearing");
   };

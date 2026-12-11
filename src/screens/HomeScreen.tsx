@@ -7,6 +7,7 @@ import { busiSection } from "../config/busi";
 import { surveyQuestions } from "../config/survey";
 import { hrefFor } from "../hooks/useRoute";
 import { dayPart } from "../lib/dayPart";
+import { sfxTap } from "../lib/sfx";
 import { answeredSurveyDays } from "../storage/surveyLocal";
 import "../styles/home.css";
 
@@ -109,6 +110,7 @@ export function HomeScreen({
               <HomeCard
                 href={hrefFor({ name: "busiDays" })}
                 tone="upgrade"
+                onClick={sfxTap}
                 badge={<ProgressRing done={answered} total={surveyTotal} />}
                 title={busiSection.upgradeLabel}
                 text={busiSection.daysTitle}
