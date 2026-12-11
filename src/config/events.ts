@@ -15,8 +15,17 @@ export type PlannedEvent = {
   /** Что будем делать: показывается внизу большого баннера. */
   plan?: { emoji: string; text: string }[];
   /** Особый большой баннер. Вся вкладка оформляется в его стиле. */
-  banner?: "newYear";
+  /** «gift» — баннер попроще, с анимированной коробкой конфет. */
+  banner?: "newYear" | "gift";
+  /**
+   * Сюрприз: пока в анкете нет ответа за этот день, вместо настоящих
+   * названия и заметки показываются эти.
+   */
+  surprise?: { surveyDay: number; title: string; note: string };
 };
+
+/** Событие, каким его видно сейчас: у закрытого сюрприза — тизер. */
+export type ShownEvent = PlannedEvent & { locked?: boolean };
 
 export const plannedEvents: PlannedEvent[] = [
   {
@@ -30,6 +39,18 @@ export const plannedEvents: PlannedEvent[] = [
       { emoji: "💫", text: "Сделаем карту желаний" },
     ],
   },
+  {
+    title: "Подарок для тебя",
+    kind: "holiday",
+    banner: "gift",
+    note: "Merci — за все 20 ответов. Ты так много рассказала о себе, теперь моя очередь сказать спасибо. Вручу лично 💝",
+    surprise: {
+      surveyDay: 20,
+      title: "Сюрприз",
+      note: "Что внутри — узнаешь, когда ответишь на все вопросы анкеты.",
+    },
+  },
+  // события без даты идут в порядке этого списка: сюрприз раньше катка
   { title: "Выход на каток", kind: "skating" },
   // Пример со всеми полями:
   // { title: "Выход на каток", kind: "skating", date: "2026-12-20",

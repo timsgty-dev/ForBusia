@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { GiftBanner } from "../components/events/GiftBanner";
 import { NewYearBanner } from "../components/events/NewYearBanner";
 import { eventKinds, eventsConfig } from "../config/events";
 import type { EventKind, PlannedEvent } from "../config/events";
@@ -46,6 +47,8 @@ export function EventsScreen() {
 
       {next && isNewYear ? (
         <NewYearBanner event={next} todayKey={todayKey} />
+      ) : next?.banner === "gift" ? (
+        <GiftBanner event={next} todayKey={todayKey} />
       ) : next ? (
         <Banner event={next} todayKey={todayKey} />
       ) : (

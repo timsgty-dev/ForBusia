@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { SurveyAnswer } from "../config/survey";
+import { surveyAnswersKey as answersKey } from "../storage/surveyLocal";
 
 export type SavedSurveyAnswer = {
   id?: string;
@@ -11,7 +12,6 @@ export type SavedSurveyAnswer = {
   synced?: boolean;
 };
 
-const answersKey = "kotik.survey.answers.v1";
 const respondentKey = "kotik.survey.respondent.v1";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
