@@ -4,9 +4,35 @@ import { HomeCard } from "../components/home/HomeCard";
 import { ChimneyCat, HomeSky, HomeTown } from "../components/home/HomeScene";
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
+import { surveyQuestions } from "../config/survey";
 import { hrefFor } from "../hooks/useRoute";
 import { dayPart } from "../lib/dayPart";
+import { answeredSurveyDays } from "../storage/surveyLocal";
 import "../styles/home.css";
+
+const surveyTotal = surveyQuestions.length;
+
+/** Ring that fills as survey days are answered, the count in the middle. */
+function ProgressRing({ done, total }: { done: number; total: number }) {
+  const r = 19;
+  const length = 2 * Math.PI * r;
+  return (
+    <svg className="hm-ring" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r={r} className="hm-ring-track" />
+      <circle
+        cx="24"
+        cy="24"
+        r={r}
+        className="hm-ring-fill"
+        strokeDasharray={length}
+        strokeDashoffset={length * (1 - done / total)}
+      />
+      <text x="24" y="29" textAnchor="middle" className="hm-ring-count">
+        {done}
+      </text>
+    </svg>
+  );
+}
 
 type Props = {
   isOpen: boolean;
@@ -26,6 +52,9 @@ export function HomeScreen({
   eventCard,
 }: Props) {
   const part = dayPart(nowMs, appConfig.timeZone);
+  // once every answer is saved on this phone the survey card has done its
+  // job; it stays on other devices, so the author still reaches the answers
+  const answered = answeredSurveyDays().size;
   return (
     <section
       className={`hm is-${part}`}
@@ -76,10 +105,11 @@ export function HomeScreen({
                 {eventCard}
               </Suspense>
             ) : null}
-            {busiSection.enabled ? (
+            {busiSection.enabled && answered < surveyTotal ? (
               <HomeCard
                 href={hrefFor({ name: "busiDays" })}
-                emoji="🎁"
+                tone="upgrade"
+                badge={<ProgressRing done={answered} total={surveyTotal} />}
                 title={busiSection.upgradeLabel}
                 text={busiSection.daysTitle}
               />

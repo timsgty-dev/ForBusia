@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { eventKinds, eventsConfig } from "../../config/events";
 import { hrefFor, navigate } from "../../hooks/useRoute";
-import { daysUntil, formatUntil, toDateKey } from "../../lib/eventDates";
+import {
+  dayNumber,
+  daysUntil,
+  formatMonthShort,
+  formatUntil,
+  toDateKey,
+} from "../../lib/eventDates";
 import { startMusicIfWanted } from "../../lib/musicPlayer";
 import { playSnowmen } from "../../lib/snowmenSounds";
 import { upcomingEvents } from "../../lib/upcomingEvents";
@@ -93,8 +99,28 @@ export function HomeEventCard({ nowMs }: { nowMs: number }) {
       <div className="gift-inside" inert={covered}>
         <HomeCard
           href={hrefFor({ name: "events" })}
-          emoji={
-            next ? (next.plan?.[0]?.emoji ?? eventKinds[next.kind].emoji) : "📅"
+          tone="events"
+          style={
+            next
+              ? ({
+                  "--hm-tint": eventKinds[next.kind].tint,
+                  "--hm-accent": eventKinds[next.kind].accent,
+                } as CSSProperties)
+              : undefined
+          }
+          badge={
+            <span className="hm-cal">
+              <span className="hm-cal-top">
+                {next?.date ? formatMonthShort(next.date) : ""}
+              </span>
+              <span className="hm-cal-day">
+                {next?.date
+                  ? dayNumber(next.date)
+                  : next
+                    ? (next.plan?.[0]?.emoji ?? eventKinds[next.kind].emoji)
+                    : "📅"}
+              </span>
+            </span>
           }
           title={eventsConfig.title}
           text={next ? `${when}: ${next.title}` : eventsConfig.emptyTitle}
