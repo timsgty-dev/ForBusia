@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { OreshekGuide, OreshekHints } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPin, QuestPinIcon } from "../components/quest/QuestPin";
 import { QuestRulesSheet } from "../components/quest/QuestRulesSheet";
 import { questConfig, questPoints } from "../config/quest";
 import { markerMeta } from "../config/questMarkers";
 import { useTicker } from "../hooks/useTicker";
-import { byPriority, formatLeft, pinEmoji, pointStatus } from "../lib/questStatus";
+import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { projectLatLon, wroclawMap } from "../data/wroclawMap";
 import { hrefFor } from "../hooks/useRoute";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
@@ -114,11 +115,12 @@ export function QuestMapScreen() {
       };
       if (next.w < 10 || next.h < 10) return;
       setSize(next);
-      setView((prev) =>
-        prev
-          ? { ...prev, h: prev.w * (next.h / next.w) }
-          : fitView(next, pinsBox),
-      );
+      setView((prev) => {
+        if (!prev) return fitView(next, pinsBox);
+        // same zoom, same center (e.g. when the phone is rotated)
+        const h = prev.w * (next.h / next.w);
+        return { ...prev, y: prev.y + (prev.h - h) / 2, h };
+      });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -240,6 +242,16 @@ export function QuestMapScreen() {
     pointers.current.delete(event.pointerId);
   };
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setActiveId(null);
+      setRulesOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const toggleDone = (id: string) => {
     const next = done.includes(id)
       ? done.filter((item) => item !== id)
@@ -254,9 +266,7 @@ export function QuestMapScreen() {
     setActiveId(id);
   };
 
-  // Progress counts visible points only (an unrevealed secret isn't counted).
-  const total = statuses.length;
-  const doneCount = statuses.filter((pin) => pin.status.done).length;
+  const { done: doneCount, total } = questProgress(statuses.map((pin) => pin.status));
   const allDone = total > 0 && doneCount === total;
 
   // Map units per screen pixel: used to keep pins and labels a constant size.
@@ -330,7 +340,7 @@ export function QuestMapScreen() {
             <svg
               className="quest-map"
               viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-              role="img"
+              role="group"
               aria-label="Карта Вроцлава"
               style={
                 {
@@ -438,6 +448,13 @@ export function QuestMapScreen() {
           </ul>
           <span className="quest-map-attrib">© OpenStreetMap</span>
         </div>
+        {/* while a card is open he sits on it instead */}
+        {activeStatus || rulesOpen ? null : (
+          <OreshekGuide
+            statuses={statuses.map((pin) => pin.status)}
+            onShow={setActiveId}
+          />
+        )}
       </div>
 
       <QuestBottomBar />
@@ -451,6 +468,11 @@ export function QuestMapScreen() {
             aria-labelledby="quest-sheet-title"
             onClick={(event) => event.stopPropagation()}
           >
+            {activeStatus.point.hints &&
+            activeStatus.kind !== "locked" &&
+            activeStatus.kind !== "archive" ? (
+              <OreshekHints key={activeStatus.point.id} hints={activeStatus.point.hints} />
+            ) : null}
             <QuestPinIcon
               kind={activeStatus.kind}
               emoji={pinEmoji(activeStatus.point)}

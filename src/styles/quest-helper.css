@@ -1,0 +1,236 @@
+/* Орешек, the quest helper: his figure and his pop-up messages. */
+
+.nut {
+  --nut-ink: #4a3317;
+  --nut-paper: #fff6e0;
+  position: relative;
+  color: var(--nut-ink);
+  text-align: left;
+}
+
+.nut-figure {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: nut-jump 0.4s ease-out;
+}
+
+/* drawn on 56 × 60 and doubled, so every pixel stays square */
+.nut-sprite {
+  display: block;
+  width: 112px;
+  height: 120px;
+  image-rendering: pixelated;
+}
+
+.nut-figure:focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* something to say */
+.nut-badge {
+  position: absolute;
+  top: 22px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d3202c;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+/* ---------- message: pixel frame like in an old game ---------- */
+
+.nut-message {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 12px 14px;
+  background: var(--nut-paper);
+  box-shadow:
+    0 -4px 0 0 var(--nut-ink),
+    0 4px 0 0 var(--nut-ink),
+    -4px 0 0 0 var(--nut-ink),
+    4px 0 0 0 var(--nut-ink),
+    0 14px 26px rgba(0, 0, 0, 0.42);
+  touch-action: pan-y;
+  animation: nut-pop 0.34s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+
+.nut-message.is-leaving {
+  opacity: 0;
+  transition: transform 0.2s ease-in, opacity 0.2s;
+}
+
+/* the tail */
+.nut-message::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  bottom: -12px;
+  background: var(--nut-paper);
+  box-shadow: -4px 0 0 var(--nut-ink), 4px 0 0 var(--nut-ink), 0 4px 0 var(--nut-ink);
+}
+
+.nut-name {
+  display: block;
+  margin-bottom: 3px;
+  padding-right: 34px;
+  color: #a1481f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.nut-message p,
+.quest-sheet .nut-message p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.nut-message p + p,
+.quest-sheet .nut-message p + p { margin-top: 5px; }
+
+.nut-mood { color: #7a5d33; font-size: 0.92rem; }
+.nut-hint { font-weight: 800; }
+
+.nut-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--nut-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nut-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.nut-answers button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  background: var(--nut-ink);
+  color: #fff6e0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nut-answers button:hover { background: #6d4c22; }
+
+/* ---------- places ---------- */
+
+/* map: bottom right corner, the message above him */
+.nut.is-map {
+  position: absolute;
+  z-index: 3;
+  right: calc(4px + var(--safe-right));
+  bottom: 24px;
+}
+
+.nut.is-map .nut-message {
+  right: 4px;
+  bottom: calc(100% - 10px);
+  max-width: min(280px, calc(100vw - 40px));
+  transform-origin: 85% 100%;
+}
+
+.nut.is-map .nut-message::after { right: 44px; }
+
+/* task card: he sits on its top edge, the message floats over the map */
+.quest-sheet { position: relative; }
+
+.nut.is-sheet {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% - 4px);
+}
+
+.nut.is-sheet .nut-message {
+  right: 4px;
+  bottom: calc(100% - 10px);
+  width: min(330px, calc(100vw - 40px));
+  transform-origin: 90% 100%;
+}
+
+.nut.is-sheet .nut-message::after { right: 44px; }
+
+/* strip he walks along: task list and dossier */
+.nut.is-walking {
+  flex: none;
+  width: 100%;
+  height: 74px;
+  pointer-events: none;
+}
+
+.nut.is-walking > * { pointer-events: auto; }
+
+.nut.is-walking .nut-figure {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  animation: none;
+}
+
+.nut.is-walking .nut-message {
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% + 14px);
+  width: auto;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.nut.is-walking .nut-message::after { display: none; }
+
+.quest-page > .nut.is-walking {
+  height: 68px;
+  margin-bottom: -10px;
+  border-top: 1px solid #e3e8ee;
+  background: linear-gradient(#f6f9fc, #e4ebf3);
+}
+
+.dossier-backdrop > .nut.is-walking {
+  max-width: 440px;
+  margin-top: 8px;
+  transition: height 0.2s ease-out;
+}
+
+/* the folder moves up, so the words never cover the case file */
+.dossier-backdrop > .nut.is-talking { height: 190px; }
+.dossier-backdrop > .nut .nut-message { bottom: 100px; }
+
+@keyframes nut-jump {
+  from { transform: translateY(36px) scale(0.7); opacity: 0; }
+}
+@keyframes nut-pop {
+  from { opacity: 0; scale: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nut * { animation: none; }
+}

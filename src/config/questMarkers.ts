@@ -90,7 +90,7 @@ export const markerMeta: Record<MarkerKind, MarkerMeta> = {
     color: "#ffffff",
     badge: "✓",
     sign: "Полупрозрачный, без анимации",
-    description: "Выполненные и просроченные задания. Можно открыть и вернуть.",
+    description: "Выполненные и просроченные задания. Выполненное можно вернуть.",
   },
 };
 

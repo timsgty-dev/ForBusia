@@ -1,0 +1,99 @@
+@import url("https://fonts.googleapis.com/css2?family=Yeseva+One&display=swap");
+
+/* Night look of the quest map and the quest bottom bar (over quest.css). */
+
+.quest-screen {
+  background: #0a0f1d;
+  color: #f4ead5;
+}
+
+.quest-screen .quest-header {
+  background: linear-gradient(#060912, #0d1426);
+}
+
+.quest-screen .quest-title {
+  color: #f8ecd0;
+  font-family: "Yeseva One", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.02rem;
+}
+
+.quest-screen .quest-subtitle { color: #aab5d2; }
+
+.quest-screen .quest-back,
+.quest-screen .quest-rules-btn,
+.quest-screen .quest-progress,
+.quest-screen .quest-map-controls button {
+  background: #1a2340;
+  color: #f4ead5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 217, 138, 0.2);
+}
+
+.quest-screen .quest-progress-fill {
+  background: linear-gradient(90deg, #7c1219, #d3202c);
+}
+
+.quest-screen .quest-map-card { position: relative; background: #0a0f1d; border-top-color: rgba(255, 217, 138, 0.14); }
+.quest-screen .quest-map-wrap { background: #0a0f1d; }
+
+/* a flashlight-like vignette above the map, below the buttons */
+.quest-screen .quest-map-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 205, 120, 0.07), transparent 45%, rgba(2, 4, 9, 0.72));
+}
+
+.quest-screen .quest-map-controls,
+.quest-screen .quest-legend,
+.quest-screen .quest-map-attrib { z-index: 1; }
+
+.quest-screen .wm-outside { fill: #0a0f1d; }
+.quest-screen .wm-districts path { opacity: 0.2; stroke: #8894b8; }
+.quest-screen .wm-water { fill: #21456f; }
+.quest-screen .wm-river { stroke: #21456f; }
+.quest-screen .wm-rail { stroke: #4b5674; }
+.quest-screen .wm-road-tertiary { stroke: #333e5e; }
+.quest-screen .wm-road-secondary { stroke: #465274; }
+.quest-screen .wm-road-primary { stroke: #94733c; }
+.quest-screen .wm-road-trunk { stroke: #b98538; }
+.quest-screen .wm-road-motorway { stroke: #c9702f; }
+.quest-screen .wm-group-borders path { stroke: rgba(190, 203, 240, 0.4); }
+.quest-screen .wm-city { stroke: #94733c; }
+
+.quest-screen .wm-labels text { fill: #aab5d2; stroke: rgba(8, 12, 24, 0.9); }
+.quest-screen .qm-pin-label { fill: #fff3d6; stroke: #080c18; }
+
+.quest-screen .quest-legend,
+.quest-screen .quest-map-attrib {
+  background: rgba(13, 20, 38, 0.88);
+  color: #c3cce4;
+  box-shadow: none;
+}
+
+/* task card and rules: a page from the case file */
+.quest-screen .quest-sheet-backdrop { background: rgba(3, 5, 12, 0.66); }
+
+.quest-screen .quest-sheet {
+  border-radius: 6px 6px 0 0;
+  background:
+    repeating-linear-gradient(transparent 0 27px, rgba(80, 110, 150, 0.1) 27px 28px),
+    #fdf9ee;
+  color: #2b2620;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.quest-screen .quest-sheet h2 { color: #2b2620; font-family: "Yeseva One", Georgia, serif; font-weight: 400; }
+.quest-screen .quest-sheet-done { background: #b91822; border-radius: 6px; }
+.quest-screen .quest-sheet-close { background: #e9dfc8; color: #2b2620; border-radius: 6px; }
+
+/* the bar is shared by every quest tab */
+.quest-bottom-bar {
+  background: #121a30;
+  box-shadow: 0 6px 20px rgba(4, 7, 15, 0.35), inset 0 0 0 1px rgba(255, 217, 138, 0.16);
+}
+
+.quest-bottom-bar a { color: #cfd6ea; }
+.quest-bottom-bar a + a { border-left-color: rgba(255, 217, 138, 0.16); }
+.quest-bottom-bar a.is-active { background: #b91822; color: #fff; }

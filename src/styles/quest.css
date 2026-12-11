@@ -740,8 +740,7 @@
 
 /* ---------- task list ---------- */
 
-.quest-task-list,
-.quest-ideas {
+.quest-task-list {
   flex: 1;
   overflow-y: auto;
   list-style: none;
@@ -811,29 +810,6 @@
 }
 
 /* ---------- ideas ---------- */
-
-.quest-ideas li {
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(36, 69, 101, 0.07);
-}
-
-.quest-ideas li span {
-  font-size: 1.5rem;
-}
-
-.quest-ideas li strong {
-  display: block;
-  margin-top: 4px;
-}
-
-.quest-ideas li p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.4;
-}
 
 /* ---------- typed map pins (see questMarkers.ts) ---------- */
 

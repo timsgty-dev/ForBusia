@@ -56,6 +56,12 @@ export function byPriority(a: PointStatus, b: PointStatus): number {
   return markerOrder.indexOf(a.kind) - markerOrder.indexOf(b.kind);
 }
 
+/** Visible tasks that still count: expired ones can't be done, so they don't. */
+export function questProgress(statuses: PointStatus[]) {
+  const counted = statuses.filter((s) => !s.hidden && !s.expired);
+  return { done: counted.filter((s) => s.done).length, total: counted.length };
+}
+
 /** Character pins show the chat contact's face. */
 export function pinEmoji(point: QuestPoint): string {
   if (point.kind === "character" && point.contactId) {

@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questPoints } from "../config/quest";
 import { markerMeta } from "../config/questMarkers";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
-import { byPriority, formatLeft, pinEmoji, pointStatus } from "../lib/questStatus";
+import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 
 /** All quest tasks, most important first; done marks are shared with the map. */
@@ -23,7 +24,7 @@ export function QuestTasksScreen() {
     .map((point) => pointStatus(point, done, nowMs))
     .filter((status) => !status.hidden)
     .sort(byPriority);
-  const doneCount = items.filter((s) => s.done).length;
+  const progress = questProgress(items);
 
   return (
     <section className="quest-page" aria-labelledby="tasks-title">
@@ -35,7 +36,7 @@ export function QuestTasksScreen() {
           Список задач
         </h1>
         <span className="tg-header-count">
-          {doneCount} / {items.length}
+          {progress.done} / {progress.total}
         </span>
       </header>
 
@@ -79,6 +80,7 @@ export function QuestTasksScreen() {
         })}
       </ul>
 
+      <OreshekGuide statuses={items} />
       <QuestBottomBar active="questTasks" />
     </section>
   );

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
-import { chatContacts, questChatConfig } from "../config/questChat";
+import { chatContacts, questChatConfig, type ChatContact } from "../config/questChat";
 import { hrefFor } from "../hooks/useRoute";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
@@ -9,6 +9,24 @@ type Props = { id: string };
 
 const MAX_HEARTS = 5;
 
+/** Replies to every message of mine after the contact's last one. */
+function pendingReplies(contact: ChatContact, messages: ChatMessage[]): string[] {
+  if (contact.replies.length === 0) return [];
+  const answeredUpTo = messages.map((m) => m.from).lastIndexOf("them");
+  let sent = 0;
+  const texts: string[] = [];
+  messages.forEach((message, index) => {
+    // seed messages are the prologue, they don't use up replies
+    if (message.from !== "me" || message.id.startsWith("seed-")) return;
+    const suggestion = contact.suggestions.indexOf(message.text);
+    const reply =
+      contact.replies[suggestion] ?? contact.replies[sent % contact.replies.length];
+    sent += 1;
+    if (index > answeredUpTo) texts.push(reply);
+  });
+  return texts;
+}
+
 /** One conversation, Telegram-style. */
 export function QuestChatScreen({ id }: Props) {
   const contact = chatContacts.find((c) => c.id === id) ?? null;
@@ -16,19 +34,33 @@ export function QuestChatScreen({ id }: Props) {
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
-  const replyTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, typing]);
 
-  useEffect(
-    () => () => {
-      if (replyTimer.current) window.clearTimeout(replyTimer.current);
-    },
-    [],
-  );
+  // Answers unanswered messages, also ones left when the chat was closed early.
+  useEffect(() => {
+    if (!contact) return;
+    const replies = pendingReplies(contact, messages);
+    if (replies.length === 0) return;
+    const typingTimer = window.setTimeout(() => setTyping(true), 500);
+    const replyTimer = window.setTimeout(() => {
+      const at = Date.now();
+      const next = [
+        ...messages,
+        ...replies.map((text, i) => ({ id: `t-${at}-${i}`, from: "them" as const, text, at })),
+      ];
+      setTyping(false);
+      setMessages(next);
+      writeChat(contact.id, next);
+    }, 1600 + Math.min(replies.join("").length * 25, 1600));
+    return () => {
+      window.clearTimeout(typingTimer);
+      window.clearTimeout(replyTimer);
+    };
+  }, [contact, messages]);
 
   if (!contact) {
     return (
@@ -40,11 +72,6 @@ export function QuestChatScreen({ id }: Props) {
     );
   }
 
-  const save = (next: ChatMessage[]) => {
-    setMessages(next);
-    writeChat(contact.id, next);
-  };
-
   const send = (raw: string) => {
     const text = raw.trim();
     if (!text) return;
@@ -54,23 +81,10 @@ export function QuestChatScreen({ id }: Props) {
       text,
       at: Date.now(),
     };
-    const withMine = [...messages, mine];
-    save(withMine);
+    const next = [...messages, mine];
+    setMessages(next);
+    writeChat(contact.id, next);
     setDraft("");
-
-    if (contact.replies.length === 0) return;
-    const sentCount = withMine.filter((m) => m.from === "me").length;
-    const reply = contact.replies[(sentCount - 1) % contact.replies.length];
-    if (replyTimer.current) window.clearTimeout(replyTimer.current);
-    window.setTimeout(() => setTyping(true), 500);
-    replyTimer.current = window.setTimeout(() => {
-      setTyping(false);
-      const next = [
-        ...withMine,
-        { id: `t-${Date.now()}`, from: "them" as const, text: reply, at: Date.now() },
-      ];
-      save(next);
-    }, 1600 + Math.min(reply.length * 25, 1600));
   };
 
   return (

@@ -151,7 +151,7 @@ export default function App() {
       countdown={countdown}
       nowMs={nowMs}
       onStart={
-        import.meta.env.DEV ? () => navigate({ name: "quest" }) : undefined
+        import.meta.env.DEV ? () => navigate({ name: "questIntro" }) : undefined
       }
       eventCard={<HomeEventCard nowMs={nowMs} />}
     />
