@@ -1,0 +1,284 @@
+/* ---------- Finale after the last survey answer ---------- */
+
+.fn-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 214, 170, 0.55), transparent 60%),
+    linear-gradient(170deg, #fff6ee 0%, #ffe3ea 100%);
+  color: var(--ink);
+  overflow: hidden;
+  animation: fn-fade-in 0.35s ease both;
+}
+
+.fn-headline {
+  min-height: 2.6rem;
+  margin: 0;
+  color: #a8122e;
+  font-family: Nunito, sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ----- days ----- */
+
+.fn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 54px);
+  gap: 10px;
+  /* four rows; folds away once the box is shut so the box moves up */
+  height: 246px;
+  transition: height 0.6s ease;
+}
+
+.fn-headline { transition: min-height 0.6s ease; }
+
+.is-close .fn-grid,
+.is-text .fn-grid { height: 0; }
+
+.is-close .fn-headline,
+.is-text .fn-headline { min-height: 0; }
+
+.fn-tile {
+  position: relative;
+  width: 54px;
+  height: 54px;
+}
+
+.fn-day {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+  color: rgba(36, 69, 101, 0.4);
+  font-family: Nunito, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 10px rgba(168, 18, 46, 0.06);
+  transition:
+    transform 0.35s ease var(--fn-candy-delay),
+    opacity 0.3s ease var(--fn-candy-delay),
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.fn-day small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.fn-tile.is-done .fn-day {
+  background: #e23a5c;
+  color: white;
+}
+
+.fn-tile.is-done .fn-day small { font-size: 0.8rem; }
+
+.fn-tile.is-now .fn-day {
+  animation: fn-pop 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* the chocolate each day becomes */
+.fn-candy {
+  position: absolute;
+  top: 3px;
+  left: 14px;
+  width: 26px;
+  height: 48px;
+  border-radius: 7px;
+  background: linear-gradient(
+    var(--fn-fill) 0 30%,
+    var(--fn-band) 30% 46%,
+    var(--fn-fill) 46%
+  );
+  box-shadow: 0 4px 8px rgba(60, 20, 20, 0.22);
+  opacity: 0;
+  transform: scale(0) rotate(-20deg);
+}
+
+.fn-shine {
+  position: absolute;
+  top: 5px;
+  left: 4px;
+  width: 5px;
+  height: 36px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.is-candy .fn-day,
+.is-fly .fn-day,
+.is-close .fn-day,
+.is-text .fn-day {
+  opacity: 0;
+  transform: scale(0.2) rotate(30deg);
+}
+
+.is-candy .fn-candy,
+.is-fly .fn-candy {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--fn-candy-delay) + 0.15s),
+    opacity 0.2s ease calc(var(--fn-candy-delay) + 0.15s);
+}
+
+.fn-tile.is-flying {
+  z-index: 2;
+  animation: fn-fly 0.75s cubic-bezier(0.55, -0.25, 0.6, 1) var(--fn-fly-delay) both;
+}
+
+.fn-tile.is-gone { visibility: hidden; }
+
+/* ----- box ----- */
+
+.fn-box-wrap {
+  position: relative;
+  width: min(220px, 62vw);
+  aspect-ratio: 200 / 150;
+  /* room for the open lid above it */
+  margin-top: 40px;
+  opacity: 0;
+  transform: translateY(60px) scale(0.85);
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.is-candy .fn-box-wrap,
+.is-fly .fn-box-wrap,
+.is-close .fn-box-wrap,
+.is-text .fn-box-wrap {
+  opacity: 1;
+  transform: none;
+}
+
+/* the top of the box body, where the chocolates drop in */
+.fn-mouth {
+  position: absolute;
+  top: 38%;
+  left: 30%;
+  width: 40%;
+  height: 4%;
+}
+
+.fn-box {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fn-lid {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  transform: translate(-16px, -54px) rotate(-18deg);
+  transition: transform 0.55s cubic-bezier(0.5, 0, 0.6, 1.4);
+}
+
+.is-close .fn-lid,
+.is-text .fn-lid {
+  transform: none;
+}
+
+.is-close .fn-box,
+.is-text .fn-box {
+  animation: fn-thud 0.45s ease 0.45s;
+}
+
+.fn-merci {
+  fill: #f1c45a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 36px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ----- final line ----- */
+
+.fn-final {
+  min-height: 2.6rem;
+  margin: 0;
+  color: #a8122e;
+  font-family: Nunito, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(14px) scale(0.9);
+}
+
+.is-text .fn-final {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.fn-heart {
+  position: absolute;
+  bottom: 18%;
+  color: #e23a5c;
+  font-size: 1.3rem;
+  opacity: 0;
+}
+
+.is-text .fn-heart { animation: fn-float 2.2s ease-out both; }
+
+.fn-heart.is-0 { left: 18%; }
+.fn-heart.is-1 { left: 32%; animation-delay: 0.3s; font-size: 1.7rem; }
+.fn-heart.is-2 { left: 48%; animation-delay: 0.15s; }
+.fn-heart.is-3 { left: 62%; animation-delay: 0.45s; color: #f1a03a; }
+.fn-heart.is-4 { left: 76%; animation-delay: 0.25s; font-size: 1.6rem; }
+.fn-heart.is-5 { left: 88%; animation-delay: 0.6s; font-size: 1rem; }
+
+@keyframes fn-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes fn-pop {
+  50% { transform: scale(1.25); }
+}
+
+@keyframes fn-fly {
+  0% { transform: none; }
+  20% { transform: translateY(-14px) rotate(-8deg); }
+  85% {
+    opacity: 1;
+    transform: translate(var(--fn-dx), var(--fn-dy)) scale(0.55) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fn-dx), calc(var(--fn-dy) + 26px)) scale(0.45);
+  }
+}
+
+@keyframes fn-thud {
+  40% { transform: scale(1.06, 0.94); }
+  70% { transform: scale(0.98, 1.02); }
+}
+
+@keyframes fn-float {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-160px) scale(1.15) rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fn-screen *,
+  .fn-screen { animation: none !important; transition: none !important; }
+  .fn-heart { display: none; }
+}

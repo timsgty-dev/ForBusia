@@ -4,12 +4,18 @@ import {
   type SurveyAnswer,
   type SurveyQuestion,
 } from "../config/survey";
-import { hrefFor } from "../hooks/useRoute";
+import { SurveyFinale } from "../components/SurveyFinale";
+import { plannedEvents } from "../config/events";
+import { hrefFor, navigate } from "../hooks/useRoute";
 import {
   getLocalSurveyAnswers,
   isRemoteSurveyConfigured,
   saveSurveyAnswer,
 } from "../lib/surveyAnswers";
+
+/** The answer that opens the surprise in «События». */
+const surpriseDay = plannedEvents.find((event) => event.surprise)?.surprise
+  ?.surveyDay;
 
 type Props = {
   day: number;
@@ -34,6 +40,7 @@ export function SurveyDayScreen({ day }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(previouslySaved !== null);
   const [error, setError] = useState("");
+  const [finale, setFinale] = useState(false);
 
   if (!question) {
     return (
@@ -90,6 +97,7 @@ export function SurveyDayScreen({ day }: Props) {
     try {
       await saveSurveyAnswer(day, `survey-day-${day}`, answer);
       setSaved(true);
+      if (day === surpriseDay) setFinale(true);
     } catch {
       setError(
         "Не удалось сохранить ответ. Проверь подключение и попробуй ещё раз.",
@@ -206,6 +214,12 @@ export function SurveyDayScreen({ day }: Props) {
           </button>
         )}
       </div>
+      {finale ? (
+        <SurveyFinale
+          days={day}
+          onDone={() => navigate({ name: "events" })}
+        />
+      ) : null}
     </section>
   );
 }
