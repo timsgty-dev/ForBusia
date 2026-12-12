@@ -8,6 +8,7 @@ export type Route =
   | { name: "survey"; day: number }
   | { name: "answers" }
   | { name: "events" }
+  | { name: "mystery" }
   | { name: "quest" }
   | { name: "questIntro" }
   | { name: "questTasks" }
@@ -25,6 +26,7 @@ function parseHash(hash: string): Route {
   if (clean === "/busi/days") return { name: "busiDays" };
   if (clean === "/busi/answers") return { name: "answers" };
   if (clean === "/events") return { name: "events" };
+  if (clean === "/events/mystery") return { name: "mystery" };
   // Draft: the site build must not even contain its addresses.
   if (import.meta.env.DEV) {
     if (clean === "/quest") return { name: "quest" };
@@ -52,6 +54,7 @@ export function hrefFor(route: Route): string {
   if (route.name === "busiDays") return "#/busi/days";
   if (route.name === "answers") return "#/busi/answers";
   if (route.name === "events") return "#/events";
+  if (route.name === "mystery") return "#/events/mystery";
   if (import.meta.env.DEV) {
     if (route.name === "quest") return "#/quest";
     if (route.name === "questIntro") return "#/quest/intro";

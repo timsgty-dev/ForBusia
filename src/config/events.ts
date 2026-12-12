@@ -22,6 +22,8 @@ export type PlannedEvent = {
    * названия и заметки показываются эти.
    */
   surprise?: { surveyDay: number; title: string; note: string };
+  /** «mystery» — карточка в списке «А потом» с ночным небом и сиянием. */
+  look?: "mystery";
 };
 
 /** Событие, каким его видно сейчас: у закрытого сюрприза — тизер. */
@@ -52,6 +54,12 @@ export const plannedEvents: PlannedEvent[] = [
   },
   // события без даты идут в порядке этого списка: сюрприз раньше катка
   { title: "Выход на каток", kind: "skating" },
+  // после катка; что это — пока секрет
+  {
+    title: "Что-то особенное",
+    kind: "other",
+    look: "mystery",
+  },
   // Пример со всеми полями:
   // { title: "Выход на каток", kind: "skating", date: "2026-12-20",
   //   time: "18:00", place: "Hala Stulecia", note: "Взять тёплые носки" },

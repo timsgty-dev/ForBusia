@@ -391,3 +391,324 @@ export function sfxLaugh() {
     syllable(r.now + i * 0.16, pitch, 0.12, i % 3 === 2 ? "i" : "a", 0.3 - i * 0.025, pitch * 0.88);
   });
 }
+
+/* ---------- the dark scene behind «Что-то особенное» ---------- */
+
+/** A deep rush, as if falling into the night: the card opens up. */
+export function sfxWhoosh() {
+  const r = ready();
+  if (!r) return;
+  hiss(r.now, { filter: "bandpass", from: 250, to: 1600, q: 0.7, peak: 0.22, attack: 0.35, length: 1 });
+  tone(r.now, 90, { peak: 0.22, attack: 0.3, length: 1.4, slideTo: 45, slideS: 1.2 });
+}
+
+/** Wind and a low hum in the dark; returns a function that fades them out. */
+export function sfxDarkness(): () => void {
+  const r = ready();
+  if (!r) return () => {};
+  const c = r.ctx;
+  const bus = c.createGain();
+  bus.gain.setValueAtTime(0, r.now);
+  bus.gain.linearRampToValueAtTime(1, r.now + 2.5);
+  bus.connect(r.out);
+
+  const hum = [55, 55.6, 82.4].map((freq) => {
+    const osc = c.createOscillator();
+    osc.frequency.value = freq;
+    const g = c.createGain();
+    g.gain.value = 0.07;
+    osc.connect(g).connect(bus);
+    osc.start(r.now);
+    return osc;
+  });
+
+  const wind = c.createBufferSource();
+  wind.buffer = noise(c);
+  wind.loop = true;
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 420;
+  band.Q.value = 0.9;
+  const sway = c.createOscillator();
+  sway.frequency.value = 0.13;
+  const swayDepth = c.createGain();
+  swayDepth.gain.value = 220;
+  sway.connect(swayDepth).connect(band.frequency);
+  const windLevel = c.createGain();
+  windLevel.gain.value = 0.09;
+  wind.connect(band).connect(windLevel).connect(bus);
+  wind.start(r.now);
+  sway.start(r.now);
+
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    const now = c.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setTargetAtTime(0, now, 0.4);
+    for (const node of [...hum, wind, sway]) node.stop(now + 2);
+  };
+}
+
+/** Slow steps on stone, with a little echo: you walk towards the light. */
+export function sfxWalk(lengthS: number, stepS = 0.62, delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const c = r.ctx;
+  const echo = c.createDelay();
+  echo.delayTime.value = 0.19;
+  const echoLevel = c.createGain();
+  echoLevel.gain.value = 0.28;
+  echo.connect(echoLevel).connect(r.out);
+  const count = Math.floor(lengthS / stepS);
+  for (let i = 0; i < count; i += 1) {
+    const at = r.now + delayS + i * stepS;
+    // a little louder as you come closer to whatever is there
+    const loud = 0.12 + (0.1 * i) / count;
+    const src = c.createBufferSource();
+    src.buffer = noise(c);
+    const f = c.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = 700;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + 0.006);
+    g.gain.setTargetAtTime(0, at + 0.01, 0.03);
+    const p = c.createStereoPanner();
+    p.pan.value = i % 2 ? 0.15 : -0.15;
+    src.connect(f).connect(g).connect(p);
+    p.connect(r.out);
+    p.connect(echo);
+    src.start(at, Math.random() * 0.8, 0.15);
+    tone(at, 70, { peak: loud * 0.8, length: 0.09 });
+  }
+}
+
+/** Faint crackle of a small flame for `lengthS`. */
+export function sfxCrackle(lengthS: number, delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  for (let t = 0; t < lengthS; t += 0.06 + Math.random() * 0.22) {
+    hiss(r.now + delayS + t, { from: 2500 + Math.random() * 3000, q: 4, peak: 0.02 + Math.random() * 0.04, length: 0.015 });
+  }
+}
+
+/** The flame goes out: a short breath and the click of a lighter's lid. */
+export function sfxSnuff(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { filter: "lowpass", from: 2600, to: 300, peak: 0.2, attack: 0.02, length: 0.35 });
+  tone(at + 0.32, 2900, { type: "triangle", peak: 0.08, length: 0.04 });
+  tone(at + 0.33, 1700, { type: "square", peak: 0.04, length: 0.05 });
+}
+
+/** A low «dun» in the dark, before the words. */
+export function sfxSting(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  tone(at, 73.4, { peak: 0.32, attack: 0.02, length: 2.6 });
+  tone(at, 110, { peak: 0.1, attack: 0.02, length: 1.8 });
+  tone(at, 155.6, { type: "triangle", peak: 0.04, attack: 0.3, length: 2.4 });
+}
+
+/** A barely heard tick for every whispered letter. */
+export function sfxWhisper() {
+  const r = ready();
+  if (!r) return;
+  hiss(r.now, { filter: "highpass", from: 3800, peak: 0.035, length: 0.04 });
+}
+
+const ruVowels = /[аеёиоуыэюя]/gi;
+const whisperVowels: [number, number][] = [[700, 1200], [450, 2200], [550, 900], [350, 2600], [600, 1700]];
+
+/**
+ * A whispered word: breath shaped by vowels, one burst per syllable.
+ * `pan` puts the voice to one side; near 1 or −1 it is right at your ear.
+ */
+export function sfxWhisperWord(word: string, pan = 0) {
+  const r = ready();
+  if (!r) return;
+  const c = r.ctx;
+  const syllables = Math.max(1, (word.match(ruVowels) ?? []).length);
+  const panner = c.createStereoPanner();
+  panner.pan.value = pan;
+  panner.connect(r.out);
+  let at = r.now;
+  for (let i = 0; i < syllables; i += 1) {
+    const length = 0.09 + Math.random() * 0.05;
+    const [f1, f2] = whisperVowels[(word.charCodeAt(i) + i) % whisperVowels.length];
+    const src = c.createBufferSource();
+    src.buffer = noise(c);
+    const env = c.createGain();
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(0.5, at + 0.02);
+    env.gain.setTargetAtTime(0, at + length * 0.7, length / 4);
+    for (const [freq, level] of [[f1, 1], [f2, 0.6], [5200, 0.25]] as const) {
+      const f = c.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.value = freq;
+      f.Q.value = freq > 4000 ? 2 : 6;
+      const g = c.createGain();
+      g.gain.value = level * 0.5;
+      env.connect(f).connect(g).connect(panner);
+    }
+    src.connect(env);
+    src.start(at, Math.random() * 0.8, length + 0.2);
+    at += length + 0.02;
+  }
+}
+
+/** A slow breath very close, on one side: somebody is right next to you. */
+export function sfxBreath(delayS = 0, pan = -0.85) {
+  const r = ready();
+  if (!r) return;
+  const c = r.ctx;
+  const panner = c.createStereoPanner();
+  panner.pan.value = pan;
+  panner.connect(r.out);
+  [0, 1.5].forEach((offset, i) => {
+    const at = r.now + delayS + offset;
+    const src = c.createBufferSource();
+    src.buffer = noise(c);
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(i ? 900 : 600, at);
+    f.frequency.linearRampToValueAtTime(i ? 500 : 1100, at + 1.1);
+    f.Q.value = 0.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.16, at + 0.45);
+    g.gain.linearRampToValueAtTime(0, at + 1.2);
+    src.connect(f).connect(g).connect(panner);
+    src.start(at, Math.random() * 0.5, 1.3);
+  });
+}
+
+export type TenseMusic = {
+  /** Silence for a moment (the flame goes out), then slowly back. */
+  cut: (silenceS: number, backS: number) => void;
+  /** From here on the heartbeat in the bass is heard. */
+  heartbeat: () => void;
+  stop: () => void;
+};
+
+/**
+ * Quiet, tense music in D minor: a dark pad with a semitone rubbing in it,
+ * a few far-away notes with echo, and later a heartbeat in the bass.
+ */
+export function startTenseMusic(): TenseMusic {
+  const r = ready();
+  const none: TenseMusic = { cut: () => {}, heartbeat: () => {}, stop: () => {} };
+  if (!r) return none;
+  const c = r.ctx;
+  const bus = c.createGain();
+  bus.gain.setValueAtTime(0, r.now);
+  bus.gain.linearRampToValueAtTime(0.8, r.now + 4);
+  bus.connect(r.out);
+
+  // echo for the far-away notes
+  const echo = c.createDelay(1.5);
+  echo.delayTime.value = 0.6;
+  const feedback = c.createGain();
+  feedback.gain.value = 0.45;
+  const echoTone = c.createBiquadFilter();
+  echoTone.type = "lowpass";
+  echoTone.frequency.value = 2000;
+  echo.connect(echoTone).connect(feedback).connect(echo);
+  echoTone.connect(bus);
+
+  // the pad: D, A and a rubbing E♭, slowly swelling
+  const padFilter = c.createBiquadFilter();
+  padFilter.type = "lowpass";
+  padFilter.frequency.value = 700;
+  const padLevel = c.createGain();
+  padLevel.gain.value = 0.05;
+  const swell = c.createOscillator();
+  swell.frequency.value = 0.07;
+  const swellDepth = c.createGain();
+  swellDepth.gain.value = 0.025;
+  swell.connect(swellDepth).connect(padLevel.gain);
+  padFilter.connect(padLevel).connect(bus);
+  const pad = [146.8, 147.5, 220, 311.1].map((freq) => {
+    const osc = c.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    osc.connect(padFilter);
+    osc.start(r.now);
+    return osc;
+  });
+  swell.start(r.now);
+
+  const BEAT = 0.8;
+  // a slow, broken line, high and far: D F E · A B♭ A
+  const melody: [number, number][] = [[0, 587.3], [3, 698.5], [6, 659.3], [9, 440], [12, 466.2], [14, 440]];
+  let beating = false;
+  let beat = 0;
+  let nextAt = r.now + 2;
+
+  const pluck = (at: number, freq: number) => {
+    const osc = c.createOscillator();
+    osc.frequency.value = freq;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.06, at + 0.01);
+    g.gain.setTargetAtTime(0, at + 0.02, 0.6);
+    osc.connect(g);
+    g.connect(bus);
+    g.connect(echo);
+    osc.start(at);
+    osc.stop(at + 3);
+  };
+
+  const thump = (at: number, loud: number) => {
+    const osc = c.createOscillator();
+    osc.frequency.setValueAtTime(70, at);
+    osc.frequency.exponentialRampToValueAtTime(40, at + 0.15);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + 0.01);
+    g.gain.setTargetAtTime(0, at + 0.02, 0.06);
+    osc.connect(g).connect(bus);
+    osc.start(at);
+    osc.stop(at + 0.5);
+  };
+
+  const timer = window.setInterval(() => {
+    while (nextAt < c.currentTime + 1) {
+      const step = beat % 16;
+      for (const [at, freq] of melody) if (at === step) pluck(nextAt, freq);
+      if (beating && step % 2 === 0) {
+        thump(nextAt, 0.3);
+        thump(nextAt + 0.24, 0.18);
+      }
+      beat += 1;
+      nextAt += BEAT;
+    }
+  }, 250);
+
+  let stopped = false;
+  return {
+    cut: (silenceS, backS) => {
+      const now = c.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now, 0.03);
+      bus.gain.setValueAtTime(0, now + silenceS);
+      bus.gain.linearRampToValueAtTime(0.9, now + silenceS + backS);
+    },
+    heartbeat: () => {
+      beating = true;
+    },
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      window.clearInterval(timer);
+      const now = c.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now, 0.4);
+      for (const osc of [...pad, swell]) osc.stop(now + 2);
+    },
+  };
+}

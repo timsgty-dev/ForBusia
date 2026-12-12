@@ -47,6 +47,10 @@ const EventsScreen = lazy(() =>
   import("./screens/EventsScreen").then((m) => ({ default: m.EventsScreen })),
 );
 
+const MysteryScreen = lazy(() =>
+  import("./screens/MysteryScreen").then((m) => ({ default: m.MysteryScreen })),
+);
+
 const HomeEventCard = lazy(() =>
   import("./components/home/HomeEventCard").then((m) => ({
     default: m.HomeEventCard,
@@ -167,6 +171,12 @@ export default function App() {
     screen = (
       <Suspense fallback={null}>
         <EventsScreen />
+      </Suspense>
+    );
+  } else if (route.name === "mystery") {
+    screen = (
+      <Suspense fallback={<div className="my-screen" />}>
+        <MysteryScreen />
       </Suspense>
     );
   } else if (route.name === "menu" && mainOpen) {

@@ -173,3 +173,192 @@
   color: var(--muted);
   line-height: 1.45;
 }
+
+/* ----- mystery card: the night sky, almost no details ----- */
+
+.ev-card.is-mystery {
+  position: relative;
+  /* clip, unlike hidden, cannot be scrolled (e.g. by scrollIntoView) */
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  background: linear-gradient(135deg, #1b1840 0%, #2a2163 55%, #1d2f5e 100%);
+  color: #f3ecff;
+  box-shadow:
+    0 6px 20px rgba(43, 30, 110, 0.35),
+    inset 0 0 0 1px rgba(200, 180, 255, 0.18);
+}
+
+.ev-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* slow northern lights drifting behind the text */
+.ev-aurora {
+  position: absolute;
+  inset: -60% -30%;
+  background:
+    radial-gradient(40% 30% at 30% 55%, rgba(120, 255, 210, 0.28), transparent 70%),
+    radial-gradient(35% 28% at 65% 45%, rgba(190, 130, 255, 0.32), transparent 70%),
+    radial-gradient(30% 25% at 85% 60%, rgba(255, 150, 210, 0.2), transparent 70%);
+  filter: blur(6px);
+  animation: ev-aurora 14s ease-in-out infinite alternate;
+}
+
+.ev-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.6);
+  animation: ev-twinkle 3.2s ease-in-out infinite;
+}
+
+/* the day slot becomes a glowing orb with light swirling inside */
+.ev-orb {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  background: radial-gradient(circle at 35% 30%, #4b3b9a 0%, #22184f 75%);
+  color: #fff;
+  box-shadow:
+    0 0 18px rgba(170, 140, 255, 0.55),
+    inset 0 0 0 1px rgba(220, 200, 255, 0.35);
+}
+
+.ev-orb-swirl {
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(130, 255, 220, 0.55) 60deg,
+    transparent 130deg,
+    rgba(210, 150, 255, 0.6) 210deg,
+    transparent 290deg
+  );
+  filter: blur(5px);
+  animation: ev-swirl 6s linear infinite;
+}
+
+.ev-orb strong {
+  position: relative;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+  animation: ev-breathe 3.6s ease-in-out infinite;
+}
+
+.ev-card.is-mystery .ev-card-text strong {
+  background: linear-gradient(90deg, #fff 0%, #d9c8ff 40%, #9ff5dc 60%, #fff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ev-shimmer 5s linear infinite;
+}
+
+.ev-card.is-mystery .ev-card-text span { color: rgba(226, 216, 255, 0.72); }
+
+.ev-glint {
+  color: #e7dcff;
+  text-shadow: 0 0 12px rgba(200, 170, 255, 0.9);
+  animation: ev-glint 4s ease-in-out infinite;
+}
+
+@keyframes ev-aurora {
+  0% { transform: translateX(-8%) rotate(-4deg); }
+  100% { transform: translateX(8%) rotate(5deg); }
+}
+
+@keyframes ev-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes ev-swirl {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ev-breathe {
+  50% { opacity: 0.55; transform: scale(0.9); }
+}
+
+@keyframes ev-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+@keyframes ev-glint {
+  0%, 100% { transform: rotate(0) scale(1); opacity: 0.8; }
+  50% { transform: rotate(45deg) scale(1.25); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-card.is-mystery *,
+  .ev-card.is-mystery { animation: none !important; }
+}
+
+/* the whole mystery card is a link to the dark scene */
+.ev-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ev-card.is-mystery { transition: transform 0.14s ease; }
+.ev-card.is-mystery:active { transform: scale(0.98); }
+
+/* the card's sky spreads over the screen, the stars rush apart, all goes dark */
+.ev-portal {
+  position: fixed;
+  z-index: 200;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0.6px, transparent 1.4px),
+    radial-gradient(circle at 70% 60%, #fff 0.7px, transparent 1.5px),
+    radial-gradient(circle at 45% 80%, #fff 0.5px, transparent 1.2px),
+    radial-gradient(60% 50% at 40% 50%, rgba(150, 110, 255, 0.35), transparent 70%),
+    radial-gradient(50% 40% at 70% 45%, rgba(110, 255, 210, 0.22), transparent 70%),
+    linear-gradient(135deg, #1b1840 0%, #2a2163 55%, #1d2f5e 100%);
+  background-size: 90px 70px, 120px 110px, 70px 90px, 100% 100%, 100% 100%, 100% 100%;
+  animation: ev-portal var(--portal-ms) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.ev-portal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #050506;
+  animation: ev-portal-dark var(--portal-ms) ease-in both;
+}
+
+@keyframes ev-portal {
+  0% {
+    top: var(--from-top);
+    left: var(--from-left);
+    width: var(--from-w);
+    height: var(--from-h);
+    border-radius: 22px;
+    background-size: 90px 70px, 120px 110px, 70px 90px, 100% 100%, 100% 100%, 100% 100%;
+  }
+  60%,
+  100% {
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    background-size: 260px 200px, 340px 310px, 200px 260px, 100% 100%, 100% 100%, 100% 100%;
+  }
+}
+
+@keyframes ev-portal-dark {
+  0%, 45% { opacity: 0; }
+  100% { opacity: 1; }
+}
