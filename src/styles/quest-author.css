@@ -1,0 +1,103 @@
+/* The author's menu: a small tab on the left edge (dev only). */
+
+.author-tab,
+.author-menu {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  border: 0;
+  background: #1a2340;
+  color: #f4ead5;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+.author-tab {
+  top: 30%;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border-radius: 0 10px 10px 0;
+  font-size: 1.2rem;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.author-tab:hover,
+.author-tab:focus-visible { opacity: 1; }
+
+.author-menu {
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(320px, 88vw);
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.author-menu > * { flex-shrink: 0; }
+
+.author-menu header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.author-menu h2 { margin: 0; font-size: 1.2rem; color: inherit; }
+
+.author-menu h3 {
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #b9c4e4;
+}
+
+.author-menu ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.author-menu button,
+.author-menu a {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #2b3760;
+  color: #fff;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.author-menu button:hover,
+.author-menu a:hover { background: #3a4a7d; }
+
+.author-menu :focus-visible,
+.author-tab:focus-visible { outline: 3px solid #ffd27a; outline-offset: 1px; }
+
+.author-menu header button { width: 44px; padding: 0; text-align: center; }
+.author-menu .is-main { background: #b91822; }
+.author-menu .is-main:hover { background: #d0222d; }
+.author-menu [aria-current] { box-shadow: inset 0 0 0 2px #ffd27a; }
+
+.author-menu small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #cdd6ee;
+}
+
+.author-menu p { margin: 6px 0 0; color: #ffb8b8; }

@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
+import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { hrefFor } from "../hooks/useRoute";
 import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
 import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
+import { readGnome } from "../storage/questGnomes";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
 
 type Props = { id: string };
@@ -29,7 +31,7 @@ const isWaiting = (m: ChatMessage) => m.seen === false || Boolean(m.owed?.length
 
 /** One conversation, Telegram-style. */
 export function QuestChatScreen({ id }: Props) {
-  const [contact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
+  const [contact, setContact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
   const gnome = asGnome(contact);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
   const [draft, setDraft] = useState("");
@@ -103,6 +105,26 @@ export function QuestChatScreen({ id }: Props) {
     setDraft("");
   };
 
+  const errandPhoto = gnome ? readGnome(gnome.id).errand : undefined;
+  const sendErrand = () => {
+    if (!gnome) return;
+    const at = Date.now();
+    const mine: ChatMessage = {
+      id: `m-${at}`,
+      from: "me",
+      text: "📷 Фото",
+      errand: true,
+      at,
+      seen: false,
+      owed: [gnome.errand.thanks],
+    };
+    const next = [...messages, mine];
+    setMessages(next);
+    writeChat(gnome.id, next);
+    // now with the second heart
+    setContact(openContacts().find((c) => c.id === id) ?? null);
+  };
+
   // new phrases come only after the answer, or they would give it away
   const firstWaiting = messages.findIndex(isWaiting);
   const busy = firstWaiting >= 0;
@@ -162,7 +184,11 @@ export function QuestChatScreen({ id }: Props) {
                     )
                   ) : null}
                   <div className="tg-bubble">
-                    <span className="tg-text">{message.text}</span>
+                    {message.errand && errandPhoto ? (
+                      <img className="tg-photo" src={errandPhoto} alt="Твоё фото" />
+                    ) : (
+                      <span className="tg-text">{message.text}</span>
+                    )}
                     <span className="tg-meta">
                       {formatClock(message.at)}
                       {mine ? (
@@ -194,6 +220,9 @@ export function QuestChatScreen({ id }: Props) {
       </div>
 
       <div className="tg-compose">
+        {gnome && !errandPhoto ? (
+          <GnomeErrandCard gnome={gnome} busy={busy} onSent={sendErrand} />
+        ) : null}
         {suggestions.length ? (
           <div className="tg-suggestions" aria-label="Подсказки">
             {suggestions.map((text) => (

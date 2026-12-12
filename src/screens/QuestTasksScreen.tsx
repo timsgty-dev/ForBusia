@@ -4,7 +4,8 @@ import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questCase } from "../config/questCase";
 import { questPoints } from "../config/quest";
-import { gnomeFriends, marketPlaces, questMarket } from "../config/questMarket";
+import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
+import { marketPlaces, questMarket } from "../config/questMarket";
 import { markerMeta } from "../config/questMarkers";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
@@ -118,18 +119,20 @@ function PrologueTasks() {
           );
         })}
         {market.told
-          ? gnomeFriends.list.map((friend) => {
+          ? gnomeFriends.map((friend) => {
               const found = friendsFound.includes(friend.id);
               const kind = found ? "archive" : "side";
               return (
                 <li key={friend.id} className={`is-${kind}`}>
-                  <QuestPinIcon kind={kind} emoji="🧙" size={38} />
+                  <QuestPinIcon kind={kind} emoji={friend.emoji} size={38} />
                   <span className="quest-task-text">
                     <strong>{friend.title}</strong>
                     <small style={{ color: found ? undefined : markerMeta.side.color }}>
-                      {gnomeFriends.tasksTitle} · {friend.district}
+                      {gnomeTexts.tasksTitle} · {friend.district}
                     </small>
-                    <span>{friend.task}</span>
+                    <span>
+                      {found ? "Найден. Чат открыт." : `Гном ${friend.polish}, остановка ${friend.stop}.`}
+                    </span>
                   </span>
                   {found ? null : (
                     <a className="quest-task-go" href={hrefFor({ name: "questMap" })}>

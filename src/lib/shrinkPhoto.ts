@@ -1,4 +1,6 @@
 const MAX_SIDE = 1100;
+/** Gnomes are many, and all their photos share one small storage. */
+export const GNOME_PHOTO_SIDE = 480;
 
 /** A camera photo made small enough to be kept in the browser. */
 export async function shrinkPhoto(file: File, maxSide = MAX_SIDE): Promise<string> {

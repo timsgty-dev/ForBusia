@@ -44,11 +44,11 @@ const QuestRoutes = import.meta.env.DEV
     )
   : null;
 
-// The author's reset button, local only as well.
-const QuestReset = import.meta.env.DEV
+// The author's menu, local only as well.
+const AuthorMenu = import.meta.env.DEV
   ? lazy(() =>
-      import("./components/quest/QuestReset").then((m) => ({
-        default: m.QuestReset,
+      import("./components/quest/AuthorMenu").then((m) => ({
+        default: m.AuthorMenu,
       })),
     )
   : null;
@@ -226,9 +226,9 @@ export default function App() {
       <PreviewBar preview={preview} />
       {screen}
       <ComplimentPopup />
-      {QuestReset && (isQuest || route.name === "home") && route.name !== "questIntro" ? (
+      {AuthorMenu && (isQuest || route.name === "home") ? (
         <Suspense fallback={null}>
-          <QuestReset />
+          <AuthorMenu inPrologue={route.name === "questIntro"} />
         </Suspense>
       ) : null}
     </div>

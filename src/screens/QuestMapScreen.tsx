@@ -1,10 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GnomeMeeting } from "../components/quest/GnomeMeeting";
 import { OreshekGuide, OreshekHints } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPin, QuestPinIcon } from "../components/quest/QuestPin";
 import { QuestRulesSheet } from "../components/quest/QuestRulesSheet";
 import { questConfig } from "../config/quest";
 import { questCase } from "../config/questCase";
+import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
 import { questMarket } from "../config/questMarket";
 import { markerMeta } from "../config/questMarkers";
 import { useTicker } from "../hooks/useTicker";
@@ -71,6 +73,7 @@ export function QuestMapScreen() {
   const [done, setDone] = useState<string[]>(readQuestDone);
   const [city] = useState(cityPoints);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const nowMs = useTicker(15_000);
 
@@ -268,10 +271,12 @@ export function QuestMapScreen() {
       : [...done, id];
     setDone(next);
     writeQuestDone(next);
-    // a found gnome can be written to at once, so his card stays open
-    const met = next.includes(id) && city.points.some((p) => p.id === id && p.contactId);
-    if (!met) setActiveId(null);
+    setActiveId(null);
   };
+
+  const closeMeeting = useCallback(() => setMeetingId(null), []);
+  const meeting = gnomeFriends.find((gnome) => gnome.id === meetingId);
+  const activeIsGnome = gnomeFriends.some((gnome) => gnome.id === activeId);
 
   const openPin = (id: string) => {
     if (moved.current) return;
@@ -536,6 +541,19 @@ export function QuestMapScreen() {
               >
                 {questMarket.openMap}
               </a>
+            ) : activeIsGnome ? (
+              activeStatus.done ? null : (
+                <button
+                  type="button"
+                  className="quest-sheet-done"
+                  onClick={() => {
+                    setMeetingId(activeStatus.point.id);
+                    setActiveId(null);
+                  }}
+                >
+                  {gnomeTexts.found}
+                </button>
+              )
             ) : activeStatus.kind !== "locked" && !activeStatus.expired ? (
               <button
                 type="button"
@@ -554,6 +572,17 @@ export function QuestMapScreen() {
             </button>
           </div>
         </div>
+      ) : null}
+
+      {meeting ? (
+        <GnomeMeeting
+          key={meeting.id}
+          gnome={meeting}
+          onFound={() => {
+            if (!done.includes(meeting.id)) toggleDone(meeting.id);
+          }}
+          onClose={closeMeeting}
+        />
       ) : null}
 
       {rulesOpen ? <QuestRulesSheet onClose={() => setRulesOpen(false)} /> : null}

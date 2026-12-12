@@ -1,0 +1,34 @@
+/* Side task: meeting a gnome (photo, question, mini-game) and his errand in the chat. */
+
+.gm-screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow-y: auto; padding: calc(64px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); background: radial-gradient(circle at 50% 25%, #2d5a47, #10231d 75%); animation: qm-fade 0.3s ease; }
+.gm-card { width: min(400px, 100%); box-sizing: border-box; padding: 20px 18px; border-radius: 22px; background: #fffdf7; color: var(--ink); text-align: center; }
+.gm-card h2 { margin: 6px 0; font-size: 1.3rem; }
+.gm-card p { margin: 8px 0 14px; line-height: 1.4; }
+.gm-card .market-photo { width: 130px; }
+.gm-face { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 8px; border-radius: 50%; font-size: 2.6rem; }
+.gm-answers { display: grid; gap: 8px; }
+.gm-answers button { min-height: 48px; border: 2px solid #d8e2d9; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+
+.gg { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.gg-dots { letter-spacing: 2px; color: #3f8f63; }
+.gg-track { position: relative; height: 64px; margin: 0 0 16px; border-radius: 14px; background: #e6eee8; overflow: hidden; }
+.gg-track i { position: absolute; top: 0; bottom: 0; background: #7fcf9c; }
+.gg-track span { position: absolute; top: 50%; font-size: 2rem; line-height: 1; transform: translate(-50%, -50%); }
+.gg-pads, .gg-cells { display: grid; gap: 10px; }
+.gg-pads { grid-template-columns: 1fr 1fr; }
+.gg-cells { grid-template-columns: repeat(3, 1fr); }
+.gg-pads button, .gg-cells button { height: 84px; border: 0; border-radius: 16px; background: #e6eee8; font-size: 2.2rem; cursor: pointer; touch-action: manipulation; }
+.gg-pads button { opacity: 0.75; transition: transform 0.12s, opacity 0.12s; }
+.gg-pads button:disabled { cursor: default; }
+.gg-pads button.is-lit, .gg-pads button:not(:disabled):active { opacity: 1; background: #ffd970; transform: scale(1.06); }
+.gg-lift { position: relative; height: 150px; margin: 0 0 14px; border-radius: 14px; background: #e6eee8; overflow: hidden; }
+.gg-lift i { position: absolute; inset: auto 0 0; background: #bfe6cc; transition: height 0.1s; }
+.gg-lift span { position: absolute; left: 50%; font-size: 3rem; line-height: 1.1; transform: translateX(-50%); transition: bottom 0.1s; }
+.gg-tap { min-height: 72px; font-size: 1.3rem; }
+
+.gm-errand { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 8px 10px 0; padding: 10px 12px; border-radius: 14px; background: #fff6dc; color: #5c4714; font-size: 0.9rem; line-height: 1.35; }
+.gm-errand strong { display: block; }
+.gm-errand button { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 12px; background: #b91822; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.gm-errand button:disabled { opacity: 0.5; }
+.gm-errand [role="alert"] { grid-column: 1 / -1; margin: 0; }
+.tg-photo { display: block; width: 180px; max-width: 100%; border-radius: 12px; }

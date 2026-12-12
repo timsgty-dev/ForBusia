@@ -1,6 +1,7 @@
 import { chatContacts, type ChatContact } from "../config/questChat";
 import { gnomeContacts, REPORTER_ID, type GnomeContact } from "../config/questGnomes";
 import { readQuestDone } from "../storage/quest";
+import { readGnome } from "../storage/questGnomes";
 import type { ChatMessage } from "../storage/questChat";
 import { readMarket } from "../storage/questMarket";
 
@@ -13,7 +14,11 @@ export function openContacts(): ChatContact[] {
   const found = gnomeContacts.filter((g) =>
     g.id === REPORTER_ID ? Boolean(market.photos.gnome) : market.told && done.includes(g.id),
   );
-  return [...chatContacts, ...found];
+  return [
+    ...chatContacts,
+    // the errand earns the second heart
+    ...found.map((g) => (readGnome(g.id).errand ? { ...g, hearts: g.hearts + 1 } : g)),
+  ];
 }
 
 export function asGnome(contact: ChatContact | null): GnomeContact | null {
@@ -34,7 +39,7 @@ export function gnomeReply(gnome: GnomeContact, history: ChatMessage[], text: st
   const known = gnome.talk.find((t) => t.ask === text);
   if (known) return known.reply;
   const own = history.filter(
-    (m) => m.from === "me" && !gnome.talk.some((t) => t.ask === m.text),
+    (m) => m.from === "me" && !m.errand && !gnome.talk.some((t) => t.ask === m.text),
   ).length;
   return [gnome.grumbles[own % gnome.grumbles.length]];
 }

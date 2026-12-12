@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Где мы сейчас</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" />
+<style>
+:root {
+  --snow: #e9eff8; --card: #fff; --ink: #1b2747; --soft: #55628a; --line: #d3ddec; --thread: #c9283a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--snow); color: var(--ink); font: 400 1.0625rem/1.5 Nunito, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+h1, h2 { margin: 0; font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
+h2 { margin: 40px 0 12px; font-size: 1.5rem; }
+p { margin: 6px 0 0; }
+a { color: #2a56b0; }
+ul, ol { margin: 6px 0 0; padding-left: 1.3em; }
+.soft { color: var(--soft); }
+.now { margin-top: 24px; padding: 18px 22px; background: var(--ink); color: #fff; border-radius: 12px; font-size: 1.15rem; }
+.now b { display: block; color: #ffd27a; }
+.list { margin: 0; padding: 0; list-style: none; background: var(--card); border-radius: 12px; }
+.list > li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 14px 22px; }
+.list > li + li { border-top: 1px solid var(--line); }
+.list ul, .list .soft { grid-column: 1 / -1; margin: 0; }
+.tag { align-self: start; padding: 2px 10px; border-radius: 99px; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.ready { background: #cdeed6; color: #11502a; }
+.check { background: #ffe9b8; color: #5c3f00; }
+.work { background: #d5e2ff; color: #173a85; }
+.plan { background: #e8ebf2; color: #4a5470; }
+.asks { background: var(--card); border-radius: 12px; padding: 6px 22px 16px; }
+.asks h3 { margin: 14px 0 0; font-size: 1.05rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Где мы сейчас</h1>
+  <p class="soft" id="updated"></p>
+  <p class="now"><b>Следующий шаг</b><span id="now"></span></p>
+
+  <h2>Главы</h2>
+  <ul class="list" id="chapters"></ul>
+  <h2>Побочные истории</h2>
+  <ul class="list" id="branches"></ul>
+  <h2>Общее, уже работает</h2>
+  <ul id="shared"></ul>
+  <h2>Ждёт твоего решения</h2>
+  <div class="asks" id="asks"></div>
+  <h2>Как работаем</h2>
+  <ol id="steps"></ol>
+  <p><a href="./story.html">Открыть сюжет целиком</a></p>
+</main>
+<script src="./story-data.js"></script>
+<script src="./status-data.js"></script>
+<script>
+const { chapters, branches, work } = window;
+const labels = { ready: "Готово", check: "Проверь", work: "Делаем", plan: "Только сюжет" };
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const fill = (id, items) => items.forEach((text) => document.getElementById(id).append(el("li", text)));
+const nameOf = (c) => (typeof c.id !== "number" ? c.title : c.id === 0 ? `Пролог. ${c.title}` : `${c.id}. ${c.title}`);
+
+for (const [id, parts] of [["chapters", chapters], ["branches", branches]]) {
+  for (const part of parts) {
+    const { state = "plan", done = [] } = work.parts[part.id] ?? {};
+    const row = el("li");
+    row.append(el("b", nameOf(part)), el("span", labels[state], `tag ${state}`));
+    if (part.date) row.append(el("span", part.date, "soft"));
+    if (done.length) {
+      const list = el("ul");
+      done.forEach((text) => list.append(el("li", text)));
+      row.append(list);
+    }
+    document.getElementById(id).append(row);
+  }
+}
+
+const all = [...chapters, ...branches];
+const made = all.filter((part) => (work.parts[part.id]?.state ?? "plan") !== "plan").length;
+document.getElementById("updated").textContent = `Сделано ${made} из ${all.length} частей. Обновлено ${work.updated}.`;
+document.getElementById("now").textContent = work.now;
+fill("shared", work.shared);
+fill("steps", work.steps);
+
+const asks = document.getElementById("asks");
+for (const [title, open] of [["Весь квест", work.questions], ...all.map((c) => [nameOf(c), c.open ?? []])]) {
+  if (!open.length) continue;
+  const list = el("ul");
+  open.forEach((text) => list.append(el("li", text.replace(/^Ответа пока нет: (.)/, (_, first) => first.toUpperCase()))));
+  asks.append(el("h3", title), list);
+}
+</script>
+</body>
+</html>

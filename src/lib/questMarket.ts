@@ -1,8 +1,8 @@
 import { appConfig } from "../config/app";
 import { questPoints, type QuestPoint } from "../config/quest";
 import { evidence as sampleEvidence, stranger, type Evidence } from "../config/questIdeas";
+import { gnomeFriends } from "../config/questGnomes";
 import {
-  gnomeFriends,
   marketEvidence,
   questMarket,
   strangerWithTraces,
@@ -44,13 +44,13 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
     opens: "questMarket",
   };
   const friends: QuestPoint[] = market.told
-    ? gnomeFriends.list.map(({ id, title, lat, lon, task }) => ({
+    ? gnomeFriends.map(({ id, title, lat, lon, emoji, polish, district, stop }) => ({
         id,
         title,
         lat,
         lon,
-        task,
-        emoji: "🧙",
+        emoji,
+        task: `Гном ${polish}, район ${district}. Остановка ${stop}. Найди его и подойди поближе.`,
         kind: "side",
         contactId: id,
       }))

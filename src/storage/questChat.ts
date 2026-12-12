@@ -5,6 +5,8 @@ export type ChatMessage = {
   id: string;
   from: "me" | "them";
   text: string;
+  /** Mine only: the photo for a gnome's errand, kept in storage/questGnomes.ts. */
+  errand?: boolean;
   at: number;
   /** Mine only: false until the contact has read it. */
   seen?: boolean;

@@ -1,8 +1,9 @@
 import { soundOutput, whenSoundReady } from "./sfx";
 
 /**
- * Background music of the quest, synthesised like the rest of the sounds:
- * a slow night waltz in A minor. A soft pad, a plucked bass, a celesta, and
+ * Background music of the quest: the track from src/assets/quest/music
+ * (any .mp3 or .m4a put there), «Arithmophobia» by Shapiano.
+ * Without the file the old synthesised tune plays: a slow night waltz in A minor. A soft pad, a plucked bass, a celesta, and
  * once in a while the three notes the stranger whistles in the prologue.
  */
 
@@ -12,6 +13,23 @@ const BEAT_S = 0.74;
 const BAR_S = BEAT_S * 3;
 const FADE_IN_S = 3;
 const LOOKAHEAD_S = 1.5;
+/** Loudness of the recorded track, 0–1. */
+const TRACK_VOLUME = 0.22;
+/** Speed of the recorded track: below 1 it is slower and deeper. */
+const TRACK_SPEED = 0.78;
+/** The track sounds as if from behind a wall: higher sounds are cut, in Hz. */
+const TRACK_MUFFLE = 1100;
+/** It slowly drifts nearer and farther, so the circles are not all alike. */
+const TRACK_DRIFT = { period: 67, muffle: 400, volume: 0.06 };
+
+const trackUrl: string | undefined = Object.values(
+  import.meta.glob<string>("../assets/quest/music/*.{mp3,m4a}", {
+    eager: true,
+    query: "?url",
+    import: "default",
+  }),
+)[0];
+
 const OFF_KEY = "kotik.quest.music.off.v1";
 
 /** One chord per bar: bass note, then the notes of the pad. */
@@ -153,11 +171,107 @@ function playBar(c: BaseAudioContext, room: Room, bar: number, at: number) {
   }
 }
 
-/** Plays from the beginning until the returned function fades it out. */
+/**
+ * The recording plays from its quiet start and then circles for ever between
+ * two places where the same bar sounds at the same speed, so the seam is not
+ * heard. The numbers fit only this recording; its fading end is never reached.
+ */
+const LOOP = { duration: 42.4, start: 6.04, end: 27.324, blend: 0.06 };
+
+type Track = { buffer: AudioBuffer; start: number; end: number };
+
+let track: Promise<Track> | null = null;
+/** Where the music stopped, in seconds of the recording. */
+let trackPosition = 0;
+
+async function loadTrack(url: string, c: BaseAudioContext): Promise<Track> {
+  const response = await fetch(url);
+  const buffer = await c.decodeAudioData(await response.arrayBuffer());
+  // another recording simply starts again from the beginning
+  if (Math.abs(buffer.duration - LOOP.duration) > 0.2) {
+    return { buffer, start: 0, end: buffer.duration };
+  }
+  // the last moment before the jump flows into the sound that precedes the start
+  const length = Math.round(LOOP.blend * buffer.sampleRate);
+  const from = Math.round(LOOP.start * buffer.sampleRate) - length;
+  const to = Math.round(LOOP.end * buffer.sampleRate) - length;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < length; i += 1) {
+      const part = (i + 1) / length;
+      data[to + i] = data[to + i] * (1 - part) + data[from + i] * part;
+    }
+  }
+  return {
+    buffer,
+    start: (from + length) / buffer.sampleRate,
+    end: (to + length) / buffer.sampleRate,
+  };
+}
+
+/** Loops the recorded track; after a pause it goes on from the same place. */
+function playTrack(url: string, c: AudioContext, out: AudioNode): () => void {
+  let stopped = false;
+  let stop = () => {};
+  track ??= loadTrack(url, c);
+  track.then(
+    ({ buffer, start, end }) => {
+      if (stopped) return;
+      const source = c.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = start;
+      source.loopEnd = end;
+      source.playbackRate.value = TRACK_SPEED;
+      const wall = c.createBiquadFilter();
+      wall.type = "lowpass";
+      wall.Q.value = 0.5;
+      wall.frequency.value = TRACK_MUFFLE;
+      const distance = c.createGain();
+      const gain = c.createGain();
+      const drift = c.createOscillator();
+      drift.frequency.value = 1 / TRACK_DRIFT.period;
+      const driftMuffle = c.createGain();
+      driftMuffle.gain.value = TRACK_DRIFT.muffle;
+      drift.connect(driftMuffle).connect(wall.frequency);
+      const driftVolume = c.createGain();
+      driftVolume.gain.value = TRACK_DRIFT.volume / TRACK_VOLUME;
+      drift.connect(driftVolume).connect(distance.gain);
+      const startedAt = c.currentTime;
+      const startedFrom = trackPosition;
+      gain.gain.setValueAtTime(0, startedAt);
+      gain.gain.setTargetAtTime(TRACK_VOLUME, startedAt, startedFrom ? 0.3 : FADE_IN_S / 3);
+      source.connect(wall).connect(distance).connect(gain).connect(out);
+      drift.start(startedAt);
+      source.start(startedAt, startedFrom);
+      stop = () => {
+        const now = c.currentTime;
+        const position = startedFrom + (now - startedAt) * TRACK_SPEED;
+        trackPosition =
+          position < end ? position : start + ((position - start) % (end - start));
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.15);
+        source.stop(now + 1);
+        drift.stop(now + 1);
+      };
+    },
+    () => {
+      // try to load it again next time
+      track = null;
+    },
+  );
+  return () => {
+    stopped = true;
+    stop();
+  };
+}
+
+/** Plays until the returned function fades it out. */
 function play(): () => void {
   const sound = soundOutput();
   if (!sound) return () => {};
   const { ctx: c, out } = sound;
+  if (trackUrl) return playTrack(trackUrl, c, out);
   const bus = c.createGain();
   bus.gain.setValueAtTime(0, c.currentTime);
   bus.gain.linearRampToValueAtTime(VOLUME, c.currentTime + FADE_IN_S);
