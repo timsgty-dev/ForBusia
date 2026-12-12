@@ -117,6 +117,17 @@ dialog li { margin: 4px 0; }
 
 .trust-open { display: block; min-height: 44px; margin: 0 0 12px; padding: 0 16px; border: 1px solid #ff8c9a; border-radius: 6px; background: #3a1420; color: #ffd3d8; font-weight: 800; }
 
+.plots-link { display: flex; align-items: center; width: fit-content; text-decoration: none; }
+.pro-open { border-color: #ffd98a; background: #2b2412; color: #ffe8b0; }
+.frames { padding: 0; list-style: none; }
+.frames > li { display: grid; gap: 12px; padding: 0 0 22px; }
+.shot { padding: 16px 18px; border-radius: 8px; background: radial-gradient(circle at 50% 0, #3b3420, #0b0d14 70%); color: #f4ead5; }
+.shot time { color: #ffd98a; font-weight: 800; font-size: .92rem; }
+.shot .pic { margin: 6px 0 0; font-style: italic; color: #d9cfb8; }
+.shot .title { margin: 12px 0 0; font: 400 1.35rem/1.25 "Yeseva One", Georgia, serif; color: #fff; }
+.shot .sound { margin: 8px 0 0; color: #9fb0d6; font-size: .95rem; }
+.frames .who { padding: 0 4px; }
+
 /* chat with trust levels */
 .chat { padding: 16px; border-radius: 10px; background: linear-gradient(#131c38, #0a0f1d); color: #f4ead5; }
 .chat-who { display: block; font-size: 1.1rem; }
@@ -187,6 +198,8 @@ summary { font-weight: 800; cursor: pointer; }
     <li><b>Конверты</b> ты никогда не вручаешь: она находит их сама.</li>
     <li><b>На вопрос «это ты?»</b> не признаёшься и не отрицаешь.</li>
   </ul>
+  <a class="trust-open pro-open plots-link" href="./plots.html">✦ Варианты сюжета: выбрать свою версию</a>
+  <button type="button" class="trust-open pro-open" data-prologue>▶ Пролог: что она увидит после «Начать»</button>
   <button type="button" class="trust-open" data-trust>♥ Как работают чат и доверие</button>
   <div class="view" role="group" aria-label="Чьими глазами смотреть">
     <button type="button" data-view="date" aria-pressed="true">Что за вечер</button>
@@ -201,8 +214,9 @@ summary { font-weight: 800; cursor: pointer; }
 <script src="./story-data.js"></script>
 <script src="./scenes.js"></script>
 <script src="./trust.js"></script>
+<script src="./prologue.js"></script>
 <script>
-const { chapters, branches, scenes, trust } = window;
+const { chapters, branches, scenes, trust, prologue } = window;
 const map = document.getElementById("map");
 const card = document.getElementById("card");
 const phone = matchMedia("(max-width: 599px)");
@@ -280,6 +294,31 @@ function chatHtml(t) {
       <div><dt>Не любит</dt><dd>${t.hates}</dd></div>
       <div><dt>Если сердечек мало</dt><dd>${t.favor}</dd></div>
     </dl>`;
+}
+
+function showPrologue() {
+  const p = prologue;
+  card.classList.add("wide");
+  card.innerHTML = `
+    <button type="button" class="close" aria-label="Закрыть">✕</button>
+    <p class="kicker">Перед первой главой</p>
+    <h2 id="card-title">Пролог</h2>
+    <p>Короткая анимация, около минуты. Каждая деталь говорит «это он», а в финале оказывается, что всё это было про Орешка.</p>
+    <div class="excuse"><strong>Как она его видит</strong><p>${p.bridge}</p></div>
+    ${p.open.length ? `<div class="open"><h3>Нужно решить</h3>${list("ul", p.open)}</div>` : ""}
+    <h3 class="big">Кадр за кадром</h3>
+    <ol class="frames">${p.frames.map((f) => `
+      <li>
+        <div class="shot"><time>${f.t}</time><p class="pic">${f.pic}</p>${f.text ? `<p class="title">${f.text}</p>` : ""}${f.sound ? `<p class="sound">♪ ${f.sound}</p>` : ""}</div>
+        ${f.she ? `<div class="who"><div class="her"><strong>Она</strong><p>${f.she}</p></div><div class="you"><strong>Финал</strong><p>${f.end}</p></div></div>` : ""}
+      </li>`).join("")}</ol>
+    <h3 class="big">Зеркало в финале</h3>
+    <p>После разгадки пролог повторяется, и на этот раз видно всё.</p>
+    ${list("ol", p.mirror)}
+    <h3 class="big">Что подготовить</h3>
+    ${list("ul", p.prep)}`;
+  if (!card.open) card.showModal();
+  card.scrollTop = 0;
 }
 
 function showTrust() {
@@ -374,6 +413,7 @@ function show(id) {
 }
 
 document.querySelector("[data-trust]").addEventListener("click", showTrust);
+document.querySelector("[data-prologue]").addEventListener("click", showPrologue);
 map.addEventListener("click", (e) => {
   const hit = e.target.closest("[data-id]");
   if (hit) show(hit.dataset.id);

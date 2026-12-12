@@ -1,0 +1,954 @@
+/* The prologue after «Начать»: scenes on a 400×700 board (PrologueArt). */
+
+.noir.pro {
+  background: #020308;
+}
+
+.pro .pro-board {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  /* a scene leaves at once (its animations are already reset, so a
+     slow fade would show a wrong frame); the next one comes out of the dark */
+  transition: none;
+}
+
+.pro.is-rink .pro-rink,
+.pro.is-lightsOut .pro-rink,
+.pro.is-clock .pro-tower,
+.pro.is-square .pro-square,
+.pro.is-stranger .pro-square,
+.pro.is-hat .pro-square,
+.pro.is-drop .pro-square,
+.pro.is-gone .pro-square,
+.pro.is-letter .pro-letter,
+.pro.is-bag .pro-bagin {
+  opacity: 1;
+  transition: opacity 0.8s ease;
+}
+
+.pro-pair,
+.pro-snowman,
+.pro-man,
+.pro-waddle,
+.pro-hat,
+.pro-shell,
+.pro-hand,
+.pro-env {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.pro-cam {
+  transform-box: view-box;
+}
+
+/* ---------- words ---------- */
+
+/* the narrator: a few words out of the dark, the key ones in red */
+.pro-narration {
+  top: calc(9% + var(--safe-top));
+  left: 0;
+  right: 0;
+  padding: 18px 26px 40px;
+  text-align: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 40%, rgba(2, 3, 8, 0.7), transparent 75%);
+}
+
+.pro-narration p {
+  margin: 0 auto 0.15em;
+  max-width: 17em;
+  color: #efe6d2;
+  font: italic 400 clamp(1.35rem, 6vw, 1.9rem) / 1.3 Georgia, "Times New Roman", serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 14px #000, 0 0 2px #000;
+}
+
+.pro-word {
+  display: inline-block;
+  white-space: pre;
+  animation: pro-word 1.1s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+@keyframes pro-word {
+  0% { opacity: 0; filter: blur(9px); transform: translateY(7px) scale(1.06); }
+  60% { opacity: 0.9; }
+  100% { opacity: 1; filter: blur(0); transform: none; }
+}
+
+.pro-word.is-accent {
+  color: #ff4d58;
+  font-style: normal;
+  font-family: "Yeseva One", Georgia, serif;
+  text-shadow: 0 0 16px rgba(255, 40, 55, 0.55), 0 2px 10px #000;
+}
+
+.pro-tail {
+  color: #efe6d2;
+  font: italic 400 1em Georgia, "Times New Roman", serif;
+  text-shadow: 0 2px 14px #000;
+}
+
+/* the place card, as in an old film */
+.pro-place {
+  top: calc(10% + var(--safe-top));
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pro-place h2 {
+  margin: 0;
+  color: #f4ead5;
+  font: 400 clamp(2.3rem, 11vw, 3.4rem) / 1 "Yeseva One", Georgia, serif;
+  letter-spacing: 0.22em;
+  text-shadow: 0 4px 24px #000;
+  /* the spacing after the last letter would push the word off centre */
+  margin-right: -0.22em;
+}
+
+.pro-place h2 span {
+  display: inline-block;
+  animation: pro-letter 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes pro-letter {
+  from { opacity: 0; transform: translateY(-14px); filter: blur(6px); }
+}
+
+.pro-rule {
+  display: block;
+  width: 130px;
+  height: 2px;
+  margin: 14px auto 12px;
+  background: #d3202c;
+  box-shadow: 0 0 10px rgba(255, 40, 50, 0.7);
+  transform-origin: center;
+  animation: pro-rule 0.7s 0.85s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+@keyframes pro-rule {
+  from { transform: scaleX(0); }
+}
+
+.pro-place p {
+  margin: 0;
+  color: #cfd6ea;
+  font: 700 0.95rem / 1 "Courier New", Courier, monospace;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px #000;
+  animation: noir-in 0.6s 1.05s ease both;
+}
+
+.pro-time {
+  position: relative;
+  display: inline-block;
+  color: #ff7a7f;
+}
+
+.pro-time span:last-child {
+  position: absolute;
+  left: 0;
+}
+
+.pro-time span:first-child { animation: pro-off 0.01s 1.6s both; }
+.pro-time span:last-child { animation: pro-on 0.01s 1.6s both; }
+
+@keyframes pro-off {
+  to { opacity: 0; }
+}
+
+@keyframes pro-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- 0–8 s: the rink ---------- */
+
+.pro-rink-dim,
+.pro-rink-black,
+.pro-eyes-laugh,
+.pro-grin {
+  opacity: 0;
+}
+
+/* once the rink is gone it stays dark, even while it fades out */
+.pro:not(.is-rink):not(.is-lightsOut) .pro-rink-black {
+  opacity: 1;
+}
+
+.pro-bob,
+.pro-head,
+.pro-pompom {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.pro-wave {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+
+.pro-bow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.pro-sweep,
+.pro-follow {
+  transform-box: view-box;
+}
+
+.pro-follow {
+  transform-origin: 200px -14px;
+}
+
+.is-rink .pro-pair {
+  animation: pro-skate 8s cubic-bezier(0.45, 0, 0.4, 1) both;
+}
+
+@keyframes pro-skate {
+  0% { transform: translateX(-190px); }
+  30% { transform: translate(110px, -26px) scale(0.92); }
+  40% { transform: translate(40px, -10px); }
+  44% { transform: translateX(30px) scaleX(-1); }
+  48% { transform: translateX(20px); }
+  52% { transform: translateX(10px) scaleX(-1); }
+  57% { transform: none; }
+  100% { transform: none; }
+}
+
+/* the spotlight in the middle follows them */
+.is-rink .pro-follow {
+  animation: pro-follow 8s cubic-bezier(0.45, 0, 0.4, 1) both;
+}
+
+@keyframes pro-follow {
+  0% { transform: rotate(17deg); }
+  30% { transform: rotate(-10deg); }
+  40% { transform: rotate(-4deg); }
+  57%, 100% { transform: none; }
+}
+
+/* the side spotlights sweep the ice */
+.is-rink .pro-sweep {
+  animation: pro-sweep 2.6s ease-in-out infinite alternate;
+}
+
+.is-rink .pro-spot-2 .pro-sweep {
+  animation-delay: -1.3s;
+}
+
+@keyframes pro-sweep {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(9deg); }
+}
+
+/* every push of a skate: a lean and a little hop */
+.is-rink .pro-bob {
+  animation: pro-stride 0.38s ease-in-out 12 alternate;
+}
+
+@keyframes pro-stride {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(5deg) translateY(-4px); }
+}
+
+.is-rink .pro-wave {
+  animation: pro-arm 0.38s ease-in-out 12 alternate, pro-hello 0.3s 7.2s ease-in-out 4 alternate;
+}
+
+@keyframes pro-arm {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(22deg); }
+}
+
+@keyframes pro-hello {
+  from { transform: rotate(0); }
+  to { transform: rotate(35deg); }
+}
+
+.is-rink .pro-head {
+  animation: pro-head 8s ease-in-out both;
+}
+
+@keyframes pro-head {
+  0%, 100% { transform: none; }
+  10% { transform: rotate(6deg); }
+  20% { transform: rotate(-4deg); }
+  30% { transform: rotate(7deg); }
+  40% { transform: rotate(-3deg); }
+  56% { transform: rotate(5deg); }
+  /* laughing on the ice */
+  70%, 74%, 78%, 82% { transform: rotate(-6deg) translateY(-2px); }
+  72%, 76%, 80%, 84% { transform: rotate(6deg); }
+  92% { transform: rotate(8deg); }
+}
+
+.is-rink .pro-eyes-laugh,
+.is-rink .pro-grin {
+  animation: pro-laugh-on 8s both;
+}
+
+.is-rink .pro-eyes,
+.is-rink .pro-smile {
+  animation: pro-laugh-off 8s both;
+}
+
+@keyframes pro-laugh-on {
+  0%, 68.9%, 88.1%, 100% { opacity: 0; }
+  69%, 88% { opacity: 1; }
+}
+
+@keyframes pro-laugh-off {
+  0%, 68.9%, 88.1%, 100% { opacity: 1; }
+  69%, 88% { opacity: 0; }
+}
+
+.is-rink .pro-bow {
+  animation: pro-wiggle 0.38s ease-in-out 20 alternate;
+}
+
+@keyframes pro-wiggle {
+  from { transform: rotate(-12deg) scale(0.95); }
+  to { transform: rotate(10deg) scale(1.05); }
+}
+
+.is-rink .pro-pompom {
+  animation: pro-pompom 0.38s ease-in-out 20 alternate;
+}
+
+@keyframes pro-pompom {
+  to { transform: translateY(-3px) scale(1.1); }
+}
+
+/* they fall apart on the ice, laugh, and get up again */
+.is-rink .pro-snowman {
+  animation: pro-fall 8s both;
+}
+
+@keyframes pro-fall {
+  0%, 63% { transform: none; }
+  64.5% { transform: rotate(-20deg) translateY(-10px); animation-timing-function: ease-in; }
+  68% { transform: rotate(-84deg); animation-timing-function: ease-out; }
+  70% { transform: rotate(-72deg); animation-timing-function: ease-in; }
+  72% { transform: rotate(-82deg); }
+  75%, 79%, 83% { transform: rotate(-79deg) translateY(-4px); }
+  77%, 81%, 85% { transform: rotate(-82deg); }
+  92% { transform: rotate(6deg) translateY(-10px); animation-timing-function: ease-in; }
+  96% { transform: rotate(-2deg); }
+  100% { transform: none; }
+}
+
+/* ice dust from under the skates */
+.pro-spray circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.is-rink .pro-spray circle {
+  animation: pro-spray 0.38s ease-out 12;
+}
+
+@keyframes pro-spray {
+  0% { opacity: 0.9; transform: none; }
+  100% { opacity: 0; transform: translate(-14px, -8px) scale(1.6); }
+}
+
+.is-rink .pro-garland {
+  animation: pro-twinkle 0.7s steps(1) infinite;
+}
+
+.is-rink .pro-garland-b {
+  animation-delay: -0.35s;
+}
+
+@keyframes pro-twinkle {
+  50% { opacity: 0.25; }
+}
+
+.is-rink .pro-flakes {
+  animation: pro-snow 8s linear both;
+}
+
+@keyframes pro-snow {
+  to { transform: translate(-20px, 170px); }
+}
+
+/* ---------- 8–16.5 s: the spotlights go out, the music fades ---------- */
+
+.is-lightsOut .pro-flakes {
+  animation: pro-snow-slow 6.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes pro-snow-slow {
+  from { transform: translate(-20px, 170px); }
+  to { transform: translate(-26px, 215px); }
+}
+
+.is-lightsOut .pro-spot-0 { animation: pro-blink 0.5s 1.2s both; }
+.is-lightsOut .pro-spot-2 { animation: pro-blink 0.5s 3.6s both; }
+.is-lightsOut .pro-spot-1 { animation: pro-blink 0.7s 6.1s both; }
+
+@keyframes pro-blink {
+  0% { opacity: 1; }
+  20% { opacity: 0.3; }
+  35% { opacity: 1; }
+  60% { opacity: 0.15; }
+  75% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+
+.is-lightsOut .pro-rink-dim {
+  animation: pro-dim 8.5s both;
+}
+
+@keyframes pro-dim {
+  0%, 20% { opacity: 0; }
+  22%, 48% { opacity: 0.5; }
+  50%, 100% { opacity: 0.93; }
+}
+
+/* they glide slower and slower, look at each other and stand still */
+.is-lightsOut .pro-pair {
+  animation: pro-settle 6.6s ease-out both, pro-off 0.01s 6.75s both;
+}
+
+@keyframes pro-settle {
+  0% { transform: none; }
+  15% { transform: translateX(14px); }
+  32% { transform: translateX(-10px); }
+  52% { transform: translateX(5px); }
+  75%, 100% { transform: none; }
+}
+
+.is-lightsOut .pro-bob {
+  animation: pro-stride 0.7s ease-in-out 4 alternate, pro-stride 1.3s 2.8s ease-in-out 2 alternate;
+}
+
+.is-lightsOut .pro-head {
+  animation: pro-look 6.6s ease-in-out both;
+}
+
+@keyframes pro-look {
+  0%, 40% { transform: none; }
+  60%, 100% { transform: rotate(9deg); }
+}
+
+.is-lightsOut .pro-rink-black {
+  animation: pro-on 0.6s 6.75s both;
+}
+
+/* ---------- the town hall clock: the town hall clock, midnight ---------- */
+
+.is-clock .pro-tower-body {
+  animation: pro-rise 4s ease-out both;
+}
+
+@keyframes pro-rise {
+  from { transform: translateY(70px); }
+}
+
+.pro-minute {
+  transform-box: view-box;
+  transform-origin: 200px 300px;
+}
+
+.is-clock .pro-minute {
+  animation: pro-tick 4s both;
+}
+
+@keyframes pro-tick {
+  0%, 39% { transform: rotate(-6deg); }
+  41%, 44% { transform: rotate(1deg); }
+  46%, 100% { transform: none; }
+}
+
+.is-clock .pro-clouds {
+  animation: pro-clouds 4s linear both;
+}
+
+@keyframes pro-clouds {
+  to { transform: translateX(-40px); }
+}
+
+/* ---------- 17–49 s: the square ---------- */
+
+.pro-square .pro-cam {
+  transform-origin: 250px 540px;
+  transform: scale(1.14);
+}
+
+.is-square .pro-square .pro-cam {
+  animation: pro-push 5s ease-out both;
+}
+
+@keyframes pro-push {
+  from { transform: none; }
+}
+
+.pro-bulb { fill: #ffe9b0; }
+.pro-lamp-light { animation: noir-buzz 6s infinite; }
+
+.is-square .pro-man,
+.pro-shell,
+.pro-square-dark {
+  opacity: 0;
+}
+
+/* he walks into the light, a little side to side */
+.is-stranger .pro-man {
+  animation: pro-walk 5.2s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+
+@keyframes pro-walk {
+  from { transform: translateX(520px) scaleX(0.8); }
+  to { transform: scaleX(0.8); }
+}
+
+
+/* he turns to her and lifts his hat */
+
+@keyframes pro-turn {
+  from { transform: scaleX(0.8); }
+}
+
+
+/* something small falls out of his pocket: «тук. тук-тук» */
+.is-drop .pro-shell {
+  animation: pro-roll 2s 0.3s both;
+}
+
+/* a quick fall, two little bounces, and it is gone in the dark */
+@keyframes pro-roll {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  15% { transform: translate(-4px, 56px); animation-timing-function: ease-out; }
+  24% { transform: translate(-12px, 44px); animation-timing-function: ease-in; }
+  32% { opacity: 1; transform: translate(-18px, 56px); }
+  100% { opacity: 0; transform: translate(-150px, 60px); }
+}
+
+/* the lamp flickers, goes out; when it is back, he is gone */
+.is-gone .pro-square-dark {
+  animation: pro-flicker 2.4s 0.3s both;
+}
+
+@keyframes pro-flicker {
+  0% { opacity: 0; }
+  8% { opacity: 0.85; }
+  14% { opacity: 0; }
+  22% { opacity: 0.9; }
+  26% { opacity: 0; }
+  27%, 78% { opacity: 0.97; }
+  82%, 100% { opacity: 0; }
+}
+
+.is-gone .pro-man {
+  animation: pro-off 0.01s 1s both;
+}
+
+.pro-thread {
+  opacity: 0;
+  stroke-dasharray: 700;
+  stroke-dashoffset: 700;
+  filter: drop-shadow(0 0 4px rgba(255, 40, 50, 0.7));
+}
+
+.is-gone .pro-thread {
+  opacity: 1;
+}
+
+@keyframes pro-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- 28–34 s: the sleeve and the letter, close ---------- */
+
+.pro-letter .pro-cam {
+  transform-origin: 200px 470px;
+}
+
+.is-letter .pro-letter .pro-cam {
+  animation: pro-closer 6s ease-out both;
+}
+
+@keyframes pro-closer {
+  to { transform: scale(1.06); }
+}
+
+.is-letter .pro-hand {
+  animation: pro-sleeve 6s both;
+}
+
+@keyframes pro-sleeve {
+  0% { transform: translate(160px, -340px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  30% { transform: translate(-6px, 10px); }
+  36%, 56% { transform: none; }
+  82%, 100% { transform: translate(160px, -340px); }
+}
+
+/* the letter goes into the bag and stays there when the sleeve leaves */
+.is-letter .pro-env {
+  animation: pro-env 6s both;
+}
+
+@keyframes pro-env {
+  0%, 38% { transform: none; }
+  46% { transform: translateY(40px) rotate(5deg); animation-timing-function: ease-in; }
+  52%, 56% { transform: translateY(170px); }
+  82%, 100% { transform: translate(-160px, 510px); }
+}
+
+/* ---------- 49–53 s: down into the bag ---------- */
+
+.pro-bagin .pro-cam {
+  transform-origin: 200px 380px;
+}
+
+.is-bag .pro-bagin .pro-cam {
+  animation: pro-dive 4s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+@keyframes pro-dive {
+  from { transform: scale(0.35) translateY(-120px); opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro .pro-board {
+    transition: none;
+  }
+}
+
+/* ---------- life in the city ---------- */
+
+/* the dial glows with every strike of the bell; lightning far away */
+.pro-dial-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.is-clock .pro-dial-glow {
+  animation: pro-strike 0.75s 1.6s ease-out infinite;
+}
+
+@keyframes pro-strike {
+  from { transform: scale(1.3); opacity: 1; }
+  to { transform: none; opacity: 0.55; }
+}
+
+.pro-lightning {
+  opacity: 0;
+}
+
+.is-clock .pro-lightning {
+  animation: pro-lightning 4s both;
+}
+
+@keyframes pro-lightning {
+  0%, 5%, 9%, 13%, 100% { opacity: 0; }
+  6% { opacity: 0.3; }
+  11% { opacity: 0.18; }
+}
+
+/* rain rings on the stones in the lamp light */
+.pro-splashes ellipse {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-splash 1.3s ease-out infinite;
+}
+
+@keyframes pro-splash {
+  0% { opacity: 0.8; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* the camera breathes a little, as if somebody holds it */
+.is-stranger .pro-square .pro-cam,
+.is-hat .pro-square .pro-cam,
+.is-drop .pro-square .pro-cam,
+.is-gone .pro-square .pro-cam {
+  animation: pro-drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes pro-drift {
+  from { transform: scale(1.14); }
+  to { transform: scale(1.18) translate(-5px, -3px); }
+}
+
+/* his walk: rocking, bobbing, little boots stepping in turn */
+.is-stranger .pro-waddle {
+  animation: pro-waddle 0.48s ease-in-out 10 alternate, pro-breathe 3s 4.8s ease-in-out infinite;
+}
+
+@keyframes pro-waddle {
+  0% { transform: rotate(-4deg); }
+  50% { transform: translateY(-5px); }
+  100% { transform: rotate(4deg); }
+}
+
+.pro-boot {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.is-stranger .pro-boot-l {
+  animation: pro-step 0.96s ease-in-out 5;
+}
+
+.is-stranger .pro-boot-r {
+  animation: pro-step 0.96s -0.48s ease-in-out 5;
+}
+
+@keyframes pro-step {
+  0%, 50%, 100% { transform: none; }
+  25% { transform: translateY(-7px) rotate(-8deg); }
+}
+
+.is-hat .pro-waddle,
+.is-drop .pro-waddle {
+  animation: pro-breathe 3s ease-in-out infinite;
+}
+
+@keyframes pro-breathe {
+  50% { transform: scaleY(1.015) rotate(0.6deg); }
+}
+
+.is-hat .pro-man {
+  animation: pro-turn 1.1s 0.2s cubic-bezier(0.3, 1.5, 0.5, 1) both, pro-bow 2.4s 1.4s ease-in-out;
+}
+
+@keyframes pro-bow {
+  0%, 100% { transform: none; }
+  35%, 65% { transform: rotate(-3deg) translateY(2px); }
+}
+
+.is-hat .pro-hat {
+  animation: pro-tip 2.4s 1.4s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes pro-tip {
+  0%, 100% { transform: none; }
+  30% { transform: translate(6px, -22px) rotate(-14deg); }
+  65% { transform: translate(4px, -18px) rotate(-8deg); }
+  85% { transform: translateY(2px); }
+}
+
+/* the thread stirs in the wind */
+.is-gone .pro-thread {
+  animation: pro-draw 1.4s 2.3s ease-out both, pro-stir 2.2s 3.7s ease-in-out infinite alternate;
+}
+
+@keyframes pro-stir {
+  to { transform: translate(2px, 3px); }
+}
+
+/* the letter swings on the empty sleeve, then the bag gives a little */
+.pro-swing {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.is-letter .pro-swing {
+  animation: pro-swing 1.1s ease-in-out 2 alternate;
+}
+
+@keyframes pro-swing {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(6deg); }
+}
+
+.pro-bagfront {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.is-letter .pro-bagfront {
+  animation: pro-thump 6s both;
+}
+
+@keyframes pro-thump {
+  0%, 50%, 60%, 100% { transform: none; }
+  53% { transform: scale(1.02, 0.97); }
+  56% { transform: scale(0.995, 1.01); }
+}
+
+/* ---------- details ---------- */
+
+/* the crowd at the boards bobs to the music */
+.pro-fan > * {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.is-rink .pro-fan > :not(.pro-phone) {
+  animation: pro-fan 0.76s ease-in-out infinite alternate;
+}
+
+.is-rink .pro-fan-b > :not(.pro-phone) {
+  animation-delay: -0.38s;
+}
+
+@keyframes pro-fan {
+  to { transform: translateY(-3px); }
+}
+
+.pro-phone {
+  animation: pro-twinkle 1.1s steps(1) infinite;
+}
+
+/* the crowd goes quiet as the lights go out */
+.is-lightsOut .pro-crowd {
+  animation: pro-quiet 6.6s ease-in both;
+}
+
+@keyframes pro-quiet {
+  to { opacity: 0.35; }
+}
+
+.pro-trail {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+}
+
+.is-rink .pro-trail {
+  animation: pro-draw 4.6s ease-in-out both;
+}
+
+.is-lightsOut .pro-trail {
+  stroke-dashoffset: 0;
+}
+
+.pro-motes circle {
+  animation: pro-mote 4.9s ease-in-out infinite;
+}
+
+@keyframes pro-mote {
+  0%, 100% { transform: translate(0, 0); opacity: 0.2; }
+  50% { transform: translate(8px, -14px); opacity: 0.9; }
+}
+
+/* pigeons fly off the tower at the first strike */
+.pro-birds {
+  opacity: 0;
+}
+
+.is-clock .pro-birds {
+  animation: pro-fly 3.4s 0.2s ease-in both;
+}
+
+@keyframes pro-fly {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate(-190px, -260px) scale(0.6); }
+}
+
+.pro-wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-flap 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes pro-flap {
+  to { transform: scaleY(-0.6); }
+}
+
+.pro-vane {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: pro-vane 2.3s ease-in-out infinite alternate;
+}
+
+@keyframes pro-vane {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.45); }
+}
+
+/* someone was watching: the window goes dark when he arrives */
+.is-stranger .pro-watcher {
+  animation: pro-off 0.01s 4.6s both;
+}
+
+.is-hat .pro-watcher,
+.is-drop .pro-watcher,
+.is-gone .pro-watcher {
+  opacity: 0;
+}
+
+.pro-moths {
+  transform-box: view-box;
+  transform-origin: 262px 246px;
+  animation: pro-moths 2.6s linear infinite;
+}
+
+@keyframes pro-moths {
+  to { transform: rotate(360deg); }
+}
+
+.pro-puddle-light {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-ripple 1.7s ease-in-out infinite alternate;
+}
+
+@keyframes pro-ripple {
+  to { transform: scaleX(1.5); opacity: 0.3; }
+}
+
+/* his breath in the cold air */
+.pro-breath {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.is-stranger .pro-breath {
+  animation: pro-breath 3s 5s ease-out infinite;
+}
+
+.is-hat .pro-breath,
+.is-drop .pro-breath {
+  animation: pro-breath 3s 0.6s ease-out infinite;
+}
+
+@keyframes pro-breath {
+  0% { opacity: 0; transform: scale(0.4); }
+  15% { opacity: 0.5; }
+  60%, 100% { opacity: 0; transform: translate(14px, -10px) scale(1.6); }
+}
+
+/* the wax catches the lamp */
+.pro-glint {
+  animation: pro-glint 2.4s ease-in-out infinite;
+}
+
+@keyframes pro-glint {
+  0%, 70%, 100% { opacity: 0.15; }
+  80% { opacity: 0.9; }
+}
+
+/* her phone lights up in the bag, the letter glows */
+.is-bag .pro-screen {
+  animation: pro-screen 4s both;
+}
+
+@keyframes pro-screen {
+  0%, 45% { fill: #0d0f16; }
+  50%, 100% { fill: #3d5591; }
+}
+
+.pro-env-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pro-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes pro-glow {
+  to { transform: scale(1.12); opacity: 0.6; }
+}

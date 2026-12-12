@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Варианты сюжета</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0f1c; color: #f4ead5; font: 400 1.05rem/1.55 Nunito, system-ui, sans-serif; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; }
+h1, h2 { font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; }
+h1 { margin: 0 0 8px; font-size: clamp(2rem, 6vw, 3rem); color: #ffe8b0; }
+h2 { margin: 48px 0 6px; font-size: 1.8rem; color: #ffe8b0; }
+a { color: #ffd98a; }
+.lead { max-width: 720px; color: #c3cce4; }
+.role { margin: 0 0 14px; color: #9fb0d6; }
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.tools div { padding: 14px 16px; border-radius: 8px; background: #151c33; }
+.tools b { display: block; color: #ffd98a; }
+.curve { width: 100%; height: auto; background: #151c33; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; background: #151c33; border-radius: 8px; overflow: hidden; }
+th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #263055; }
+th { color: #ffd98a; font-size: .92rem; }
+.tablewrap { overflow-x: auto; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.opt { position: relative; display: flex; flex-direction: column; padding: 18px; border: 2px solid transparent; border-radius: 10px; background: #fbf5e8; color: #241c12; }
+.opt.on { border-color: #e0303c; box-shadow: 0 0 0 4px #e0303c44; }
+.opt h3 { margin: 0 0 6px; font: 400 1.35rem/1.2 "Yeseva One", Georgia, serif; }
+.tag { position: absolute; top: -10px; right: 14px; padding: 2px 10px; border-radius: 12px; background: #ffd98a; color: #3a2a06; font-size: .82rem; font-weight: 800; }
+.opt p { margin: 0 0 10px; }
+.wow { padding: 10px 12px; border-radius: 6px; background: #f1e6cd; }
+.wow b, .opt dt { color: #a3141d; }
+.opt ol { margin: 0 0 10px; padding-left: 20px; }
+.opt dl { margin: 0 0 10px; }
+.opt dt { font-weight: 800; font-size: .92rem; }
+.opt dd { margin: 0 0 6px; }
+details summary { cursor: pointer; font-weight: 800; margin: 4px 0 10px; }
+.pick { margin-top: auto; min-height: 44px; border: 0; border-radius: 6px; background: #241c12; color: #fff; font: 800 1rem Nunito, sans-serif; cursor: pointer; }
+.opt.on .pick { background: #b91822; }
+.mine { position: sticky; bottom: 0; margin: 40px -20px -80px; padding: 14px 20px; background: #1d1220; border-top: 2px solid #e0303c; }
+.mine summary { margin: 0; font: 400 1.25rem "Yeseva One", Georgia, serif; color: #ffe8b0; }
+.mine small { font: 700 .95rem Nunito, sans-serif; color: #c3cce4; }
+.mine ol { margin-top: 8px !important; max-height: 45vh; overflow: auto; }
+.mine ol { margin: 0; padding-left: 20px; columns: 2 260px; font-size: .95rem; }
+.mine i { color: #8c93ab; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./story.html">← Карта истории</a>
+  <h1>Варианты сюжета</h1>
+  <p class="lead">В каждом месте истории несколько версий. Нажми «Беру этот» на понравившейся, и внизу соберётся твоя версия. Выбор сохраняется в этом браузере. Пометка «советую» — моя рекомендация, она складывается в цельную историю.</p>
+
+  <h2>Чем пользуемся</h2>
+  <p class="role">Приёмы сценаристов и геймдизайнеров, на которых держится сюжет</p>
+  <div class="tools" id="tools"></div>
+
+  <h2>Насколько она уверена, что это ты</h2>
+  <p class="role">Уверенность растёт до самого конца и падает только на слове «Неверно»</p>
+  <svg class="curve" id="curve" viewBox="0 0 900 300" role="img" aria-label="График уверенности по главам"></svg>
+
+  <h2>Улики и их второй смысл</h2>
+  <p class="role">Каждая улика сначала указывает на тебя, а в финале оказывается про Орешка</p>
+  <div class="tablewrap"><table><thead><tr><th>Улика</th><th>Где</th><th>Она думает</th><th>На самом деле</th></tr></thead><tbody id="clues"></tbody></table></div>
+
+  <div id="slots"></div>
+
+  <details class="mine"><summary><span>Твоя версия</span> <small id="count"></small></summary><ol id="mine"></ol></details>
+</div>
+<script src="./plots-data.js"></script>
+<script>
+const { plotTools, plotCurve, plotClues, plotSlots } = window;
+const KEY = "quest-plot-picks";
+const picks = JSON.parse(localStorage.getItem(KEY) || "{}");
+
+document.getElementById("tools").innerHTML = plotTools.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join("");
+document.getElementById("clues").innerHTML = plotClues.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+
+// confidence curve
+const W = 900, H = 300, L = 50, R = 30, T = 30, B = 60;
+const x = (i) => L + (i * (W - L - R)) / (plotCurve.length - 1);
+const y = (v) => T + ((100 - v) * (H - T - B)) / 100;
+const pts = plotCurve.map(([, v], i) => `${x(i)},${y(v)}`);
+document.getElementById("curve").innerHTML = `
+  <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#263055"/>
+  <line x1="${L}" x2="${W - R}" y1="${y(100)}" y2="${y(100)}" stroke="#263055" stroke-dasharray="4 4"/>
+  <polyline points="${pts.slice(0, 7).join(" ")}" fill="none" stroke="#e0303c" stroke-width="4"/>
+  <polyline points="${pts.slice(6, 8).join(" ")}" fill="none" stroke="#e0303c" stroke-width="4" stroke-dasharray="6 6"/>
+  <polyline points="${pts.slice(7).join(" ")}" fill="none" stroke="#ffd98a" stroke-width="4"/>
+  ${plotCurve.map(([n, v, t], i) => `
+    <circle cx="${x(i)}" cy="${y(v)}" r="6" fill="${i === 8 ? "#ffd98a" : "#e0303c"}"/>
+    <text x="${x(i)}" y="${H - 34}" fill="#c3cce4" font-size="15" text-anchor="middle">${n}</text>
+    <text x="${x(i)}" y="${v > 85 ? y(v) + 24 : y(v) - 12}" fill="#f4ead5" font-size="13" text-anchor="middle">${t}</text>`).join("")}
+  <text x="${L}" y="${H - 8}" fill="#8c93ab" font-size="13">Красная линия — «это он». Жёлтая — «это Орешек».</text>`;
+
+const esc = (s) => s;
+function optHtml(slot, o) {
+  const more = [
+    o.steps && `<ol>${o.steps.map((s) => `<li>${s}</li>`).join("")}</ol>`,
+    (o.she || o.truth || o.needs || o.risk) && `<dl>
+      ${o.she ? `<dt>Она думает</dt><dd>${o.she}</dd>` : ""}
+      ${o.truth ? `<dt>На самом деле</dt><dd>${o.truth}</dd>` : ""}
+      ${o.needs ? `<dt>Подготовить</dt><dd>${o.needs}</dd>` : ""}
+      ${o.risk ? `<dt>Внимание</dt><dd>${o.risk}</dd>` : ""}</dl>`,
+  ].filter(Boolean).join("");
+  const on = picks[slot.id] === o.id;
+  return `<article class="opt${on ? " on" : ""}">
+    ${o.tag ? `<span class="tag">${o.tag}</span>` : ""}
+    <h3>${o.title}</h3>
+    <p>${o.pitch}</p>
+    ${o.wow ? `<p class="wow"><b>Вау-момент:</b> ${o.wow}</p>` : ""}
+    ${more ? `<details><summary>Подробнее</summary>${more}</details>` : ""}
+    <button type="button" class="pick" data-slot="${slot.id}" data-opt="${o.id}" aria-pressed="${on}">${on ? "✓ Выбрано" : "Беру этот"}</button>
+  </article>`;
+}
+function render() {
+  document.getElementById("slots").innerHTML = plotSlots.map((s) => `
+    <section><h2>${s.title}</h2><p class="role">${s.role}</p>
+    <div class="opts">${s.options.map((o) => optHtml(s, o)).join("")}</div></section>`).join("");
+  document.getElementById("mine").innerHTML = plotSlots.map((s) => {
+    const o = s.options.find((o) => o.id === picks[s.id]);
+    return `<li>${s.title}: ${o ? `<b>${o.title}</b>` : "<i>не выбрано</i>"}</li>`;
+  }).join("");
+  const n = plotSlots.filter((s) => picks[s.id]).length;
+  document.getElementById("count").textContent = `выбрано ${n} из ${plotSlots.length}`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".pick");
+  if (!b) return;
+  const { slot, opt } = b.dataset;
+  picks[slot] = picks[slot] === opt ? undefined : opt;
+  localStorage.setItem(KEY, JSON.stringify(picks));
+  const y0 = b.getBoundingClientRect().top;
+  render();
+  const nb = document.querySelector(`.pick[data-slot="${slot}"][data-opt="${opt}"]`);
+  window.scrollBy(0, nb.getBoundingClientRect().top - y0);
+});
+render();
+</script>
+</body>
+</html>

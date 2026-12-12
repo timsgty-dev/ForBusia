@@ -712,3 +712,452 @@ export function startTenseMusic(): TenseMusic {
     },
   };
 }
+
+/* ---------- the quest prologue ---------- */
+
+export type RinkMusic = {
+  /** The music slows down and sinks, like a record losing power. */
+  windDown: (lengthS: number) => void;
+  stop: () => void;
+};
+
+/**
+ * A bright winter tune on the rink: a glockenspiel melody in F major over
+ * soft piano chords, a bass and sleigh bells. `windDown` slows it, lowers
+ * it, muffles it and turns it to minor, as if the evening fades away.
+ */
+export function startRinkMusic(): RinkMusic {
+  const r = ready();
+  const none: RinkMusic = { windDown: () => {}, stop: () => {} };
+  if (!r) return none;
+  const c = r.ctx;
+  const bus = c.createGain();
+  bus.gain.value = 1;
+  const muffle = c.createBiquadFilter();
+  muffle.type = "lowpass";
+  muffle.frequency.value = 12000;
+  bus.connect(muffle).connect(r.out);
+
+  const play = (at: number, freq: number, type: OscillatorType, peak: number, length: number, attack = 0.005) => {
+    const osc = c.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + attack);
+    g.gain.setTargetAtTime(0, at + attack, length / 4);
+    osc.connect(g).connect(bus);
+    osc.start(at);
+    osc.stop(at + length + 0.2);
+  };
+  const jingle = (at: number, peak: number) => {
+    const src = c.createBufferSource();
+    src.buffer = noise(c);
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = 7500;
+    f.Q.value = 6;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + 0.003);
+    g.gain.setTargetAtTime(0, at + 0.004, 0.025);
+    src.connect(f).connect(g).connect(bus);
+    src.start(at, Math.random() * 0.8, 0.15);
+  };
+
+  // eight eighths per bar, 0 is a rest
+  const melody = [
+    [440, 523.3, 698.5, 659.3, 698.5, 0, 523.3, 0],
+    [587.3, 698.5, 880, 784, 698.5, 0, 587.3, 0],
+    [587.3, 698.5, 932.3, 880, 784, 698.5, 587.3, 0],
+    [659.3, 784, 1046.5, 932.3, 880, 784, 659.3, 523.3],
+  ];
+  const chords = [
+    [349.2, 440, 523.3],
+    [293.7, 349.2, 440],
+    [233.1, 293.7, 349.2],
+    [261.6, 329.6, 392],
+  ];
+  const bass = [87.3, 73.4, 58.3, 65.4];
+  // F major turns into F minor: A→A♭, D→D♭, E→E♭
+  const toMinor = (f: number) => {
+    const name = Math.round(12 * Math.log2(f / 440)) % 12;
+    const n = (name + 12) % 12;
+    return n === 0 || n === 5 || n === 7 ? f * 0.9439 : f;
+  };
+
+  let step = 0;
+  let nextAt = r.now + 0.05;
+  let fading: { from: number; until: number } | null = null;
+  let stopped = false;
+  const timer = window.setInterval(() => {
+    while (!stopped && nextAt < c.currentTime + 1.2) {
+      const k = fading ? Math.min(1, (nextAt - fading.from) / (fading.until - fading.from)) : 0;
+      if (k >= 1) {
+        stopped = true;
+        break;
+      }
+      const eighth = 0.19 + 0.42 * k * k;
+      const pitch = 1 - 0.16 * k;
+      const minor = k > 0.25;
+      const loud = (1 - 0.6 * k) * (k > 0.7 ? (1 - k) / 0.3 : 1);
+      const tune = (f: number) => (minor ? toMinor(f) : f) * pitch;
+      const bar = Math.floor(step / 8) % 4;
+      const slot = step % 8;
+      const m = melody[bar][slot];
+      if (m) {
+        play(nextAt, tune(m), "sine", 0.09 * loud, 0.5 + k);
+        play(nextAt, tune(m) * 2, "sine", 0.02 * loud, 0.25);
+        play(nextAt, tune(m), "triangle", 0.03 * loud, 0.15);
+      }
+      if (slot === 0 || slot === 4) {
+        play(nextAt, tune(bass[bar]) * (slot === 4 ? 1.5 : 1), "triangle", 0.2 * loud, 0.35 + k);
+      }
+      if (slot === 2 || slot === 6) {
+        for (const f of chords[bar]) play(nextAt, tune(f), "triangle", 0.035 * loud, 0.3 + k, 0.01);
+      }
+      // sleigh bells fade out first
+      if (k < 0.45) jingle(nextAt, (slot % 2 ? 0.05 : 0.09) * (1 - k * 2));
+      step += 1;
+      nextAt += eighth;
+    }
+    if (stopped) window.clearInterval(timer);
+  }, 100);
+
+  return {
+    windDown: (lengthS) => {
+      const now = c.currentTime;
+      fading = { from: now, until: now + lengthS };
+      muffle.frequency.setValueAtTime(12000, now);
+      muffle.frequency.exponentialRampToValueAtTime(500, now + lengthS);
+      // the last notes ring out softly into silence
+      bus.gain.setValueAtTime(1, now + lengthS * 0.6);
+      bus.gain.linearRampToValueAtTime(0, now + lengthS + 1.5);
+    },
+    stop: () => {
+      stopped = true;
+      window.clearInterval(timer);
+      bus.gain.setTargetAtTime(0, c.currentTime, 0.2);
+    },
+  };
+}
+
+/** Blades on ice: long swishes, left and right. */
+export function sfxSkate(lengthS: number) {
+  const r = ready();
+  if (!r) return;
+  for (let t = 0, i = 0; t < lengthS; t += 0.7 + Math.random() * 0.3, i += 1) {
+    hiss(r.now + t, { from: 3800, to: 2200, q: 2.5, peak: 0.05, attack: 0.1, length: 0.5 });
+  }
+}
+
+/** A big spotlight switched off: a heavy clunk and the hum dying. */
+export function sfxSpotOff(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { from: 1800, q: 3, peak: 0.25, length: 0.05 });
+  tone(at, 90, { type: "square", peak: 0.08, length: 0.12 });
+  tone(at, 120, { type: "sawtooth", peak: 0.03, length: 0.5, slideTo: 40, slideS: 0.5 });
+}
+
+/** Rain on stone and roofs until stopped; `level` 0..1. */
+export function startRain(level = 1): () => void {
+  const r = ready();
+  if (!r) return () => {};
+  const c = r.ctx;
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  src.loop = true;
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 900;
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 6000;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, r.now);
+  g.gain.linearRampToValueAtTime(0.1 * level, r.now + 1.5);
+  src.connect(hp).connect(lp).connect(g).connect(r.out);
+  src.start(r.now);
+  // single heavier drops now and then
+  const drops = window.setInterval(() => {
+    const r2 = ready();
+    if (!r2) return;
+    for (let i = 0; i < 3; i += 1) {
+      tone(r2.now + Math.random() * 0.3, 1800 + Math.random() * 2400, { peak: 0.012 * level, length: 0.03, pan: Math.random() * 1.6 - 0.8 });
+    }
+  }, 300);
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    window.clearInterval(drops);
+    const now = c.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setTargetAtTime(0, now, 0.5);
+    src.stop(now + 3);
+  };
+}
+
+/** The town hall clock strikes: deep bronze, far away. */
+export function sfxClock(strikes: number, gapS = 0.9) {
+  const r = ready();
+  if (!r) return;
+  for (let i = 0; i < strikes; i += 1) {
+    const at = r.now + i * gapS;
+    const loud = 0.2 * (1 - (i / strikes) * 0.4);
+    tone(at, 98, { peak: loud, length: 3 });
+    tone(at, 196.7, { peak: loud * 0.45, length: 2.2 });
+    tone(at, 263, { peak: loud * 0.25, length: 1.6 });
+    tone(at, 371, { peak: loud * 0.12, length: 1 });
+  }
+}
+
+/**
+ * Someone whistles a few notes through the lips: one pure high tone that
+ * slides from note to note, wobbles a little, with breath around it.
+ */
+export function sfxWhistle(notes: number[] = [1318.5, 1174.7, 1568], delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const c = r.ctx;
+  const start = r.now + delayS;
+  const lengths = notes.map((_, i) => (i === notes.length - 1 ? 0.95 : 0.4));
+  const end = start + lengths.reduce((a, b) => a + b, 0);
+  const pan = c.createStereoPanner();
+  pan.pan.value = -0.25;
+  pan.connect(r.out);
+
+  const osc = c.createOscillator();
+  const vib = c.createOscillator();
+  vib.frequency.value = 6;
+  const vibDepth = c.createGain();
+  vibDepth.gain.setValueAtTime(0, start);
+  vib.connect(vibDepth).connect(osc.frequency);
+  const voice = c.createGain();
+  voice.gain.setValueAtTime(0, start);
+  osc.connect(voice).connect(pan);
+
+  // the air through the lips, tuned to the same note
+  const air = c.createBufferSource();
+  air.buffer = noise(c);
+  air.loop = true;
+  const airTone = c.createBiquadFilter();
+  airTone.type = "bandpass";
+  airTone.Q.value = 9;
+  const airGain = c.createGain();
+  airGain.gain.setValueAtTime(0, start);
+  air.connect(airTone).connect(airGain).connect(pan);
+
+  let at = start;
+  notes.forEach((freq, i) => {
+    const length = lengths[i];
+    if (i === 0) {
+      // the first note scoops up from below
+      osc.frequency.setValueAtTime(freq * 0.82, at);
+      osc.frequency.exponentialRampToValueAtTime(freq, at + 0.07);
+      airTone.frequency.setValueAtTime(freq * 0.82, at);
+      airTone.frequency.exponentialRampToValueAtTime(freq, at + 0.07);
+    } else {
+      // a quick slide into the next note, lips never close
+      osc.frequency.setValueAtTime(notes[i - 1], at);
+      osc.frequency.exponentialRampToValueAtTime(freq, at + 0.06);
+      airTone.frequency.setValueAtTime(notes[i - 1], at);
+      airTone.frequency.exponentialRampToValueAtTime(freq, at + 0.06);
+    }
+    // each note leans in a little
+    voice.gain.setValueAtTime(i === 0 ? 0 : 0.09, at);
+    voice.gain.linearRampToValueAtTime(0.13, at + 0.05);
+    voice.gain.linearRampToValueAtTime(0.1, at + length - 0.02);
+    airGain.gain.setValueAtTime(0.035, at + 0.01);
+    at += length;
+  });
+  // the last note wobbles and falls away
+  vibDepth.gain.setValueAtTime(0, end - 0.95);
+  vibDepth.gain.linearRampToValueAtTime(notes[notes.length - 1] * 0.018, end - 0.4);
+  osc.frequency.setValueAtTime(notes[notes.length - 1], end - 0.2);
+  osc.frequency.exponentialRampToValueAtTime(notes[notes.length - 1] * 0.88, end);
+  voice.gain.setValueAtTime(0.1, end - 0.2);
+  voice.gain.linearRampToValueAtTime(0, end);
+  airGain.gain.setValueAtTime(0.035, end - 0.2);
+  airGain.gain.linearRampToValueAtTime(0, end + 0.05);
+
+  osc.start(start);
+  vib.start(start);
+  air.start(start, Math.random() * 0.5);
+  osc.stop(end + 0.1);
+  vib.stop(end + 0.1);
+  air.stop(end + 0.1);
+}
+
+/** Paper: an envelope slides into a bag. */
+export function sfxRustle(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  for (let i = 0; i < 7; i += 1) {
+    hiss(r.now + delayS + i * 0.07 + Math.random() * 0.04, { from: 2500 + Math.random() * 2500, q: 1.5, peak: 0.06, length: 0.08 });
+  }
+}
+
+/** Something small and hard falls on the cobbles: «тук. тук-тук» and rolls off. */
+export function sfxBounce(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  [0, 0.55, 0.78, 0.92, 1.0].forEach((t, i) => {
+    const loud = 0.16 * (1 - i * 0.17);
+    tone(at + t, 1900, { type: "triangle", peak: loud, length: 0.05, pan: 0.1 * i });
+    hiss(at + t, { from: 3500, q: 6, peak: loud * 0.4, length: 0.02 });
+  });
+  // rolling away into the dark
+  for (let t = 1.1; t < 2.1; t += 0.05) {
+    hiss(at + t, { from: 2600, q: 5, peak: 0.02 * (2.1 - t), length: 0.02 });
+  }
+}
+
+/** The street lamp buzzes, clicks and goes out. */
+export function sfxLampOut(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  [0, 0.25, 0.4].forEach((t) => tone(at + t, 120, { type: "sawtooth", peak: 0.03, length: 0.1 }));
+  hiss(at + 0.62, { from: 2200, q: 4, peak: 0.2, length: 0.04 });
+  tone(at + 0.62, 1300, { type: "square", peak: 0.04, length: 0.03 });
+}
+
+/** The lamp comes back on with a soft hum. */
+export function sfxLampOn(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { from: 2000, q: 4, peak: 0.12, length: 0.03 });
+  tone(at, 100, { type: "sawtooth", peak: 0.02, attack: 0.1, length: 1.2 });
+}
+
+const voices = new Map<string, Promise<AudioBuffer | null>>();
+
+/** Loads a recorded line once; later calls reuse it. */
+function loadVoice(url: string): Promise<AudioBuffer | null> {
+  let loading = voices.get(url);
+  if (!loading) {
+    loading = fetch(url)
+      .then((res) => res.arrayBuffer())
+      .then((data) => (ctx ? ctx.decodeAudioData(data) : null))
+      .then((buffer) => (buffer && ctx ? lowerVoice(ctx, buffer) : null))
+      .catch(() => null);
+    voices.set(url, loading);
+  }
+  return loading;
+}
+
+/**
+ * Squeezes a line in time without changing its pitch (WSOLA: short
+ * overlapping pieces, each placed where it joins the last one best),
+ * so that played at VOICE_PITCH it sounds lower at VOICE_TEMPO speed.
+ */
+export function lowerVoice(c: BaseAudioContext, input: AudioBuffer): AudioBuffer {
+  const sr = input.sampleRate;
+  const x = new Float32Array(input.length);
+  for (let ch = 0; ch < input.numberOfChannels; ch += 1) {
+    const d = input.getChannelData(ch);
+    for (let i = 0; i < d.length; i += 1) x[i] += d[i] / input.numberOfChannels;
+  }
+  const stretch = VOICE_PITCH / VOICE_TEMPO;
+  const frame = Math.round(0.06 * sr);
+  const hopOut = frame >> 1;
+  const hopIn = hopOut / stretch;
+  const tolerance = Math.round(0.015 * sr);
+  const outLength = Math.ceil(x.length * stretch) + frame;
+  const y = new Float32Array(outLength);
+  const weight = new Float32Array(outLength);
+  const hann = new Float32Array(frame);
+  for (let i = 0; i < frame; i += 1) hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1));
+  let prev = 0;
+  for (let k = 0; ; k += 1) {
+    const out = k * hopOut;
+    const nominal = Math.round(k * hopIn);
+    if (nominal + frame >= x.length || out + frame >= outLength) break;
+    let at = nominal;
+    if (k > 0) {
+      // the piece that would naturally follow the last one
+      const natural = prev + hopOut;
+      let best = -Infinity;
+      for (let d = -tolerance; d <= tolerance; d += 1) {
+        const cand = nominal + d;
+        if (cand < 0 || cand + frame >= x.length || natural + frame >= x.length) continue;
+        let score = 0;
+        for (let i = 0; i < hopOut; i += 2) score += x[cand + i] * x[natural + i];
+        if (score > best) {
+          best = score;
+          at = cand;
+        }
+      }
+    }
+    for (let i = 0; i < frame; i += 1) {
+      y[out + i] += x[at + i] * hann[i];
+      weight[out + i] += hann[i];
+    }
+    prev = at;
+  }
+  for (let i = 0; i < outLength; i += 1) if (weight[i] > 0.1) y[i] /= weight[i];
+  const result = c.createBuffer(1, outLength, sr);
+  result.copyToChannel(y, 0);
+  return result;
+}
+
+/** Fetches the lines ahead, so each one starts right on time. */
+export function preloadVoices(urls: string[]) {
+  if (ctx) urls.forEach(loadVoice);
+}
+
+/** How much lower the narrator speaks: 0.8 is about four semitones down. */
+export const VOICE_PITCH = 0.8;
+/** How fast he speaks: a little slower than recorded. */
+export const VOICE_TEMPO = 0.95;
+
+/**
+ * A narrator's line: lower than recorded and close, as if said right
+ * next to you. Dry, no echo; only the ringing top is softened.
+ * Returns a stop function.
+ */
+export function playVoice(url: string): () => void {
+  let source: AudioBufferSourceNode | null = null;
+  let cancelled = false;
+  loadVoice(url).then((buffer) => {
+    const r = ready();
+    if (!r || !buffer || cancelled) return;
+    const c = r.ctx;
+    source = c.createBufferSource();
+    source.buffer = buffer;
+    // the line was squeezed in time (lowerVoice), so playing it slower
+    // lowers the voice without dragging the words
+    source.playbackRate.value = VOICE_PITCH;
+    const rumble = c.createBiquadFilter();
+    rumble.type = "highpass";
+    rumble.frequency.value = 60;
+    // a little warmth
+    const chest = c.createBiquadFilter();
+    chest.type = "peaking";
+    chest.frequency.value = 180;
+    chest.Q.value = 0.9;
+    chest.gain.value = 2.5;
+    // softer top, so he does not ring
+    const soft = c.createBiquadFilter();
+    soft.type = "highshelf";
+    soft.frequency.value = 4500;
+    soft.gain.value = -4;
+    const level = c.createGain();
+    level.gain.value = 1.4;
+    source.connect(rumble).connect(chest).connect(soft).connect(level).connect(r.out);
+    source.start(r.now);
+  });
+  return () => {
+    cancelled = true;
+    try {
+      source?.stop();
+    } catch {
+      // already finished
+    }
+  };
+}
