@@ -34,6 +34,11 @@ function ready(): { ctx: AudioContext; out: GainNode; now: number } | null {
   return { ctx, out: master, now: ctx.currentTime + 0.01 };
 }
 
+/** For longer music on the shared context; null until the first tap. */
+export function soundOutput(): { ctx: AudioContext; out: AudioNode } | null {
+  return ready();
+}
+
 /** Lets later effects play: the first tap anywhere opens the sound. */
 export function installSfx() {
   const unlock = () => {

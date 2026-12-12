@@ -1,6 +1,7 @@
 import type { Evidence } from "../../config/questIdeas";
 import { projectLatLon, wroclawMap } from "../../data/wroclawMap";
 import { assetUrl } from "../../lib/assets";
+import { TracePhoto } from "./TraceArt";
 
 /** Looks of the evidence; every size is in --u, so a card scales as a whole. */
 
@@ -148,6 +149,13 @@ export function EvidenceFace({ item }: { item: Evidence }) {
       return <Photo item={item}><GardenArt /></Photo>;
     case "gnome":
       return <Photo item={item}><GnomeArt /></Photo>;
+    case "trace":
+      return (
+        <span className="ev-photo">
+          {item.trace ? <TracePhoto photo={item.photo} kind={item.trace} /> : null}
+          <span className="ev-caption">{item.caption}</span>
+        </span>
+      );
     case "map":
       return <MapScrap />;
     case "receipt":

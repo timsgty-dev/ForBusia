@@ -521,3 +521,101 @@
     transition: none;
   }
 }
+
+/* ---------- the case folder with her photos ---------- */
+
+.board-case {
+  position: absolute;
+  z-index: 5;
+  left: 16px;
+  bottom: 18px;
+  width: 118px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2b2620;
+  cursor: pointer;
+  rotate: -4deg;
+  filter: drop-shadow(0 4px 5px rgba(45, 22, 5, 0.5));
+}
+
+.board-case:focus-visible { outline: 3px solid #fff3d6; outline-offset: 4px; }
+
+.board-case::before {
+  content: "";
+  position: absolute;
+  inset: -9px 50% 60% 0;
+  border-radius: 7px 10px 0 0;
+  background: #cda560;
+}
+
+.board-case b {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 2px 7px 5px 5px;
+  background: linear-gradient(150deg, #e6c88d, #d2ab67);
+  font: 700 0.95rem/1.2 var(--type);
+}
+
+/* a photo drops into the folder */
+.board-case img {
+  position: absolute;
+  top: -22px;
+  left: 30px;
+  width: 62px;
+  height: 62px;
+  border: 4px solid #fbf8f0;
+  object-fit: cover;
+  rotate: 7deg;
+  animation: case-drop 0.9s cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+.board-case img + img { left: 46px; rotate: -5deg; }
+
+@keyframes case-drop {
+  from { opacity: 0; transform: translate(60px, -280px) scale(3) rotate(-14deg); }
+  30%, 45% { opacity: 1; transform: translate(60px, -230px) scale(3) rotate(-4deg); }
+}
+
+.case-shots {
+  display: grid;
+  grid-template-columns: minmax(0, 210px);
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-shots li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 8px 4px;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(45, 22, 5, 0.35);
+}
+
+.case-shots img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.case-shots span { font: 700 1.4rem/1.1 var(--hand); }
+
+.case-shots button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #a3141f;
+  font: 700 0.95rem/1.2 Nunito, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-case img { animation: none; }
+}

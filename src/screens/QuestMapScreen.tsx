@@ -3,10 +3,13 @@ import { OreshekGuide, OreshekHints } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPin, QuestPinIcon } from "../components/quest/QuestPin";
 import { QuestRulesSheet } from "../components/quest/QuestRulesSheet";
-import { questConfig, questPoints } from "../config/quest";
+import { questConfig } from "../config/quest";
+import { questCase } from "../config/questCase";
+import { questMarket } from "../config/questMarket";
 import { markerMeta } from "../config/questMarkers";
 import { useTicker } from "../hooks/useTicker";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
+import { cityPoints } from "../lib/questMarket";
 import { projectLatLon, wroclawMap } from "../data/wroclawMap";
 import { hrefFor } from "../hooks/useRoute";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
@@ -66,28 +69,35 @@ const fullBox: View = {
 
 export function QuestMapScreen() {
   const [done, setDone] = useState<string[]>(readQuestDone);
+  const [city] = useState(cityPoints);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const nowMs = useTicker(15_000);
 
   const pins = useMemo(
     () =>
-      questPoints.map((point) => ({
+      city.points.map((point) => ({
         point,
         ...projectLatLon(point.lat, point.lon),
       })),
-    [],
+    [city],
   );
 
   // Current marker kind of every pin; hidden secrets are left out.
   const statuses = pins
-    .map((pin) => ({ ...pin, status: pointStatus(pin.point, done, nowMs) }))
+    .map((pin) => ({ ...pin, status: pointStatus(pin.point, [...done, ...city.done], nowMs) }))
     .filter((pin) => !pin.status.hidden)
     .sort((a, b) => byPriority(a.status, b.status));
   const activeStatus =
     statuses.find((pin) => pin.point.id === activeId)?.status ?? null;
 
   const pinsBox = useMemo<View>(() => {
+    if (pins.length < 2) {
+      // nothing to find yet, or only the square: show the old town
+      const rynek = projectLatLon(51.11, 17.0321);
+      const side = wroclawMap.width * 0.16;
+      return { x: rynek.x - side / 2, y: rynek.y - side / 2, w: side, h: side };
+    }
     const xs = pins.map((p) => p.x);
     const ys = pins.map((p) => p.y);
     const x = Math.min(...xs);
@@ -258,7 +268,9 @@ export function QuestMapScreen() {
       : [...done, id];
     setDone(next);
     writeQuestDone(next);
-    setActiveId(null);
+    // a found gnome can be written to at once, so his card stays open
+    const met = next.includes(id) && city.points.some((p) => p.id === id && p.contactId);
+    if (!met) setActiveId(null);
   };
 
   const openPin = (id: string) => {
@@ -297,7 +309,7 @@ export function QuestMapScreen() {
   return (
     <section className="screen quest-screen" aria-labelledby="quest-title">
       <header className="quest-header">
-        <a className="quest-back" href={hrefFor({ name: "home" })} aria-label="Назад">
+        <a className="quest-back" href={hrefFor({ name: "quest" })} aria-label="К доске">
           ←
         </a>
         <div className="quest-head-text">
@@ -305,7 +317,11 @@ export function QuestMapScreen() {
             {questConfig.title}
           </h1>
           <p className="muted quest-subtitle">
-            {allDone ? questConfig.allDoneLabel : questConfig.subtitle}
+            {pins.length === 0
+              ? questCase.mapEmpty
+              : allDone
+                ? questConfig.allDoneLabel
+                : questConfig.subtitle}
           </p>
         </div>
         <button
@@ -316,15 +332,17 @@ export function QuestMapScreen() {
         >
           ?
         </button>
-        <div className="quest-progress" aria-label="Прогресс">
-          <div
-            className="quest-progress-fill"
-            style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }}
-          />
-          <span>
-            {doneCount} / {total}
-          </span>
-        </div>
+        {total > 0 ? (
+          <div className="quest-progress" aria-label="Прогресс">
+            <div
+              className="quest-progress-fill"
+              style={{ width: `${(doneCount / total) * 100}%` }}
+            />
+            <span>
+              {doneCount} / {total}
+            </span>
+          </div>
+        ) : null}
       </header>
 
       <div className="quest-map-card">
@@ -435,7 +453,7 @@ export function QuestMapScreen() {
               className="wide"
               onClick={() => size && setView(fitView(size, pinsBox))}
             >
-              Задания
+              {pins.length ? "Задания" : "Центр"}
             </button>
           </div>
           <ul className="quest-legend" aria-label="Районы">
@@ -457,7 +475,7 @@ export function QuestMapScreen() {
         )}
       </div>
 
-      <QuestBottomBar />
+      <QuestBottomBar active="questMap" />
 
       {activeStatus ? (
         <div className="quest-sheet-backdrop" onClick={() => setActiveId(null)}>
@@ -500,7 +518,10 @@ export function QuestMapScreen() {
             {activeStatus.expired ? (
               <p className="quest-sheet-note">⌛ Срок вышел — задание в архиве</p>
             ) : null}
-            {activeStatus.point.contactId && activeStatus.kind !== "locked" ? (
+            {/* a gnome from a side task can be written to only once he is found */}
+            {activeStatus.point.contactId &&
+            activeStatus.kind !== "locked" &&
+            (activeStatus.point.kind !== "side" || activeStatus.done) ? (
               <a
                 className="quest-sheet-chat"
                 href={hrefFor({ name: "questChat", id: activeStatus.point.contactId })}
@@ -508,7 +529,14 @@ export function QuestMapScreen() {
                 {questConfig.chatLabel}
               </a>
             ) : null}
-            {activeStatus.kind !== "locked" && !activeStatus.expired ? (
+            {activeStatus.point.opens ? (
+              <a
+                className="quest-task-go quest-sheet-go"
+                href={hrefFor({ name: activeStatus.point.opens })}
+              >
+                {questMarket.openMap}
+              </a>
+            ) : activeStatus.kind !== "locked" && !activeStatus.expired ? (
               <button
                 type="button"
                 className="quest-sheet-done"

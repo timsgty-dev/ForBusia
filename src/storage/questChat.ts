@@ -1,10 +1,15 @@
 import { chatContacts } from "../config/questChat";
+import { gnomeContacts } from "../config/questGnomes";
 
 export type ChatMessage = {
   id: string;
   from: "me" | "them";
   text: string;
   at: number;
+  /** Mine only: false until the contact has read it. */
+  seen?: boolean;
+  /** Mine only: answers still on their way, so leaving the chat does not lose them. */
+  owed?: string[];
 };
 
 const KEY = "kotik.quest.chat.v1";
@@ -25,14 +30,18 @@ function readStore(): Store {
 export function readChat(contactId: string): ChatMessage[] {
   const saved = readStore()[contactId];
   if (Array.isArray(saved)) return saved;
-  const contact = chatContacts.find((c) => c.id === contactId);
+  const gnome = gnomeContacts.find((c) => c.id === contactId);
+  const contact = gnome ?? chatContacts.find((c) => c.id === contactId);
   const now = Date.now();
-  return (contact?.messages ?? []).map((m, i) => ({
+  const seeds = (contact?.messages ?? []).map((m, i): ChatMessage => ({
     id: `seed-${i}`,
     from: m.from,
     text: m.text,
     at: now - m.minutesAgo * 60_000,
   }));
+  // a gnome writes first when he is found, and that time must not move
+  if (gnome) writeChat(contactId, seeds);
+  return seeds;
 }
 
 export function writeChat(contactId: string, messages: ChatMessage[]) {

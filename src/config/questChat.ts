@@ -1,6 +1,9 @@
+import { questCase } from "./questCase";
+
 /**
  * Чат квеста (черновик, только локально).
- * Всё здесь — примеры: имена, фото, сердечки, подсказки и ответы правятся тут.
+ * tim — единственный собеседник до главы «Рынок». Остальные (samples) — старые примеры,
+ * видны только с questCase.showSamples. Имена, фото, сердечки и ответы правятся тут.
  *
  * photo — путь к картинке в public/ (например "images/chat/anna.jpg") или null:
  *   тогда показывается кружок с эмодзи на цветном фоне.
@@ -31,7 +34,21 @@ export const questChatConfig = {
   typing: "печатает…",
 } as const;
 
-export const chatContacts: ChatContact[] = [
+const tim: ChatContact = {
+  id: "tim",
+  name: "Тим",
+  photo: null,
+  emoji: "🧣",
+  color: "#8fb4e8",
+  hearts: 5,
+  status: "в сети",
+  // his phrases and answers are in questTim.ts
+  suggestions: [],
+  replies: [],
+  messages: [{ from: "them", text: "Хороший был вечер ❤️ Ты уже дома?", minutesAgo: 12 }],
+};
+
+const samples: ChatContact[] = [
   {
     id: "gnome",
     name: "Гном с Рынка",
@@ -120,3 +137,5 @@ export const chatContacts: ChatContact[] = [
     messages: [],
   },
 ];
+
+export const chatContacts: ChatContact[] = questCase.showSamples ? [tim, ...samples] : [tim];

@@ -1,7 +1,9 @@
+import { questCase } from "./questCase";
 import type { MarkerKind } from "./questMarkers";
 
 /**
  * Мини-квест по Вроцлаву (черновик, только локально — экран открыт лишь в dev).
+ * samples — старые примеры, видны только с questCase.showSamples.
  * Точки задаются реальными координатами (широта/долгота), как в Google Maps:
  * правый клик по месту → скопировать «51.1100, 17.0320».
  *
@@ -29,6 +31,8 @@ export type QuestPoint = {
   contactId?: string;
   /** Для «secret»: сколько заданий нужно выполнить, чтобы он появился. */
   showAfterDone?: number;
+  /** Вместо «Выполнено» на карточке кнопка, которая открывает этот экран. */
+  opens?: "questMarket";
 };
 
 export const questConfig = {
@@ -41,7 +45,7 @@ export const questConfig = {
   allDoneLabel: "Все задания выполнены! 🎉",
 } as const;
 
-export const questPoints: QuestPoint[] = [
+const samples: QuestPoint[] = [
   {
     id: "rynek",
     title: "Рынок",
@@ -159,3 +163,5 @@ export const questPoints: QuestPoint[] = [
     ],
   },
 ];
+
+export const questPoints: QuestPoint[] = questCase.showSamples ? samples : [];

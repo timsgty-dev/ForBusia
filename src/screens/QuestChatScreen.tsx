@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
-import { chatContacts, questChatConfig, type ChatContact } from "../config/questChat";
+import { questChatConfig, type ChatContact } from "../config/questChat";
 import { hrefFor } from "../hooks/useRoute";
+import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
+import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
 
@@ -9,28 +11,27 @@ type Props = { id: string };
 
 const MAX_HEARTS = 5;
 
-/** Replies to every message of mine after the contact's last one. */
-function pendingReplies(contact: ChatContact, messages: ChatMessage[]): string[] {
+/** Answers to one new message; an empty list means it is only read. */
+function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): string[] {
+  if (contact.id === "tim") return timReply(history, text);
+  const gnome = asGnome(contact);
+  if (gnome) return gnomeReply(gnome, history, text);
   if (contact.replies.length === 0) return [];
-  const answeredUpTo = messages.map((m) => m.from).lastIndexOf("them");
-  let sent = 0;
-  const texts: string[] = [];
-  messages.forEach((message, index) => {
-    // seed messages are the prologue, they don't use up replies
-    if (message.from !== "me" || message.id.startsWith("seed-")) return;
-    const suggestion = contact.suggestions.indexOf(message.text);
-    const reply =
-      contact.replies[suggestion] ?? contact.replies[sent % contact.replies.length];
-    sent += 1;
-    if (index > answeredUpTo) texts.push(reply);
-  });
-  return texts;
+  // seed messages are the prologue, they don't use up replies
+  const sent = history.filter((m) => m.from === "me" && !m.id.startsWith("seed-")).length;
+  return [
+    contact.replies[contact.suggestions.indexOf(text)] ??
+      contact.replies[sent % contact.replies.length],
+  ];
 }
+
+const isWaiting = (m: ChatMessage) => m.seen === false || Boolean(m.owed?.length);
 
 /** One conversation, Telegram-style. */
 export function QuestChatScreen({ id }: Props) {
-  const contact = chatContacts.find((c) => c.id === id) ?? null;
-  const [messages, setMessages] = useState<ChatMessage[]>(() => readChat(id));
+  const [contact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
+  const gnome = asGnome(contact);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -40,25 +41,38 @@ export function QuestChatScreen({ id }: Props) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, typing]);
 
-  // Answers unanswered messages, also ones left when the chat was closed early.
+  // One step at a time: read the message, then type and send each answer.
+  // The steps are saved, so a chat closed early goes on from the same place.
   useEffect(() => {
     if (!contact) return;
-    const replies = pendingReplies(contact, messages);
-    if (replies.length === 0) return;
-    const typingTimer = window.setTimeout(() => setTyping(true), 500);
-    const replyTimer = window.setTimeout(() => {
-      const at = Date.now();
-      const next = [
-        ...messages,
-        ...replies.map((text, i) => ({ id: `t-${at}-${i}`, from: "them" as const, text, at })),
-      ];
-      setTyping(false);
+    const waiting = messages.find(isWaiting);
+    if (!waiting) return;
+    const save = (next: ChatMessage[]) => {
       setMessages(next);
       writeChat(contact.id, next);
-    }, 1600 + Math.min(replies.join("").length * 25, 1600));
+    };
+    const patch = (change: Partial<ChatMessage>) =>
+      messages.map((m) => (m === waiting ? { ...m, ...change } : m));
+
+    if (waiting.seen === false) {
+      const timer = window.setTimeout(() => save(patch({ seen: true })), 900);
+      return () => window.clearTimeout(timer);
+    }
+
+    const [text, ...rest] = waiting.owed!;
+    const typingTimer = window.setTimeout(() => setTyping(true), 500);
+    const replyTimer = window.setTimeout(
+      () => {
+        const at = Date.now();
+        setTyping(false);
+        save([...patch({ owed: rest }), { id: `t-${at}`, from: "them", text, at }]);
+      },
+      500 + Math.min(Math.max(text.length * 45, 800), 2600),
+    );
     return () => {
       window.clearTimeout(typingTimer);
       window.clearTimeout(replyTimer);
+      setTyping(false);
     };
   }, [contact, messages]);
 
@@ -80,12 +94,24 @@ export function QuestChatScreen({ id }: Props) {
       from: "me",
       text,
       at: Date.now(),
+      seen: false,
+      owed: repliesTo(contact, messages, text),
     };
     const next = [...messages, mine];
     setMessages(next);
     writeChat(contact.id, next);
     setDraft("");
   };
+
+  // new phrases come only after the answer, or they would give it away
+  const firstWaiting = messages.findIndex(isWaiting);
+  const busy = firstWaiting >= 0;
+  const answered = busy ? messages.slice(0, firstWaiting) : messages;
+  const suggestions = gnome
+    ? gnomeSuggestions(gnome, answered)
+    : contact.id === "tim"
+      ? timSuggestions(answered)
+      : contact.suggestions;
 
   return (
     <section className="quest-page tg-chat" aria-label={`Чат: ${contact.name}`}>
@@ -139,7 +165,15 @@ export function QuestChatScreen({ id }: Props) {
                     <span className="tg-text">{message.text}</span>
                     <span className="tg-meta">
                       {formatClock(message.at)}
-                      {mine ? <span className="tg-ticks">✓✓</span> : null}
+                      {mine ? (
+                        <span
+                          className="tg-ticks"
+                          role="img"
+                          aria-label={message.seen === false ? "Отправлено" : "Прочитано"}
+                        >
+                          {message.seen === false ? "✓" : "✓✓"}
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                 </div>
@@ -160,10 +194,10 @@ export function QuestChatScreen({ id }: Props) {
       </div>
 
       <div className="tg-compose">
-        {contact.suggestions.length ? (
+        {suggestions.length ? (
           <div className="tg-suggestions" aria-label="Подсказки">
-            {contact.suggestions.map((text) => (
-              <button key={text} type="button" onClick={() => send(text)}>
+            {suggestions.map((text) => (
+              <button key={text} type="button" disabled={busy} onClick={() => send(text)}>
                 {text}
               </button>
             ))}

@@ -1,0 +1,50 @@
+/* The author's reset button: a small tab on the left edge (dev only). */
+
+.quest-reset-tab,
+.quest-reset {
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  top: 30%;
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  background: #1a2340;
+  color: #f4ead5;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+.quest-reset-tab {
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.quest-reset-tab:hover,
+.quest-reset-tab:focus-visible { opacity: 1; }
+
+.quest-reset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 250px;
+  padding: 14px;
+}
+
+.quest-reset p { width: 100%; margin: 0; font-size: 0.95rem; line-height: 1.4; }
+
+.quest-reset button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #33406b;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quest-reset .is-danger { background: #b91822; }

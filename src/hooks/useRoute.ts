@@ -11,6 +11,8 @@ export type Route =
   | { name: "mystery" }
   | { name: "quest" }
   | { name: "questIntro" }
+  | { name: "questMap" }
+  | { name: "questMarket" }
   | { name: "questTasks" }
   | { name: "questChats" }
   | { name: "questChat"; id: string }
@@ -31,6 +33,8 @@ function parseHash(hash: string): Route {
   if (import.meta.env.DEV) {
     if (clean === "/quest") return { name: "quest" };
     if (clean === "/quest/intro") return { name: "questIntro" };
+    if (clean === "/quest/map") return { name: "questMap" };
+    if (clean === "/quest/rynek") return { name: "questMarket" };
     if (clean === "/quest/tasks") return { name: "questTasks" };
     if (clean === "/quest/chat") return { name: "questChats" };
     if (clean === "/quest/ideas") return { name: "questIdeas" };
@@ -58,6 +62,8 @@ export function hrefFor(route: Route): string {
   if (import.meta.env.DEV) {
     if (route.name === "quest") return "#/quest";
     if (route.name === "questIntro") return "#/quest/intro";
+    if (route.name === "questMap") return "#/quest/map";
+    if (route.name === "questMarket") return "#/quest/rynek";
     if (route.name === "questTasks") return "#/quest/tasks";
     if (route.name === "questChats") return "#/quest/chat";
     if (route.name === "questIdeas") return "#/quest/ideas";

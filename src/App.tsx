@@ -21,6 +21,7 @@ import { MenuScreen } from "./screens/MenuScreen";
 import { RecipeScreen } from "./screens/RecipeScreen";
 import { SurveyAnswersScreen } from "./screens/SurveyAnswersScreen";
 import { SurveyDayScreen } from "./screens/SurveyDayScreen";
+import { readCase, writeCase } from "./storage/questCase";
 import { getBusiDays } from "./time/busiDays";
 import {
   formatHms,
@@ -39,6 +40,15 @@ const QuestRoutes = import.meta.env.DEV
   ? lazy(() =>
       import("./screens/QuestRoutes").then((m) => ({
         default: m.QuestRoutes,
+      })),
+    )
+  : null;
+
+// The author's reset button, local only as well.
+const QuestReset = import.meta.env.DEV
+  ? lazy(() =>
+      import("./components/quest/QuestReset").then((m) => ({
+        default: m.QuestReset,
       })),
     )
   : null;
@@ -155,7 +165,14 @@ export default function App() {
       countdown={countdown}
       nowMs={nowMs}
       onStart={
-        import.meta.env.DEV ? () => navigate({ name: "questIntro" }) : undefined
+        import.meta.env.DEV
+          ? () => {
+              // the prologue plays once, after the very first tap
+              const saved = readCase();
+              if (!saved.opened) writeCase({ ...saved, opened: true });
+              navigate({ name: saved.opened ? "quest" : "questIntro" });
+            }
+          : undefined
       }
       eventCard={<HomeEventCard nowMs={nowMs} />}
     />
@@ -209,6 +226,11 @@ export default function App() {
       <PreviewBar preview={preview} />
       {screen}
       <ComplimentPopup />
+      {QuestReset && (isQuest || route.name === "home") && route.name !== "questIntro" ? (
+        <Suspense fallback={null}>
+          <QuestReset />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

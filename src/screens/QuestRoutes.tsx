@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import type { Route } from "../hooks/useRoute";
+import { holdQuestMusic } from "../lib/questMusic";
 import "../styles/quest.css";
 import "../styles/quest-noir.css";
 import { QuestChatScreen } from "./QuestChatScreen";
@@ -6,13 +8,22 @@ import { QuestChatsScreen } from "./QuestChatsScreen";
 import { QuestIdeasScreen } from "./QuestIdeasScreen";
 import { QuestIntroScreen } from "./QuestIntroScreen";
 import { QuestMapScreen } from "./QuestMapScreen";
+import { QuestMarketScreen } from "./QuestMarketScreen";
 import { QuestTasksScreen } from "./QuestTasksScreen";
 
 /** All quest screens (dev-only; App loads this module lazily). */
 export function QuestRoutes({ route }: { route: Route }) {
+  // one tune for all screens, it goes on from tab to tab; the prologue has its own sound
+  const withMusic = route.name !== "questIntro";
+  useEffect(() => (withMusic ? holdQuestMusic() : undefined), [withMusic]);
+
   switch (route.name) {
     case "questIntro":
       return <QuestIntroScreen />;
+    case "questMap":
+      return <QuestMapScreen />;
+    case "questMarket":
+      return <QuestMarketScreen />;
     case "questTasks":
       return <QuestTasksScreen />;
     case "questChats":
@@ -22,6 +33,7 @@ export function QuestRoutes({ route }: { route: Route }) {
     case "questIdeas":
       return <QuestIdeasScreen />;
     default:
-      return <QuestMapScreen />;
+      // the board is the home of the quest
+      return <QuestIdeasScreen />;
   }
 }

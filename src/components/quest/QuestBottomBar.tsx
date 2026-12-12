@@ -3,9 +3,10 @@ import { hrefFor, type Route } from "../../hooks/useRoute";
 type Tab = { route: Route; icon: string; label: string };
 
 const tabs: Tab[] = [
-  { route: { name: "questTasks" }, icon: "📋", label: "Список задач" },
+  { route: { name: "questTasks" }, icon: "📋", label: "Задачи" },
+  { route: { name: "questMap" }, icon: "🗺️", label: "Карта" },
   { route: { name: "questChats" }, icon: "💬", label: "Чат" },
-  { route: { name: "questIdeas" }, icon: "💡", label: "Идеи" },
+  { route: { name: "questIdeas" }, icon: "📌", label: "Доска" },
 ];
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
   active?: Route["name"];
 };
 
-/** One rounded rectangle split into three buttons by two thin lines. */
+/** One rounded rectangle split into four buttons by thin lines. */
 export function QuestBottomBar({ active }: Props) {
   return (
     <nav className="quest-bottom-bar" aria-label="Разделы квеста">

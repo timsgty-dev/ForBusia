@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
-import { evidence, stranger, type Evidence } from "../../config/questIdeas";
+import type { Evidence } from "../../config/questIdeas";
 import { EvidenceFace } from "./Evidence";
 import { OreshekWalker } from "./Oreshek";
 
 type Props = {
   item: Evidence;
+  /** Everything that hangs on the board around the stranger. */
+  evidence: Evidence[];
   /** Where the tapped card is, relative to the screen center (px). */
   from: { x: number; y: number };
   onOpen: (item: Evidence) => void;
@@ -12,9 +14,9 @@ type Props = {
 };
 
 /** A manila folder that flies off the board and opens its cover. */
-export function Dossier({ item, from, onOpen, onClose }: Props) {
+export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const isStranger = item.id === stranger.id;
+  const isStranger = item.look === "unknown";
   const number = isStranger
     ? "??"
     : String(evidence.indexOf(item) + 1).padStart(2, "0");
@@ -42,7 +44,7 @@ export function Dossier({ item, from, onOpen, onClose }: Props) {
         <div className="dossier-folder">
           <div className="dossier-paper">
             <div className="dossier-top">
-              <div className="dossier-photo">
+              <div className={`dossier-photo${item.look === "trace" ? " is-trace" : ""}`}>
                 <span className="dossier-clip" aria-hidden="true" />
                 <EvidenceFace item={item} />
               </div>

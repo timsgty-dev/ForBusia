@@ -303,7 +303,7 @@
 .quest-bottom-bar {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
   background: #fff;
   border-radius: 18px;
@@ -381,6 +381,17 @@
 
 .tg-icon-btn:hover {
   background: #f2f6fa;
+}
+
+.tg-music {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tg-music[aria-pressed="false"] {
+  color: var(--muted);
 }
 
 .tg-icon-spacer:hover {
@@ -668,14 +679,9 @@
 
 .tg-suggestions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
   padding: 8px 10px 2px;
-  scrollbar-width: none;
-}
-
-.tg-suggestions::-webkit-scrollbar {
-  display: none;
 }
 
 .tg-suggestions button {
@@ -691,7 +697,12 @@
   white-space: nowrap;
 }
 
-.tg-suggestions button:hover {
+.tg-suggestions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tg-suggestions button:not(:disabled):hover {
   background: #e3f1fe;
 }
 
@@ -1058,6 +1069,10 @@
   font-weight: 800;
 }
 
+.quest-sheet-go {
+  margin-bottom: 8px;
+}
+
 /* ---------- rules sheet ---------- */
 
 .quest-rules {
@@ -1130,4 +1145,17 @@
 
 .quest-task-list li.is-locked .quest-task-text > span {
   font-style: italic;
+}
+
+.quest-task-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #b91822;
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
 }

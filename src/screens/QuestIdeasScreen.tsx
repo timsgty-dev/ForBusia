@@ -1,10 +1,19 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { CaseFile } from "../components/quest/CaseFile";
 import { Dossier } from "../components/quest/Dossier";
 import { EvidenceFace } from "../components/quest/Evidence";
+import { OreshekTutorial } from "../components/quest/OreshekTutorial";
+import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { evidence, stranger, type Evidence } from "../config/questIdeas";
+import { questCase, type ShotId } from "../config/questCase";
+import type { Evidence } from "../config/questIdeas";
 import { hrefFor } from "../hooks/useRoute";
+import { boardItems } from "../lib/questMarket";
+import { shrinkPhoto } from "../lib/shrinkPhoto";
+import { sfxRustle } from "../lib/sfx";
+import { readCase, writeCase, type CaseState } from "../storage/questCase";
 import "../styles/quest-ideas.css";
+import "../styles/quest-market.css";
 
 /** All strings meet behind the stranger's photo. */
 const KNOT = { x: 50, y: 47 };
@@ -19,8 +28,42 @@ type Opened = { item: Evidence; from: { x: number; y: number } };
 
 /** Detective cork board: evidence tied with red string to an unknown person. */
 export function QuestIdeasScreen() {
+  const [{ evidence, stranger }] = useState(boardItems);
   const [opened, setOpened] = useState<Opened | null>(null);
   const close = useCallback(() => setOpened(null), []);
+  const [file, setFile] = useState<CaseState>(readCase);
+  const [fileOpen, setFileOpen] = useState(false);
+  const closeFile = useCallback(() => setFileOpen(false), []);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const shotRef = useRef<ShotId>("envelope");
+
+  const save = (next: CaseState) => {
+    if (!writeCase(next)) return false;
+    setFile(next);
+    return true;
+  };
+
+  const shoot = (shot: ShotId) => {
+    shotRef.current = shot;
+    inputRef.current?.click();
+  };
+
+  const takePhoto = async (picked: File) => {
+    const shot = shotRef.current;
+    let photo: string;
+    try {
+      photo = await shrinkPhoto(picked);
+    } catch {
+      setError(questCase.photoError);
+      return;
+    }
+    const current = readCase();
+    const step = current.step === shot ? "useful" : current.step;
+    const saved = save({ ...current, step, photos: { ...current.photos, [shot]: photo } });
+    setError(saved ? null : questCase.storageError);
+    if (saved) sfxRustle();
+  };
 
   const openCard = (item: Evidence, card: HTMLElement) => {
     const box = card.getBoundingClientRect();
@@ -51,13 +94,16 @@ export function QuestIdeasScreen() {
   return (
     <section className="quest-page" aria-labelledby="ideas-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "quest" })} aria-label="К карте">
+        <a className="tg-icon-btn" 
+          href={hrefFor({ name: "home" })}
+          aria-label="Назад"
+        >
           ←
         </a>
         <h1 id="ideas-title" className="tg-header-title">
-          Идеи
+          Доска
         </h1>
-        <span className="tg-icon-btn tg-icon-spacer" aria-hidden="true" />
+        <MusicToggle />
       </header>
 
       <div className="board-frame">
@@ -88,15 +134,55 @@ export function QuestIdeasScreen() {
               aria-hidden="true"
             />
           ))}
+
+          <button
+            type="button"
+            className="board-case"
+            aria-label={`Открыть: ${questCase.fileLabel}`}
+            onClick={() => setFileOpen(true)}
+          >
+            {questCase.shots.map((shot) =>
+              file.photos[shot.id] ? (
+                <img key={`${shot.id}-${file.photos[shot.id]?.length}`} src={file.photos[shot.id]} alt="" />
+              ) : null,
+            )}
+            <b>{questCase.fileLabel}</b>
+          </button>
+          {/* under the dossier he walks by himself */}
+          {opened ? null : (
+            <OreshekTutorial
+              step={file.step}
+              error={error}
+              onStep={(step) => save({ ...readCase(), step })}
+              onShoot={shoot}
+            />
+          )}
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(event) => {
+              const picked = event.target.files?.[0];
+              event.target.value = "";
+              if (picked) void takePhoto(picked);
+            }}
+          />
         </div>
       </div>
 
       <QuestBottomBar active="questIdeas" />
 
+      {fileOpen ? (
+        <CaseFile photos={file.photos} error={error} onRetake={shoot} onClose={closeFile} />
+      ) : null}
+
       {opened ? (
         <Dossier
           key={opened.item.id}
           item={opened.item}
+          evidence={evidence}
           from={opened.from}
           onOpen={(item) => setOpened({ item, from: { x: 0, y: 0 } })}
           onClose={close}

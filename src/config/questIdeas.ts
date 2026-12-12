@@ -1,6 +1,9 @@
+import { questCase } from "./questCase";
+import type { TraceKind } from "./questMarket";
+
 /**
- * Доска «Идеи» (черновик, только локально): улики вокруг незнакомца.
- * Все тексты — примеры, правятся здесь.
+ * Доска (черновик, только локально): улики вокруг незнакомца.
+ * До главы «Рынок» улик нет. samples — старые примеры (видны с questCase.showSamples).
  *
  * x, y  — где на доске торчит кнопка, в процентах (0–100).
  * tilt  — наклон листка в градусах.
@@ -19,12 +22,15 @@ export type EvidenceLook =
   | "ticket"
   | "gnome"
   | "letter"
+  | "trace"
   | "unknown";
 
 export type Evidence = {
   id: string;
   look: EvidenceLook;
   photo?: string;
+  /** Для look "trace": какой след виден на её снимке. */
+  trace?: TraceKind;
   x: number;
   y: number;
   tilt: number;
@@ -50,16 +56,18 @@ export const stranger: Evidence = {
   stamp: "Не опознан",
   facts: [
     ["Имя", "неизвестно"],
-    ["Видели", "Вроцлав, в разных местах"],
-    ["Особые приметы", "оставляет подсказки"],
+    ["Видели", "на пустом Рынке, в полночь"],
+    ["Приметы", "чёрное пальто, шляпа, красная нить"],
   ],
-  text: "Все улики ведут к одному человеку. Лица никто не разглядел, но кое-что о нём уже известно:",
+  text: questCase.showSamples
+    ? "Все улики ведут к одному человеку. Лица никто не разглядел, но кое-что о нём уже известно:"
+    : "Лица никто не разглядел. Улик пока нет, доска пустая.",
   note: "Кажется, он хочет, чтобы его нашли…",
-  nut: "Не смотри на меня. Я его не видел.",
+  nut: "Ни лица, ни имени. Бывало и хуже. Наверное.",
   trait: "",
 };
 
-export const evidence: Evidence[] = [
+const samples: Evidence[] = [
   {
     id: "receipt",
     look: "receipt",
@@ -205,3 +213,5 @@ export const evidence: Evidence[] = [
     trait: "Пишет письма и не подписывается",
   },
 ];
+
+export const evidence: Evidence[] = questCase.showSamples ? samples : [];

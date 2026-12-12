@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
+import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { chatContacts, questChatConfig } from "../config/questChat";
+import { questChatConfig } from "../config/questChat";
 import { hrefFor } from "../hooks/useRoute";
 import { formatListTime } from "../lib/chatTime";
+import { openContacts } from "../lib/gnomeChat";
 import { readChat } from "../storage/questChat";
 
 /** Telegram-like list of people: search on top, rows with round photo. */
@@ -12,7 +14,7 @@ export function QuestChatsScreen() {
 
   const rows = useMemo(
     () =>
-      chatContacts
+      openContacts()
         .map((contact) => {
           const messages = readChat(contact.id);
           return { contact, last: messages[messages.length - 1] ?? null };
@@ -30,13 +32,13 @@ export function QuestChatsScreen() {
   return (
     <section className="quest-page" aria-labelledby="chats-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "quest" })} aria-label="К карте">
+        <a className="tg-icon-btn" href={hrefFor({ name: "quest" })} aria-label="Назад">
           ←
         </a>
         <h1 id="chats-title" className="tg-header-title">
           {questChatConfig.title}
         </h1>
-        <span className="tg-icon-btn tg-icon-spacer" aria-hidden="true" />
+        <MusicToggle />
       </header>
 
       <div className="tg-search">

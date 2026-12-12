@@ -4,7 +4,7 @@ import { formatLeft, type PointStatus } from "../../lib/questStatus";
 import { OreshekSprite } from "./OreshekSprite";
 import "../../styles/quest-helper.css";
 
-type Answer = { text: string; onClick: () => void };
+export type Answer = { text: string; onClick: () => void };
 
 type MessageProps = {
   children: ReactNode;
@@ -15,7 +15,7 @@ type MessageProps = {
 const SWIPE_PX = 60;
 
 /** Pop-up message: goes away by the cross or by a swipe to either side. */
-function Message({ children, answers = [], onClose }: MessageProps) {
+export function Message({ children, answers = [], onClose }: MessageProps) {
   const startX = useRef<number | null>(null);
   const [shift, setShift] = useState(0);
   const [leaving, setLeaving] = useState(false);
@@ -77,7 +77,7 @@ type FrameProps = {
   onPoke: () => void;
 };
 
-function Frame({ className, message, badge, offended = false, onPoke }: FrameProps) {
+export function Frame({ className, message, badge, offended = false, onPoke }: FrameProps) {
   const [pokes, setPokes] = useState(0);
   return (
     <div
@@ -147,6 +147,7 @@ export function OreshekHints({ hints }: HintsProps) {
 /* ---------- on the map and above the task list: advice and chatter ---------- */
 
 function advise(statuses: PointStatus[]): { text: string; pointId?: string } {
+  if (statuses.length === 0) return { text: t.adviceEmpty };
   const active = statuses.filter((s) => s.kind !== "locked" && s.kind !== "archive");
   const first = active[0];
   if (first) {
