@@ -73,7 +73,9 @@ details summary { cursor: pointer; font-weight: 800; margin: 4px 0 10px; }
 <script>
 const { plotTools, plotCurve, plotClues, plotSlots } = window;
 const KEY = "quest-plot-picks";
-const picks = JSON.parse(localStorage.getItem(KEY) || "{}");
+// пока ничего не выбрано, отмечена версия, которая стоит на карте
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+const picks = Object.keys(saved).length ? saved : Object.fromEntries(plotSlots.map((s) => [s.id, s.options.find((o) => o.tag)?.id]));
 
 document.getElementById("tools").innerHTML = plotTools.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join("");
 document.getElementById("clues").innerHTML = plotClues.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");

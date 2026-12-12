@@ -1,0 +1,221 @@
+/*
+ * The snow globe (8.7 s): it goes on from the last frame of the dark rink
+ * and ends as the dial of the town hall clock.
+ * Storyboard: docs/quest/prologue.js, `globe`.
+ */
+
+/* no fade: this is still the same shot of the rink */
+.pro.is-globe .pro-globe {
+  opacity: 1;
+  transition: none;
+}
+
+/* the glass has just become the dial: the tower must be there at once */
+.pro.is-clock .pro-tower {
+  transition: none;
+}
+
+.pro-globe-cam,
+.pro-globe-lift,
+.pro-globe-tilt,
+.pro-globe-world,
+.pro-globe-snow,
+.pro-globe-ball,
+.pro-globe-sleeve {
+  transform-box: view-box;
+}
+
+.pro-globe-cam,
+.pro-globe-snow,
+.pro-globe-ball { transform-origin: 200px 330px; }
+.pro-globe-tilt { transform-origin: 200px 510px; }
+.pro-globe-world { transform-origin: 0 0; }
+
+.pro-globe-toys,
+.pro-globe-snow,
+.pro-globe-rain,
+.pro-globe-dial,
+.pro-globe-shadow {
+  opacity: 0;
+}
+
+/* ---------- the same dusk on the rink as a moment ago ---------- */
+
+.is-globe .pro-trail { stroke-dashoffset: 0; }
+.is-globe .pro-head { transform: rotate(9deg); }
+
+.is-globe .pro-globe-dim { animation: pro-globe-light 2.2s 0.5s ease-in-out both; --from: 0.6; }
+.is-globe .pro-globe-dusk { animation: pro-globe-light 2.2s 0.5s ease-in-out both; --from: 0.4; }
+@keyframes pro-globe-light {
+  from { opacity: var(--from); }
+  to { opacity: 0; }
+}
+
+.is-globe .pro-flakes { animation: pro-globe-fall 8.7s linear both; }
+@keyframes pro-globe-fall {
+  from { transform: translate(-26px, 215px); }
+  to { transform: translate(-44px, 380px); }
+}
+
+/* ---------- the camera backs away: the rink is in a glass ---------- */
+
+.is-globe .pro-globe-cam { animation: pro-globe-cam 8.7s linear both; }
+@keyframes pro-globe-cam {
+  0% { transform: scale(6); }
+  1.95% { transform: scale(5.9226); }
+  3.91% { transform: scale(5.7064); }
+  5.86% { transform: scale(5.3812); }
+  7.82% { transform: scale(4.9799); }
+  9.77% { transform: scale(4.5349); }
+  11.72% { transform: scale(4.0745); }
+  13.68% { transform: scale(3.6217); }
+  15.63% { transform: scale(3.1933); }
+  17.59% { transform: scale(2.8005); }
+  19.54% { transform: scale(2.4495); }
+  21.49% { transform: scale(2.1424); }
+  23.45% { transform: scale(1.8789); }
+  25.4% { transform: scale(1.6567); }
+  27.36% { transform: scale(1.4726); }
+  29.31% { transform: scale(1.3231); }
+  31.26% { transform: scale(1.2048); }
+  33.22% { transform: scale(1.115); }
+  35.17% { transform: scale(1.0514); }
+  37.13% { transform: scale(1.0131); }
+  39.08%, 100% { transform: scale(1); }
+}
+
+/* the little world grows against the glass, so the two never turn into dots */
+.is-globe .pro-globe-world { animation: pro-globe-world 8.7s linear both; }
+@keyframes pro-globe-world {
+  0% { transform: translate(200px, 363.3333px) scale(0.1667) translate(-200px, -530px); }
+  1.95% { transform: translate(200px, 363.5831px) scale(0.1681) translate(-200px, -530px); }
+  3.91% { transform: translate(200px, 364.3025px) scale(0.1723) translate(-200px, -530px); }
+  5.86% { transform: translate(200px, 365.4505px) scale(0.1792) translate(-200px, -530px); }
+  7.82% { transform: translate(200px, 366.9868px) scale(0.1887) translate(-200px, -530px); }
+  9.77% { transform: translate(200px, 368.8655px) scale(0.2008) translate(-200px, -530px); }
+  11.72% { transform: translate(200px, 371.0282px) scale(0.2157) translate(-200px, -530px); }
+  13.68% { transform: translate(200px, 373.3984px) scale(0.2333) translate(-200px, -530px); }
+  15.63% { transform: translate(200px, 375.8758px) scale(0.2537) translate(-200px, -530px); }
+  17.59% { transform: translate(200px, 378.3342px) scale(0.2769) translate(-200px, -530px); }
+  19.54% { transform: translate(200px, 380.6228px) scale(0.3028) translate(-200px, -530px); }
+  21.49% { transform: translate(200px, 382.5746px) scale(0.331) translate(-200px, -530px); }
+  23.45% { transform: translate(200px, 384.0224px) scale(0.3613) translate(-200px, -530px); }
+  25.4% { transform: translate(200px, 384.8234px) scale(0.3929) translate(-200px, -530px); }
+  27.36% { transform: translate(200px, 384.8912px) scale(0.425) translate(-200px, -530px); }
+  29.31% { transform: translate(200px, 384.2295px) scale(0.4564) translate(-200px, -530px); }
+  31.26% { transform: translate(200px, 382.9599px) scale(0.4858) translate(-200px, -530px); }
+  33.22% { transform: translate(200px, 381.3312px) scale(0.5115) translate(-200px, -530px); }
+  35.17% { transform: translate(200px, 379.699px) scale(0.5319) translate(-200px, -530px); }
+  37.13% { transform: translate(200px, 378.4683px) scale(0.5453) translate(-200px, -530px); }
+  39.08%, 100% { transform: translate(200px, 378px) scale(0.55) translate(-200px, -530px); }
+}
+
+/* the crowd is gone; there are tin houses and toy firs instead */
+.is-globe .pro-crowd { animation: pro-globe-hush 0.9s 0.5s ease-in both; }
+@keyframes pro-globe-hush {
+  from { opacity: 0.35; }
+  to { opacity: 0; }
+}
+.is-globe .pro-globe-toys { animation: pro-on 1.3s 0.9s ease-in-out both; }
+
+/* the shine on the glass appears only as the camera leaves */
+.is-globe .pro-globe-shell { animation: pro-on 1.1s 0.6s ease-in both, pro-globe-off 0.7s 7.7s ease-in forwards; }
+
+.is-globe .pro-globe-pane path { animation: pro-globe-drop 7s linear infinite; }
+@keyframes pro-globe-drop {
+  0% { transform: none; opacity: 0; }
+  10%, 80% { opacity: 1; }
+  100% { transform: translateY(100px); opacity: 0; }
+}
+
+.is-globe .pro-globe-steam { animation: pro-globe-steam 2.4s ease-in-out infinite; }
+@keyframes pro-globe-steam {
+  0% { transform: translateY(6px); opacity: 0; }
+  50% { opacity: 0.8; }
+  100% { transform: translateY(-7px); opacity: 0; }
+}
+
+/* ---------- the sleeve: its shadow comes first ---------- */
+
+.is-globe .pro-globe-shadow { animation: pro-globe-shadow 0.95s 3.85s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes pro-globe-shadow {
+  from { opacity: 0; transform: translateX(260px); }
+  to { opacity: 1; transform: none; }
+}
+
+.is-globe .pro-globe-sleeve { animation: pro-globe-sleeve 8.7s both; }
+@keyframes pro-globe-sleeve {
+  0%, 47.13% { opacity: 1; transform: translateX(480px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  57.47%, 73.56% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  79.31%, 100% { opacity: 0; transform: none; }
+}
+
+/* up, three shakes, down; a tiny start when the sleeve touches the stand */
+.is-globe .pro-globe-lift { animation: pro-globe-lift 8.7s ease-in-out both; }
+@keyframes pro-globe-lift {
+  0%, 56.78% { transform: none; }
+  57.47% { transform: translateX(-2px); }
+  58.62% { transform: none; }
+  61.49% { transform: translateY(-24px); }
+  71.84% { transform: translateY(-24px); }
+  73.56%, 100% { transform: none; }
+}
+
+.is-globe .pro-globe-tilt { animation: pro-globe-tilt 8.7s ease-in-out both; }
+@keyframes pro-globe-tilt {
+  0%, 61.49% { transform: none; }
+  63.79% { transform: rotate(-9deg); }
+  66.67% { transform: rotate(9deg); }
+  69.54% { transform: rotate(-6deg); }
+  71.84%, 100% { transform: none; }
+}
+
+/* each leans to the other, hand in hand (his half of the picture is mirrored) */
+.is-globe .pro-snowman { animation: pro-globe-lean 8.7s ease-out both; }
+@keyframes pro-globe-lean {
+  0%, 62.41% { transform: none; }
+  64.71% { transform: rotate(8deg); }
+  67.59% { transform: rotate(1deg); }
+  70.46% { transform: rotate(7deg); }
+  74.14%, 100% { transform: rotate(5deg); }
+}
+
+/* the snow flies up from the drift and whirls, a little behind the glass */
+.is-globe .pro-globe-snow { animation: pro-globe-whirl 8.7s both; }
+.is-globe .pro-globe-snow-0 { --turn: 200deg; }
+.is-globe .pro-globe-snow-1 { --turn: 290deg; }
+.is-globe .pro-globe-snow-2 { --turn: 380deg; }
+@keyframes pro-globe-whirl {
+  0%, 62.07% { opacity: 0; transform: translateY(70px) scale(0.7, 0.35); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  66.09% { opacity: 1; transform: rotate(calc(var(--turn) * 0.28)); animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1); }
+  77.01% { opacity: 1; transform: rotate(calc(var(--turn) * 0.88)); animation-timing-function: linear; }
+  85.06%, 100% { opacity: 0; transform: rotate(var(--turn)); }
+}
+
+/* ---------- the lamp goes off; snow turns into rain ---------- */
+
+@keyframes pro-globe-off { to { opacity: 0; } }
+.is-globe .pro-globe-room { animation: pro-globe-off 0.5s 6.4s ease-in both; }
+.is-globe .pro-globe-base { animation: pro-globe-off 0.5s 6.9s ease-in both; }
+.is-globe .pro-globe-inside { animation: pro-globe-off 0.8s 6.9s ease-in both; }
+
+.is-globe .pro-globe-rain { animation: pro-on 0.7s 6.7s linear both; }
+.is-globe .pro-globe-streaks { animation: pro-globe-pour 0.34s linear infinite; }
+.is-globe .pro-globe-streaks-1 { animation-duration: 0.26s; }
+@keyframes pro-globe-pour { to { transform: translate(-13.6px, 75px); } }
+
+/* the rain outside starts with it and goes on into the city */
+.pro-weather {
+  inset: 0;
+  pointer-events: none;
+}
+.pro-weather > * { position: absolute; }
+.is-globe .pro-weather { animation: pro-on 1.1s 7s ease-in both; }
+
+/* ---------- the glass becomes the dial of the town hall ---------- */
+
+/* 46 / 130 of its size, 40 lower: where the tower starts to rise */
+.is-globe .pro-globe-ball { animation: pro-globe-ball 1.1s 7.4s cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes pro-globe-ball { to { transform: translateY(40px) scale(0.35385); } }
+
+.is-globe .pro-globe-dial { animation: pro-on 0.8s 7.6s ease-in-out both; }

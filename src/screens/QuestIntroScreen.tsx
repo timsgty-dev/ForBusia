@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GlobeArt } from "../components/quest/GlobeArt";
 import { BagArt, LetterArt, RinkArt, SquareArt, TowerArt } from "../components/quest/PrologueArt";
 import { questIntro, type PrologueScene } from "../config/questIntro";
 import { hrefFor } from "../hooks/useRoute";
@@ -6,14 +7,19 @@ import {
   sfxBounce,
   sfxClock,
   sfxFlop,
+  sfxGlobeShake,
   sfxLampOn,
   sfxLampOut,
+  sfxMusicBox,
+  sfxRoomTone,
   sfxRustle,
   sfxSkate,
   sfxSparkle,
   sfxSpotOff,
   sfxSting,
   sfxTap,
+  sfxTick,
+  sfxTouchWood,
   sfxWalk,
   sfxWhistle,
   playVoice,
@@ -32,6 +38,7 @@ import voice5 from "../assets/quest/voice/line5.mp3";
 import voice6 from "../assets/quest/voice/line6.mp3";
 import "../styles/quest-intro.css";
 import "../styles/quest-prologue.css";
+import "../styles/quest-globe.css";
 
 const OPENING_MS = 950;
 
@@ -180,11 +187,36 @@ export function QuestIntroScreen() {
         break;
       case "lightsOut":
         at(0, () => s.rink?.windDown(6.8));
-        [1200, 3600, 6600].forEach((ms) => at(ms, () => sfxSpotOff()));
+        [1200, 3600, 6500].forEach((ms) => at(ms, () => sfxSpotOff()));
         break;
+      case "globe": {
+        // the music box plays what the stranger will whistle later
+        const [one, two, three] = questIntro.whistle;
+        at(300, () => sfxMusicBox(one));
+        at(850, () => sfxMusicBox(two));
+        at(1500, () => {
+          sfxMusicBox(three, 3.2, 0.13);
+          sfxRoomTone(2.4);
+        });
+        [3450, 3950].forEach((ms) => at(ms, () => sfxTick()));
+        at(4150, () => sfxRustle());
+        at(4980, () => sfxTouchWood());
+        // three shakes, and the tune falls to pieces
+        [5430, 5680, 5930].forEach((ms, i) => at(ms, () => sfxGlobeShake(i % 2 ? 0.3 : -0.3)));
+        [three, one, three, two, one].forEach((freq, i) =>
+          at(5460 + i * 130, () => sfxMusicBox(freq, 0.5, 0.07)),
+        );
+        at(6400, () => sfxSpotOff());
+        at(6700, () => {
+          s.rain = startRain();
+        });
+        [7850, 8400].forEach((ms) => at(ms, () => sfxTick(true)));
+        break;
+      }
       case "clock":
         at(0, () => {
-          s.rain = startRain();
+          // it already rains since the snow globe
+          s.rain ??= startRain();
         });
         // the minute hand reaches twelve, and the bells begin
         at(1600, () => sfxClock(12, 0.75));
@@ -278,7 +310,7 @@ export function QuestIntroScreen() {
     setOpening(true);
   };
   const words = textOf(scene);
-  const city = ["clock", "square", "stranger", "letter", "hat", "drop", "gone", "bag", "dark", "case"].includes(scene);
+  const city = ["globe", "clock", "square", "stranger", "letter", "hat", "drop", "gone", "bag", "dark", "case"].includes(scene);
 
   return (
     <section
@@ -289,18 +321,19 @@ export function QuestIntroScreen() {
       onPointerMove={takeFlashlight}
     >
       <RinkArt />
+      <GlobeArt coat={questIntro.coat} />
       <TowerArt />
       <SquareArt coat={questIntro.coat} />
       <LetterArt coat={questIntro.coat} />
       <BagArt />
 
       {city ? (
-        <>
-          <div className="noir-fog" aria-hidden="true" />
-          <div className="noir-fog noir-fog-near" aria-hidden="true" />
-          <div className="noir-rain" aria-hidden="true" />
-          <div className="noir-rain noir-rain-near" aria-hidden="true" />
-        </>
+        <div className="pro-weather" aria-hidden="true">
+          <div className="noir-fog" />
+          <div className="noir-fog noir-fog-near" />
+          <div className="noir-rain" />
+          <div className="noir-rain noir-rain-near" />
+        </div>
       ) : null}
 
       {lit ? (

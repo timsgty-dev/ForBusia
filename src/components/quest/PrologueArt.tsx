@@ -10,7 +10,7 @@ const BOARD = "0 0 400 700";
 
 type SvgProps = { className: string; children: React.ReactNode };
 
-function Board({ className, children }: SvgProps) {
+export function Board({ className, children }: SvgProps) {
   return (
     <svg className={`pro-board ${className}`} viewBox={BOARD} aria-hidden="true">
       {children}
@@ -20,7 +20,7 @@ function Board({ className, children }: SvgProps) {
 
 /* ---------- the rink ---------- */
 
-function Snowman({ her }: { her?: boolean }) {
+export function Snowman({ her }: { her?: boolean }) {
   const ink = "#1d2333";
   return (
     <g className="pro-snowman">
@@ -82,25 +82,10 @@ function Snowman({ her }: { her?: boolean }) {
 
 const spots = [40, 200, 360];
 
-export const RinkArt = memo(function RinkArt() {
+/** The arena behind the pair; the snow globe starts from the very same picture. */
+export function RinkBack() {
   return (
-    <Board className="pro-rink">
-      <defs>
-        <linearGradient id="pro-arena" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1b1440" />
-          <stop offset=".55" stopColor="#3a2a6e" />
-          <stop offset="1" stopColor="#1d1840" />
-        </linearGradient>
-        <radialGradient id="pro-ice" cx=".5" cy=".3" r=".7">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset=".5" stopColor="#cfe6ff" />
-          <stop offset="1" stopColor="#8fb2e6" />
-        </radialGradient>
-        <linearGradient id="pro-beam" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff8dc" stopOpacity=".85" />
-          <stop offset="1" stopColor="#fff2c0" stopOpacity=".12" />
-        </linearGradient>
-      </defs>
+    <>
       <rect x="-700" y="-500" width="1800" height="1700" fill="url(#pro-arena)" />
       {/* garlands over the stands */}
       <path d="M-400 150q100 40 200 0t200 0 200 0 200 0 200 0 200 0" fill="none" stroke="#2d2457" strokeWidth="1.500" />
@@ -122,33 +107,14 @@ export const RinkArt = memo(function RinkArt() {
       <path d="M-380 441Q200 371 780 441" stroke="#e0425e" strokeWidth="4" fill="none" />
       <path d="M-60 560q120 -30 250 10t240 -10" stroke="#ffffff" strokeOpacity=".7" strokeWidth="2" fill="none" />
       <path d="M0 610q150 -20 320 15" stroke="#ffffff" strokeOpacity=".6" strokeWidth="1.5" fill="none" />
+    </>
+  );
+}
 
-      {spots.map((x, i) =>
-        i === 1 ? null : (
-          <g key={x} className={`pro-spot pro-spot-${i}`}>
-            <g className="pro-sweep" style={{ transformOrigin: `${x}px -14px` }}>
-              <path d={`M${x - 7} -20h14L${200 + 130} 620H${200 - 130}z`} fill="url(#pro-beam)" />
-              <ellipse cx="200" cy="585" rx="150" ry="34" fill="#fffbe6" opacity=".4" />
-            </g>
-            <circle cx={x} cy="-14" r="16" fill="#fffbe6" />
-          </g>
-        ),
-      )}
-      <rect className="pro-rink-dim" x="-700" y="-500" width="1800" height="1700" fill="#05060d" />
-      <g className="pro-spot pro-spot-1">
-        <g className="pro-follow">
-          <path d="M193 -20h14L320 620H80z" fill="url(#pro-beam)" />
-          <ellipse cx="200" cy="585" rx="125" ry="28" fill="#fffbe6" opacity=".45" />
-          {/* dust in the light */}
-          <g className="pro-motes" fill="#fffbe6">
-            {[[190, 120], [212, 200], [178, 280], [230, 340], [196, 410], [244, 470], [160, 460]].map(([x, y], i) => (
-              <circle key={i} cx={x} cy={y} r={i % 2 ? 1.6 : 1.1} style={{ animationDelay: `${-i * 0.7}s` }} />
-            ))}
-          </g>
-        </g>
-        <circle cx="200" cy="-14" r="16" fill="#fffbe6" />
-      </g>
-
+/** The trail, the pair and the snow in front of the arena. */
+export function RinkFront() {
+  return (
+    <>
       {/* their trail on the ice */}
       <path className="pro-trail" d="M-10 600c60 10 140-40 210-30s120 20 100 0-90-30-120 0-40 30-10 30" fill="none" stroke="#ffffff" strokeOpacity=".75" strokeWidth="1.600" strokeLinecap="round" />
       <path className="pro-trail pro-trail-b" d="M-10 594c60 10 140-40 210-30s120 20 100 0-90-30-120 0-40 30-10 30" fill="none" stroke="#bcd6ff" strokeOpacity=".7" strokeWidth="1.200" strokeLinecap="round" />
@@ -176,6 +142,58 @@ export const RinkArt = memo(function RinkArt() {
           <circle key={i} cx={x} cy={(i * 97) % 420} r={1.5 + (i % 3)} opacity=".8" />
         ))}
       </g>
+    </>
+  );
+}
+
+export const RinkArt = memo(function RinkArt() {
+  return (
+    <Board className="pro-rink">
+      <defs>
+        <linearGradient id="pro-arena" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1b1440" />
+          <stop offset=".55" stopColor="#3a2a6e" />
+          <stop offset="1" stopColor="#1d1840" />
+        </linearGradient>
+        <radialGradient id="pro-ice" cx=".5" cy=".3" r=".7">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".5" stopColor="#cfe6ff" />
+          <stop offset="1" stopColor="#8fb2e6" />
+        </radialGradient>
+        <linearGradient id="pro-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff8dc" stopOpacity=".85" />
+          <stop offset="1" stopColor="#fff2c0" stopOpacity=".12" />
+        </linearGradient>
+      </defs>
+      <RinkBack />
+
+      {spots.map((x, i) =>
+        i === 1 ? null : (
+          <g key={x} className={`pro-spot pro-spot-${i}`}>
+            <g className="pro-sweep" style={{ transformOrigin: `${x}px -14px` }}>
+              <path d={`M${x - 7} -20h14L${200 + 130} 620H${200 - 130}z`} fill="url(#pro-beam)" />
+              <ellipse cx="200" cy="585" rx="150" ry="34" fill="#fffbe6" opacity=".4" />
+            </g>
+            <circle cx={x} cy="-14" r="16" fill="#fffbe6" />
+          </g>
+        ),
+      )}
+      <rect className="pro-rink-dim" x="-700" y="-500" width="1800" height="1700" fill="#05060d" />
+      <g className="pro-spot pro-spot-1">
+        <g className="pro-follow">
+          <path d="M193 -20h14L320 620H80z" fill="url(#pro-beam)" />
+          <ellipse cx="200" cy="585" rx="125" ry="28" fill="#fffbe6" opacity=".45" />
+          {/* dust in the light */}
+          <g className="pro-motes" fill="#fffbe6">
+            {[[190, 120], [212, 200], [178, 280], [230, 340], [196, 410], [244, 470], [160, 460]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r={i % 2 ? 1.6 : 1.1} style={{ animationDelay: `${-i * 0.7}s` }} />
+            ))}
+          </g>
+        </g>
+        <circle cx="200" cy="-14" r="16" fill="#fffbe6" />
+      </g>
+
+      <RinkFront />
       <rect className="pro-rink-black" x="-700" y="-500" width="1800" height="1700" fill="#020308" />
     </Board>
   );
@@ -452,7 +470,7 @@ export const SquareArt = memo(function SquareArt({ coat }: { coat: string }) {
 
 /* ---------- the envelope, close ---------- */
 
-/** The envelope with the red thread and a sprout pressed into the wax. */
+/** The envelope with the red thread and a snowflake pressed into the wax. */
 export function Envelope() {
   return (
     <g>
@@ -466,9 +484,16 @@ export function Envelope() {
       <circle cx="-40" cy="-22" r="2.200" fill="#ffffff" opacity=".35" />
       <circle cx="44" cy="26" r="1.800" fill="#ffffff" opacity=".3" />
       <circle cx="30" cy="-28" r="1.400" fill="#ffffff" opacity=".3" />
-      {/* a little sprout: a stem and two leaves */}
-      <path d="M0 18V4" stroke="#6a0a10" strokeWidth="2" strokeLinecap="round" />
-      <path d="M0 6c-8-1-10-7-9-10 6 0 9 4 9 10zM0 4c7-1 10-7 9-11-6 0-9 5-9 11z" fill="#6a0a10" />
+      {/* a snowflake: six arms with a pair of twigs each */}
+      <g transform="translate(-2.5 5.5)" stroke="#5c070d" strokeWidth="1.400" strokeLinecap="round" fill="none">
+        {[0, 60, 120, 180, 240, 300].map((angle) => (
+          <path key={angle} d="M0 0V-9M-2.600-7.600L0-5l2.600-2.600" transform={`rotate(${angle})`} />
+        ))}
+      </g>
+      {/* a thumb touched the edge while the wax was soft (a clue for later) */}
+      <g transform="translate(8.500 15) rotate(-38)" stroke="#f0707a" strokeWidth=".600" strokeLinecap="round" fill="none" opacity=".8">
+        <path d="M-.8 1.800V0a.8.9 0 0 1 1.600 0v2.400M-2 2.600V0a2 2.200 0 0 1 4 0v2.600M-3.200 2V0a3.200 3.500 0 0 1 6.400 0v2" />
+      </g>
     </g>
   );
 }

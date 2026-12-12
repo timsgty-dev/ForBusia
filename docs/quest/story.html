@@ -4,417 +4,384 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Карта истории</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Yeseva+One&display=swap" />
 <style>
+:root {
+  --snow: #e9eff8;
+  --card: #ffffff;
+  --ink: #1b2747;
+  --soft: #55628a;
+  --line: #d3ddec;
+  --thread: #c9283a;
+  --ask: #ffe9b8;
+  --ask-ink: #5c3f00;
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 50% 0, #1b2444, #0a0f1d 60%) fixed #0a0f1d;
-  color: #f4ead5;
-  font: 400 16px/1.45 Nunito, "Segoe UI", sans-serif;
+  background: linear-gradient(#d8e3f4, var(--snow) 420px) var(--snow);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 Nunito, "Segoe UI", sans-serif;
 }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+:focus-visible { outline: 3px solid #3d6fd6; outline-offset: 3px; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+h1, h2, .name { font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+svg.ico { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.top { max-width: 1000px; margin: 0 auto; padding: 26px 16px 14px; }
-h1, h2, .ch b { font-family: "Yeseva One", Georgia, serif; font-weight: 400; }
-h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 6vw, 2.7rem); line-height: 1.1; }
-.top p { margin: 0 0 16px; max-width: 62ch; color: #c3cce4; }
+/* ---------- the thread ---------- */
 
-.view { display: inline-flex; border: 1px solid #56618a; border-radius: 6px; overflow: hidden; }
-.view button { min-height: 44px; padding: 0 16px; border: 0; background: none; font-weight: 800; color: #cfd6ea; }
-.view button[aria-pressed="true"] { background: #b91822; color: #fff; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 72px; }
+header { padding-left: 84px; margin-bottom: 36px; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); }
+header p { margin-top: 8px; color: var(--soft); }
 
-.map {
-  position: relative;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 10px 16px 60px;
+.story { margin: 0; padding: 0; list-style: none; }
+.story > li { position: relative; padding: 0 0 28px 84px; }
+/* the red thread of the story ties every evening to the next one */
+.story > li::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: -28px;
+  width: 3px;
+  background: var(--thread);
+}
+.story > li:last-child::before { display: none; }
+.knot {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 57px;
+  height: 57px;
   display: grid;
-  grid-template-columns: 1fr minmax(210px, 1.15fr) 1fr;
-  gap: 14px 30px;
-  align-items: center;
+  place-items: center;
+  border: 3px solid var(--thread);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--thread);
 }
-.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map path { fill: none; stroke-linecap: round; }
-.trunk { stroke: #d3202c; stroke-width: 5; filter: drop-shadow(0 0 6px rgba(255, 40, 50, .6)); }
-.twig { stroke-width: 2.5; stroke-dasharray: 1 7; }
+.knot svg { width: 31px; height: 31px; }
 
-.ch, .br {
-  position: relative;
+.ch, .side {
+  display: block;
   width: 100%;
-  text-align: left;
-  transition: transform .15s;
-}
-.ch:hover, .br:hover { transform: translateY(-3px); }
-.ch {
-  grid-column: 2;
-  padding: 14px 16px 13px;
   border: 0;
-  border-radius: 4px;
-  background: #fdf9ee;
-  color: #2b2620;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, .5);
+  background: var(--card);
+  transition: box-shadow .18s, transform .18s;
 }
-.ch small { color: #a3141d; font-weight: 800; }
-.ch b { display: block; font-size: 1.4rem; line-height: 1.15; }
-.line { display: block; margin-top: 6px; font-size: .95rem; line-height: 1.35; }
-.br {
-  padding: 11px 13px;
-  border: 2px solid var(--c);
-  border-radius: 12px;
-  background: #121a30;
+.ch {
+  padding: 18px 22px 20px;
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(38, 62, 115, .1);
 }
-.br b { display: block; color: var(--c); line-height: 1.2; }
-.br .line { margin-top: 4px; font-size: .88rem; color: #d5dbec; }
+.ch:hover, .side:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(38, 62, 115, .18); }
+.ch span, .side span { display: block; }
+.meta { color: var(--soft); font-size: .95rem; font-weight: 600; }
+.meta b { color: var(--thread); font-weight: 800; }
+.ch .name { margin: 2px 0 5px; font-size: 1.6rem; }
+.ch .ask, .side .ask { display: inline-block; }
 .ask {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: #ffd98a;
-  color: #3d2a05;
-  font-size: .8rem;
-  font-weight: 800;
+  margin-top: 10px;
+  padding: 2px 11px;
+  border-radius: 99px;
+  background: var(--ask);
+  color: var(--ask-ink);
+  font-size: .9rem;
+  font-weight: 700;
 }
+
+.sides { margin-top: 14px; }
+.sides h3 { margin: 0 0 8px 4px; color: var(--soft); font-size: .95rem; font-weight: 700; }
+.sides > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.side {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fbff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.side .pic { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c) 28%, #fff); color: var(--ink); }
+.side .pic svg { width: 25px; height: 25px; }
+.side .label { font-weight: 800; line-height: 1.3; }
+.side .text { color: var(--soft); font-size: .95rem; line-height: 1.4; }
+.side .ask { margin-top: 6px; font-size: .85rem; }
+
+/* ---------- an opened chapter ---------- */
 
 dialog {
-  width: min(620px, 100%);
-  max-height: 88dvh;
-  margin: auto auto 0;
-  padding: 22px 22px 26px;
+  width: min(740px, calc(100% - 32px));
+  max-height: min(92dvh, 1000px);
+  margin: auto;
+  padding: 0;
   border: 0;
-  border-radius: 8px 8px 0 0;
-  background: #fdf9ee;
-  color: #2b2620;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ink);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b9c7de transparent;
 }
-dialog::backdrop { background: rgba(3, 5, 12, .68); }
-@media (min-height: 700px) and (min-width: 700px) { dialog { margin: auto; border-radius: 8px; } }
-dialog h2 { margin: 2px 44px 4px 0; font-size: 1.8rem; line-height: 1.15; }
-dialog h3 { margin: 18px 0 4px; font-size: 1rem; }
-dialog p { margin: 0; }
-dialog ol, dialog ul { margin: 0; padding-left: 22px; }
-dialog li { margin: 4px 0; }
-.kicker { color: #a3141d; font-weight: 800; }
-.close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #e9dfc8; font-weight: 800; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
-.two div { padding: 12px 14px; border-radius: 4px; }
-.two strong { display: block; margin-bottom: 2px; font-size: .88rem; }
-.thinks { background: #e6ebf7; }
-.real { background: #f3dfbd; }
-.variant { margin-top: 14px; padding: 12px 14px; border: 2px solid #d9c69c; border-radius: 4px; }
-.variant h3 { margin: 0 0 4px; font-size: 1.1rem; }
-.variant p + p { margin-top: 8px; }
-.open { margin-top: 18px; padding: 12px 14px; background: #ffe6a8; border-radius: 4px; }
-.open h3 { margin-top: 0; }
-.nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
-.nav button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: #e9dfc8; font-weight: 800; }
-.nav button:disabled { visibility: hidden; }
+dialog::backdrop { background: rgba(20, 32, 66, .5); }
+.body { padding: 30px 34px 28px; }
+.close {
+  position: sticky;
+  float: right;
+  top: 14px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  margin: 14px 14px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--snow);
+}
+.close svg { width: 20px; height: 20px; }
+.body h2 { margin: 3px 0 6px; font-size: 2.1rem; }
+.body .lead { color: var(--soft); }
+.body h3 { margin: 28px 0 10px; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+.body ul, .body ol { padding-left: 1.3em; }
+.body li + li { margin-top: 6px; }
 
-.rules { margin: 0 0 18px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; }
-.rules b { color: #ffd98a; }
+.steps { counter-reset: step; list-style: none; }
+.body ol.steps { padding: 0; }
+.steps > li { position: relative; padding-left: 42px; counter-increment: step; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--snow);
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 27px;
+  text-align: center;
+}
+.body .steps > li + li { margin-top: 11px; }
 
-.trust-open { display: block; min-height: 44px; margin: 0 0 12px; padding: 0 16px; border: 1px solid #ff8c9a; border-radius: 6px; background: #3a1420; color: #ffd3d8; font-weight: 800; }
+.box { margin-top: 18px; padding: 15px 18px 17px; border-radius: 14px; }
+.body .box h3 { margin: 0 0 4px; font-size: 1rem; }
+.clue { margin-top: 28px; background: #fdeaec; }
+.clue h3 { color: #9c1728; }
+.idea { background: var(--snow); }
+.open { background: var(--ask); color: var(--ask-ink); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 18px; }
+.two .box { margin: 0; box-shadow: inset 0 0 0 1px var(--line); }
 
-.plots-link { display: flex; align-items: center; width: fit-content; text-decoration: none; }
-.pro-open { border-color: #ffd98a; background: #2b2412; color: #ffe8b0; }
-.frames { padding: 0; list-style: none; }
-.frames > li { display: grid; gap: 12px; padding: 0 0 22px; }
-.shot { padding: 16px 18px; border-radius: 8px; background: radial-gradient(circle at 50% 0, #3b3420, #0b0d14 70%); color: #f4ead5; }
-.shot time { color: #ffd98a; font-weight: 800; font-size: .92rem; }
-.shot .pic { margin: 6px 0 0; font-style: italic; color: #d9cfb8; }
-.shot .title { margin: 12px 0 0; font: 400 1.35rem/1.25 "Yeseva One", Georgia, serif; color: #fff; }
-.shot .sound { margin: 8px 0 0; color: #9fb0d6; font-size: .95rem; }
-.frames .who { padding: 0 4px; }
+.nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.nav button { min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--snow); font-weight: 700; line-height: 1.25; }
+.nav button:last-child { margin-left: auto; text-align: right; }
+.nav button:hover, .close:hover { background: #d8e3f4; }
 
-/* chat with trust levels */
-.chat { padding: 16px; border-radius: 10px; background: linear-gradient(#131c38, #0a0f1d); color: #f4ead5; }
-.chat-who { display: block; font-size: 1.1rem; }
-.chat p { width: fit-content; max-width: 85%; padding: 9px 14px; border-radius: 14px; }
-.chat .mine { margin: 10px 0 14px auto; background: #2d4f8a; border-bottom-right-radius: 3px; }
-.reply { margin-top: 12px; }
-.reply span { font-size: .95rem; color: #c3cce4; }
-.reply p { margin-top: 4px; background: #28335a; border-bottom-left-radius: 3px; }
-.hearts { color: #ff5d70 !important; letter-spacing: 2px; white-space: nowrap; }
-.hearts i { color: #6d7696; font-style: normal; }
-dd + .hearts, dt .hearts { color: #c81e2a !important; }
-dt .hearts i { color: #cdbd97; }
-.chat + .before { margin-top: 12px; }
+/* ---------- the prologue ---------- */
 
-/* chapter scenario */
-dialog { font-size: 1.08rem; line-height: 1.5; }
-dialog.wide { width: min(860px, 100%); max-height: 96dvh; }
-dialog h3.big { margin: 34px 0 12px; font: 400 1.5rem/1.2 "Yeseva One", Georgia, serif; }
-.facts { margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 24px; }
-.facts dt { color: #6b5f4b; font-size: .92rem; }
-.facts dd { margin: 0; font-weight: 800; }
-.excuse { margin-top: 18px; padding: 14px 16px; background: #f1e6cd; border-radius: 4px; }
-.before { margin: 0; }
-.before div { display: grid; grid-template-columns: 150px 1fr; gap: 4px 16px; padding: 10px 0; border-top: 1px solid #e0d3b5; }
-.before dt { font-weight: 800; }
-.before dd { margin: 0; }
-dialog ol.steps { padding: 0; list-style: none; }
-dialog .steps > li { margin: 0; padding: 18px 0 22px; border-top: 1px solid #e0d3b5; }
-.steps h4 { margin: 0 0 12px; font-size: 1.2rem; line-height: 1.25; }
-.steps time { margin-right: 8px; color: #a3141d; font-variant-numeric: tabular-nums; }
-.step { display: grid; grid-template-columns: 1fr 230px; gap: 22px; align-items: start; }
-.who { display: grid; gap: 14px; }
-.who > div { padding-left: 64px; position: relative; }
-.who strong { position: absolute; left: 0; top: 0; width: 50px; padding: 2px 0; border-radius: 4px; text-align: center; font-size: .92rem; }
-.you strong { background: #b91822; color: #fff; }
-.her strong { background: #2d4f8a; color: #fff; }
-.who q { display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 14px 14px 14px 3px; background: #fbdcd9; color: #5c0c12; font-weight: 800; quotes: "«" "»"; }
-.phone { padding: 22px 16px 16px; border: 7px solid #20242e; border-radius: 24px; background: linear-gradient(#131c38, #0a0f1d); color: #f4ead5; text-align: center; }
-.phone small { color: #ffd98a; font-size: .95rem; font-weight: 800; }
-.phone p { margin: 8px 0 16px; font-size: 1rem; line-height: 1.4; }
-.phone span { display: block; padding: 9px 8px; border-radius: 6px; background: #b91822; font-size: .98rem; font-weight: 800; }
-.nophone { padding: 18px 12px; border: 2px dashed #cdbd97; border-radius: 24px; color: #6b5f4b; text-align: center; }
-details { margin-top: 26px; padding: 14px 16px; background: #f1e6cd; border-radius: 4px; }
-summary { font-weight: 800; cursor: pointer; }
+.body ol.frames { padding: 0; list-style: none; }
+.body .frames > li + li { margin-top: 18px; }
+.shot { padding: 16px 20px 18px; border-radius: 14px; background: #17223f; color: #eaf0fb; }
+.shot time { color: #ffd68a; font-weight: 800; font-size: .95rem; }
+.shot .title { margin: 3px 0 6px; font: 400 1.3rem/1.25 "Yeseva One", Georgia, serif; }
+.shot .pic { margin-top: 3px; }
+.shot .move, .shot .sound { margin-top: 9px; color: #b4c4e6; font-size: .97rem; }
+.means { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; padding: 10px 20px 0; font-size: .97rem; }
+.means b { display: block; }
+details { margin-top: 10px; border-radius: 14px; background: var(--snow); }
+summary { padding: 13px 18px; font-weight: 700; cursor: pointer; }
+details > :not(summary) { margin-inline: 18px; }
+details > :last-child { margin-bottom: 16px; }
+.rows > div { display: grid; grid-template-columns: 170px 1fr; gap: 2px 18px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rows dt { font-weight: 700; overflow-wrap: anywhere; }
+.keys { overflow-x: auto; }
+.keys table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: .95rem; }
+.keys th, .keys td { padding: 8px 14px 8px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
 
 @media (max-width: 599px) {
-  dialog { padding: 18px 16px 24px; }
-  .before div, .step { grid-template-columns: 1fr; }
-  .phone, .nophone { width: min(260px, 100%); margin-left: 64px; }
-  .view { display: flex; }
-  .view button { flex: 1; padding: 6px 8px; font-size: .9rem; line-height: 1.2; }
-  .map { grid-template-columns: 1.15fr 1fr; gap: 12px 22px; padding-inline: 10px; }
-  .ch { grid-column: 1; padding: 11px 12px; }
-  .ch b { font-size: 1.15rem; }
-  .line { font-size: .86rem; }
-  .br { padding: 9px 10px; }
+  main { padding: 30px 12px 48px; }
+  header { padding-left: 4px; margin-bottom: 26px; }
+  .story > li { padding-left: 54px; }
+  .story > li::before { left: 20px; }
+  .knot { width: 43px; height: 43px; }
+  .knot svg { width: 24px; height: 24px; }
+  .ch { padding: 14px 16px 16px; }
+  .ch .name { font-size: 1.4rem; }
+  dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  .body { padding: 22px 18px 24px; }
+  .body h2 { font-size: 1.75rem; }
+  .rows > div { grid-template-columns: 1fr; }
+  .nav button { padding-inline: 14px; font-size: .97rem; }
 }
-@media (prefers-reduced-motion: reduce) { .ch, .br { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ch, .side { transition: none; } }
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>Незнакомец из Вроцлава</h1>
-  <p>Каждая глава — одно ваше свидание. Нажми на неё, и увидишь вечер по шагам: что делаешь ты, что говоришь и что у неё на экране. Пунктир — побочные дела, их можно не проходить.</p>
-  <ul class="rules">
-    <li><b>Она</b> ведёт дело и держит телефон.</li>
-    <li><b>Ты</b> идёшь рядом и тайком готовишь всё заранее.</li>
-    <li><b>Конверты</b> ты никогда не вручаешь: она находит их сама.</li>
-    <li><b>На вопрос «это ты?»</b> не признаёшься и не отрицаешь.</li>
-  </ul>
-  <a class="trust-open pro-open plots-link" href="./plots.html">✦ Варианты сюжета: выбрать свою версию</a>
-  <button type="button" class="trust-open pro-open" data-prologue>▶ Пролог: что она увидит после «Начать»</button>
-  <button type="button" class="trust-open" data-trust>♥ Как работают чат и доверие</button>
-  <div class="view" role="group" aria-label="Чьими глазами смотреть">
-    <button type="button" data-view="date" aria-pressed="true">Что за вечер</button>
-    <button type="button" data-view="she" aria-pressed="false">Что думает она</button>
-    <button type="button" data-view="truth" aria-pressed="false">Что на самом деле</button>
-  </div>
-</header>
-
-<main class="map" id="map"></main>
+<main>
+  <header>
+    <h1>Незнакомец из Вроцлава</h1>
+    <p id="summary"></p>
+  </header>
+  <ol class="story" id="story"></ol>
+</main>
 <dialog id="card" aria-labelledby="card-title"></dialog>
 
 <script src="./story-data.js"></script>
-<script src="./scenes.js"></script>
-<script src="./trust.js"></script>
 <script src="./prologue.js"></script>
 <script>
-const { chapters, branches, scenes, trust, prologue } = window;
-const map = document.getElementById("map");
+const { chapters, branches, prologue } = window;
 const card = document.getElementById("card");
-const phone = matchMedia("(max-width: 599px)");
-let view = "date";
 
-const ask = (item) => item.open.length
-  ? `<span class="ask">${item.open.length === 1 ? "нужен ответ" : `нужны ответы: ${item.open.length}`}</span>` : "";
-const rowOf = (n) => n * 2 - 1;
+// Рисунки 32×32, по одному на главу и задание.
+const icons = {
+  prologue: '<circle cx="16" cy="13" r="10"/><path d="M9 21l-2 7h18l-2-7M16 9v8M12.500 11l7 4M19.500 11l-7 4"/>',
+  0: '<path d="M8 4v15h17v-3c0-3-7-2-8-6V4zM11 19v5M22 19v5M5 24h21c2 0 3-1 3-3M17 9h-4M17 13h-4"/>',
+  1: '<path d="M16 2l8 13H8zM11 15v3a5 5 0 0 0 10 0v-3M11 18c0 7 2 11 5 12 3-1 5-5 5-12M16 18v2"/>',
+  2: '<path d="M4 6h20v18a3 3 0 0 0 3 3H7a3 3 0 0 1-3-3zM24 12h4v12a2 2 0 0 1-4 0M8 11h12M8 16h5v6H8zM17 16h3M17 19h3M17 22h3"/>',
+  3: '<path d="M4 13h24v14H4zM4 13l-1-5 23-5 1 5zM10 6.500l3 4.500M17 5l3 4.500M14 17l5 3-5 3z"/>',
+  4: '<path d="M6 13h17v8a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6zM23 15h2a3 3 0 0 1 0 7h-2M11 9c-2-2 2-3 0-5M17 9c-2-2 2-3 0-5"/>',
+  5: '<circle cx="10" cy="22" r="6"/><circle cx="10" cy="12" r="4"/><circle cx="23" cy="23" r="5"/><circle cx="23" cy="14.500" r="3.500"/><path d="M7 8h6M8 8V5h4v3M20 10l3 1 3-1v2l-3-1-3 1z"/>',
+  6: '<path d="M16 27C6 20 3 15 4 10c1-5 9-7 12 0 3-7 11-5 12 0 1 5-2 10-12 17z"/>',
+  7: '<path d="M16 4v23M9 27h14M6 9l10-3 10 3M6 9l-4 9h8zM26 9l-4 9h8zM2 18a4 4 0 0 0 8 0M22 18a4 4 0 0 0 8 0"/>',
+  gnomes: '<path d="M16 2l8 13H8zM11 15v3a5 5 0 0 0 10 0v-3M11 18c0 7 2 11 5 12 3-1 5-5 5-12M16 18v2"/>',
+  gosha: '<path d="M6 6h20v14H6zM2 25h28M13 10l-3 3 3 3M19 10l3 3-3 3"/>',
+  yadviga: '<path d="M16 4a12 12 0 1 0 12 12 5 5 0 0 1-6-5 5 5 0 0 1-6-7zM11 14h.01M14 21h.01M20 20h.01M12 9h.01"/>',
+  tram: '<path d="M8 8h16v16H8zM12 8l4-5 4 5M8 17h16M16 8v9M12 21h.01M20 21h.01M10 24l-3 5M22 24l3 5"/>',
+  danik: '<path d="M16 8c-3-3-8-3-12-2v19c4-1 9-1 12 2 3-3 8-3 12-2V6c-4-1-9-1-12 2zM16 8v19"/>',
+  film: '<path d="M7 12h18l-3 17H10zM7 12a4 4 0 0 1 3-6 5 5 0 0 1 9-1 4 4 0 0 1 6 7M13 12l1 17M19 12l-1 17"/>',
+  karol: '<path d="M7 9h14v19H7zM21 13h3a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3M12 14v9M16 14v9M7 9a3 3 0 0 1 3-5 4 4 0 0 1 7 0 3 3 0 0 1 4 5"/>',
+};
+const ico = (id) => `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">${icons[id] ?? '<circle cx="16" cy="16" r="9"/>'}</svg>`;
 
-function render() {
-  const left = (b) => (phone.matches ? 2 : b.side === "left" ? 1 : 3);
-  map.innerHTML = `<svg aria-hidden="true"></svg>` +
-    chapters.map((c) => `
-      <button type="button" class="ch" data-id="${c.id}" style="grid-row:${rowOf(c.id)}">
-        <small>Глава ${c.id}</small><b>${c.title}</b>
-        <span class="line">${c[view]}</span>${ask(c)}
-      </button>`).join("") +
-    branches.map((b) => `
-      <button type="button" class="br" data-id="${b.id}"
-        style="--c:${b.color};grid-column:${left(b)};grid-row:${phone.matches ? b.phoneRow : b.row}">
-        <b>${b.title}</b><span class="line">${b[view]}</span>${ask(b)}
-      </button>`).join("");
-  draw();
+const plural = (n, one, few, many) =>
+  `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? few : many}`;
+const questions = (n) => plural(n, "вопрос", "вопроса", "вопросов");
+const ask = (x) => (x.open.length ? `<span class="ask">${questions(x.open.length)}</span>` : "");
+const big = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// «18 декабря, пятница: каток…» → день отдельно, описание отдельно
+function split(x) {
+  const m = x.date.match(/^([^:]*\d[^:]*(?:января|февраля|декабря)[^:]*): (.+)$/);
+  return m ? { when: m[1], text: big(m[2]) } : { when: "", text: x.date };
 }
 
-function draw() {
-  const base = map.getBoundingClientRect();
-  const box = (id) => {
-    const r = map.querySelector(`[data-id="${id}"]`).getBoundingClientRect();
-    return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top,
-      x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 };
-  };
-  const first = box(1), last = box(chapters.length);
-  let out = `<path class="trunk" d="M${first.x} ${first.y}`;
-  for (let i = 2; i <= chapters.length; i++) {
-    const a = box(i - 1), b = box(i), s = i % 2 ? 16 : -16, m = (a.b + b.t) / 2;
-    out += `L${a.x} ${a.b}Q${a.x + s} ${m} ${b.x} ${b.t}`;
-  }
-  out += `"/>`;
-  for (const b of branches) {
-    const from = box(b.from), to = box(b.to), me = box(b.id);
-    const right = phone.matches || b.side === "right";
-    const edge = (c) => (right ? c.r : c.l);
-    const inX = right ? me.l + 26 : me.r - 26;
-    // each line runs down its own lane so that they don't merge
-    const lane = (b.to - b.from > 4 ? 12 : 40) + (phone.matches ? branches.indexOf(b) * 9 : 0);
-    const outX = right ? me.r - lane : me.l + lane;
-    const y0 = from.b - 18, y1 = to.y + (b.to - b.from > 4 ? 22 : -10);
-    if (me.t > y0) out += `<path class="twig" stroke="${b.color}" d="M${edge(from)} ${y0}Q${inX} ${y0} ${inX} ${me.t}"/>`;
-    else out += `<path class="twig" stroke="${b.color}" d="M${edge(from)} ${me.y}H${right ? me.l : me.r}"/>`;
-    out += `<path class="twig" stroke="${b.color}" d="M${outX} ${me.b}V${y1 - 36}Q${outX} ${y1} ${edge(to)} ${y1}"/>`;
-  }
-  map.querySelector("svg").innerHTML = out;
+// Сначала задания из самой главы, потом встречи с датой.
+const sidesOf = (c) => branches.filter((b) => b.from === c.id)
+  .sort((a, b) => Boolean(split(a).when) - Boolean(split(b).when));
+
+// Нулевая глава — пролог: каток, конверт, а дома анимация.
+const intro = { id: "prologue", title: "Анимация пролога", color: "#6fa8ff", date: "Она смотрит её дома, когда открывает конверт", open: prologue.open };
+const partsOf = (c) => (c.id === 0 ? [intro, ...sidesOf(c)] : sidesOf(c));
+
+// Всё по порядку: глава, за ней задания.
+const label = (c) => (c.id ? `Глава ${c.id}` : "Пролог");
+const order = chapters.flatMap((c) => [c, ...partsOf(c)]);
+
+function chapterCard(c) {
+  const { when, text } = split(c);
+  return `<button type="button" class="ch" data-id="${c.id}">
+    <span class="meta"><b>${label(c)}</b>${when ? ` · ${when}` : ""}</span>
+    <span class="name">${c.title}</span><span>${text}</span>${ask(c)}</button>`;
 }
 
-const list = (tag, items) => `<${tag}>${items.map((i) => `<li>${i}</li>`).join("")}</${tag}>`;
-const part = (title, text) => (text ? `<h3>${title}</h3><p>${text}</p>` : "");
+function sideCard(b) {
+  const { when, text } = split(b);
+  return `<button type="button" class="side" data-id="${b.id}" style="--c:${b.color}">
+    <span class="pic">${ico(b.id)}</span>
+    <span><span class="label">${b.title}</span><span class="text">${when ? `${when}. ` : ""}${text}</span>${ask(b)}</span></button>`;
+}
 
-const block = (cls, who, text, say) => `<div class="${cls}"><strong>${who}</strong><p>${text}</p>${say ? `<q>${say}</q>` : ""}</div>`;
+document.getElementById("story").innerHTML =
+  chapters.map((c) => {
+    const side = partsOf(c);
+    return `<li><span class="knot">${ico(c.id)}</span>${chapterCard(c)}
+      ${side.length ? `<div class="sides"><h3>${c.id === 0 ? "В конце вечера" : "После этой главы открываются задания"}</h3><div>${side.map(sideCard).join("")}</div></div>` : ""}</li>`;
+  }).join("");
 
-const hearts = (n) => `<span class="hearts" aria-label="Сердечек: ${n} из 5">${"♥".repeat(n)}<i>${"♥".repeat(5 - n)}</i></span>`;
+const waiting = [prologue, ...chapters, ...branches].reduce((n, x) => n + x.open.length, 0);
+document.getElementById("summary").textContent =
+  `Пролог, ${plural(chapters.length - 1, "глава", "главы", "глав")} и ${plural(branches.length, "дополнительное задание", "дополнительных задания", "дополнительных заданий")}. ` +
+  (waiting ? `Ждут твоего ответа: ${questions(waiting)}.` : "Все вопросы решены.");
 
-function chatHtml(t) {
-  const reply = (n, label, text) => `<div class="reply"><span>${hearts(n)} ${label}</span><p>${text}</p></div>`;
+const list = (tag, items, cls = "") => `<${tag}${cls ? ` class="${cls}"` : ""}>${items.map((i) => `<li>${i}</li>`).join("")}</${tag}>`;
+const box = (cls, title, html) => (html ? `<section class="box ${cls}"><h3>${title}</h3>${html}</section>` : "");
+const text = (s) => (s ? `<p>${s}</p>` : "");
+const openBox = (items) => (items.length
+  ? box("open", "Нужен твой ответ", list("ul", items.map((q) => big(q.replace(/^Ответа пока нет: /, ""))))) : "");
+
+function storyHtml(x) {
+  const main = chapters.includes(x);
+  const { when, text: about } = split(x);
+  const kicker = main ? label(x) : "Дополнительное задание";
   return `
-    <div class="chat">
-      <strong class="chat-who"><span aria-hidden="true">${t.emoji}</span> ${t.who}</strong>
-      <p class="mine">${t.ask}</p>
-      ${reply(1, "не хочет говорить", t.cold)}
-      ${reply(3, "намекает", t.mid)}
-      ${reply(5, "говорит прямо", t.close)}
-    </div>
-    <dl class="before">
-      <div><dt>Любит</dt><dd>${t.likes}</dd></div>
-      <div><dt>Не любит</dt><dd>${t.hates}</dd></div>
-      <div><dt>Если сердечек мало</dt><dd>${t.favor}</dd></div>
-    </dl>`;
+    <p class="meta"><b>${kicker}</b>${when ? ` · ${when}` : ""}</p>
+    <h2 id="card-title" tabindex="-1" style="outline:0">${x.title}</h2>
+    <p class="lead">${about}${main ? "" : `. Открывается после главы ${x.from}, пригодится в главе ${x.to}`}</p>
+    <h3>Что происходит</h3>${list("ol", x.beats, "steps")}
+    ${box("clue", main ? "Улика на доске" : "Что это даёт", text(x.reward))}
+    <div class="two">${box("", "Что думает она", text(x.she))}${box("", "Что на самом деле", text(x.truth))}</div>
+    ${box("idea", "Моё предложение", text(x.idea))}
+    ${openBox(x.open)}`;
 }
 
-function showPrologue() {
-  const p = prologue;
-  card.classList.add("wide");
-  card.innerHTML = `
-    <button type="button" class="close" aria-label="Закрыть">✕</button>
-    <p class="kicker">Перед первой главой</p>
-    <h2 id="card-title">Пролог</h2>
-    <p>Короткая анимация, около минуты. Каждая деталь говорит «это он», а в финале оказывается, что всё это было про Орешка.</p>
-    <div class="excuse"><strong>Как она его видит</strong><p>${p.bridge}</p></div>
-    ${p.open.length ? `<div class="open"><h3>Нужно решить</h3>${list("ul", p.open)}</div>` : ""}
-    <h3 class="big">Кадр за кадром</h3>
+const rows = (items) => `<dl class="rows">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+
+function globeHtml(g) {
+  return `
+    <h3>Снежный шар: раскадровка</h3>
+    <p>${g.idea}</p>
+    ${box("idea", "На чём держится сцена", list("ul", g.wow))}
+    <ol class="frames" style="margin-top:18px">${g.shots.map((f) => `
+      <li><div class="shot"><time>${f.t} мс</time><p class="title">${f.title}</p><p class="pic">${f.pic}</p><p class="move">${f.move}</p><p class="sound">♪ ${f.sound}</p></div></li>`).join("")}</ol>
+    <h3>Шар в финале</h3>${list("ul", g.finale)}
+    <h3>Для анимации</h3>
+    <details><summary>Слои</summary>${rows(g.layers)}</details>
+    <details><summary>Движения и цифры</summary><div class="keys"><table>
+      <tr><th>Что</th><th>Свойство</th><th>Ключи, мс: значение</th><th>Плавность</th></tr>
+      ${g.keys.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div></details>
+    <details><summary>Склейка с часами</summary>${list("ul", g.cut)}</details>
+    <details><summary>Куда что добавить в коде</summary>${rows(g.code)}</details>
+    <details><summary>Как проверить, что получилось</summary>${list("ul", g.check)}</details>`;
+}
+
+function prologueHtml(p) {
+  return `
+    <p class="meta"><b>Пролог</b> · дома, после катка</p>
+    <h2 id="card-title" tabindex="-1" style="outline:0">Анимация пролога</h2>
+    <p class="lead">Около 75 секунд. Каждая деталь говорит «это он», а в финале оказывается, что всё это было про Орешка.</p>
+    ${box("idea", "Как она его видит", text(p.bridge))}
+    ${openBox(p.open)}
+    <h3>Кадр за кадром</h3>
     <ol class="frames">${p.frames.map((f) => `
-      <li>
-        <div class="shot"><time>${f.t}</time><p class="pic">${f.pic}</p>${f.text ? `<p class="title">${f.text}</p>` : ""}${f.sound ? `<p class="sound">♪ ${f.sound}</p>` : ""}</div>
-        ${f.she ? `<div class="who"><div class="her"><strong>Она</strong><p>${f.she}</p></div><div class="you"><strong>Финал</strong><p>${f.end}</p></div></div>` : ""}
-      </li>`).join("")}</ol>
-    <h3 class="big">Зеркало в финале</h3>
-    <p>После разгадки пролог повторяется, и на этот раз видно всё.</p>
-    ${list("ol", p.mirror)}
-    <h3 class="big">Что подготовить</h3>
-    ${list("ul", p.prep)}`;
-  if (!card.open) card.showModal();
-  card.scrollTop = 0;
-}
-
-function showTrust() {
-  card.classList.add("wide");
-  card.innerHTML = `
-    <button type="button" class="close" aria-label="Закрыть">✕</button>
-    <h2 id="card-title">Чат и доверие</h2>
-    <p>У каждого персонажа своя шкала от нуля до пяти сердечек. Все начинают с двух. Чем больше доверия, тем легче идёт дело.</p>
-    <h3 class="big">Один вопрос, три разных ответа</h3>
-    ${chatHtml(trust[1])}
-    <h3 class="big">Как меняются сердечки</h3>
-    <dl class="before">
-      <div><dt>♥ прибавляется</dt><dd>Тёплый ответ, выполненная просьба, пройденная ветка этого персонажа, вспомнила, что он любит.</dd></div>
-      <div><dt>♥ убавляется</dt><dd>Грубый ответ, «просто скажи ответ» несколько раз подряд, забыла про обещание.</dd></div>
-      <div><dt>Как она отвечает</dt><dd>Выбирает из трёх реплик: тёплая, обычная, резкая. Может писать и своё, но сердечки меняют только готовые реплики.</dd></div>
-    </dl>
-    <h3 class="big">Что это меняет</h3>
-    <dl class="before">
-      <div><dt>${hearts(1)}</dt><dd><b>Сложнее.</b> Отвечает нехотя и ничего не подсказывает, пока она не выполнит его маленькую просьбу.</dd></div>
-      <div><dt>${hearts(3)}</dt><dd><b>Обычно.</b> Даёт намёк, но думать нужно самой.</dd></div>
-      <div><dt>${hearts(5)}</dt><dd><b>Легче.</b> Говорит почти прямо, пишет первым и делится секретом, которого другие не узнают.</dd></div>
-    </dl>
-    <h3 class="big">Чтобы не испортить свидание</h3>
-    <ul>
-      <li>Тупика не бывает: просьба занимает пару минут, и после неё персонаж помогает.</li>
-      <li>Обида проходит, если извиниться.</li>
-      <li>Орешек помогает при любом доверии. Его сердечки копятся отдельно и открывают особую сцену в финале.</li>
-      <li>У Незнакомца вместо сердечек пять вопросительных знаков. Они открываются только в конце.</li>
-    </ul>`;
-  if (!card.open) card.showModal();
-  card.scrollTop = 0;
-}
-
-function sceneHtml(x) {
-  const s = scenes[x.id];
-  const facts = [["Это свидание?", s.isDate], ["Где", s.where], ["Сколько длится", s.time], ["С чего начинается", s.start]];
-  return `
-    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-    <div class="excuse"><strong>Под каким предлогом</strong><p>${s.excuse}</p></div>
-    ${x.open.length ? `<div class="open"><h3>Нужно решить</h3>${list("ul", x.open)}</div>` : ""}
-    <h3 class="big">Что подготовить</h3>
-    <dl class="before">${s.before.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-    <h3 class="big">Как проходит вечер</h3>
-    <ol class="steps">${s.steps.map((p) => `
-      <li>
-        <h4><time>${p.t}</time> ${p.title}</h4>
-        <div class="step">
-          <div class="who">
-            ${block("you", "Ты", p.you, p.say)}
-            ${block("her", "Она", p.she)}
-          </div>
-          ${p.phone
-            ? `<div class="phone" aria-label="Экран её телефона"><small>${p.phone[0]}</small><p>${p.phone[1]}</p><span>${p.phone[2]}</span></div>`
-            : `<div class="nophone">Телефон не нужен</div>`}
-        </div>
-      </li>`).join("")}</ol>
-    <h3 class="big">С кем она говорит в чате</h3>
-    ${chatHtml(trust[x.id])}
-    <details><summary>Секреты главы: обман и следы Орешка</summary>
-      ${part("Что думает она", x.she)}${part("Что на самом деле", x.truth)}
-      ${part("Где лежит скорлупка", x.shell)}${part("Оговорка Орешка", x.slip)}
-    </details>`;
+      <li><div class="shot"><time>${f.t}</time>${f.text ? `<p class="title">${f.text}</p>` : ""}<p class="pic">${f.pic}</p>${f.sound ? `<p class="sound">♪ ${f.sound}</p>` : ""}</div>
+        ${f.she || f.end ? `<div class="means">${f.she ? `<p><b>Она подумает</b>${f.she}</p>` : ""}${f.end ? `<p><b>В финале</b>${f.end}</p>` : ""}</div>` : ""}</li>`).join("")}</ol>
+    ${p.globe ? globeHtml(p.globe) : ""}
+    <h3>Пролог повторяется в финале</h3>${list("ol", p.mirror, "steps")}
+    <h3>Что подготовить</h3>${list("ul", p.prep)}`;
 }
 
 function show(id) {
-  const all = [...chapters, ...branches];
-  const i = all.findIndex((x) => String(x.id) === String(id));
-  const x = all[i];
-  const main = chapters.includes(x);
+  const i = order.findIndex((x) => String(x.id) === String(id));
+  const prev = order[i - 1], next = order[i + 1];
   card.innerHTML = `
-    <button type="button" class="close" aria-label="Закрыть">✕</button>
-    <span class="kicker">${main ? `Глава ${x.id}` : `Ветка: открывается после главы ${x.from}, возвращается в главу ${x.to}`}</span>
-    <h2 id="card-title">${x.title}</h2>
-    ${main ? sceneHtml(x) : `<p>${x.date}</p>
-    <div class="two">
-      <div class="thinks"><strong>Что думает она</strong>${x.she}</div>
-      <div class="real"><strong>Что на самом деле</strong>${x.truth}</div>
-    </div>
-    ${x.beats.length ? `<h3>Что происходит</h3>${list("ol", x.beats)}` : ""}
-    ${(x.variants ?? []).map((v) => `<section class="variant"><h3>${v.title}</h3><p>${v.text}</p><p><strong>Улика.</strong> ${v.clue}</p><p><strong>Чем хорош.</strong> ${v.mood}</p></section>`).join("")}
-    ${part("Загадка", x.riddle)}${part("Ответ", x.word)}${part("Чем заканчивается", x.end)}
-    ${part("Где скорлупка", x.shell)}${part("Оговорка Орешка", x.slip)}${part("Что даёт истории", x.reward)}
-    ${x.prep ? `<h3>Подготовить тебе</h3>${list("ul", x.prep)}` : ""}
-    ${x.open.length ? `<div class="open"><h3>Ещё не решено</h3>${list("ul", x.open)}</div>` : ""}`}
-    <div class="nav">
-      <button type="button" data-go="${all[i - 1]?.id ?? ""}" ${i ? "" : "disabled"}>← Назад</button>
-      <button type="button" data-go="${all[i + 1]?.id ?? ""}" ${i + 1 < all.length ? "" : "disabled"}>Дальше →</button>
-    </div>`;
-  card.classList.toggle("wide", main);
+    <button type="button" class="close" aria-label="Закрыть"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+    <div class="body">${id === "prologue" ? prologueHtml(prologue) : storyHtml(order[i])}
+      <div class="nav">
+        ${prev ? `<button type="button" data-go="${prev.id}">← ${prev.title}</button>` : ""}
+        ${next ? `<button type="button" data-go="${next.id}">${next.title} →</button>` : ""}
+      </div></div>`;
   if (!card.open) card.showModal();
+  else card.querySelector("h2").focus({ preventScroll: true });
   card.scrollTop = 0;
 }
 
-document.querySelector("[data-trust]").addEventListener("click", showTrust);
-document.querySelector("[data-prologue]").addEventListener("click", showPrologue);
-map.addEventListener("click", (e) => {
+document.getElementById("story").addEventListener("click", (e) => {
   const hit = e.target.closest("[data-id]");
   if (hit) show(hit.dataset.id);
 });
@@ -423,17 +390,6 @@ card.addEventListener("click", (e) => {
   const go = e.target.closest("[data-go]");
   if (go) show(go.dataset.go);
 });
-document.querySelector(".view").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-view]");
-  if (!b) return;
-  view = b.dataset.view;
-  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  render();
-});
-phone.addEventListener("change", render);
-new ResizeObserver(draw).observe(map);
-document.fonts.ready.then(draw);
-render();
 </script>
 </body>
 </html>

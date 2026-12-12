@@ -900,6 +900,49 @@ export function startRain(level = 1): () => void {
   };
 }
 
+/** One note of a little music box: a plucked steel tooth, ringing in glass. */
+export function sfxMusicBox(freq: number, lengthS = 1.6, peak = 0.11) {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, freq, { peak, length: lengthS, attack: 0.003 });
+  tone(r.now, freq * 2.003, { peak: peak * 0.35, length: lengthS * 0.6, attack: 0.003 });
+  tone(r.now, freq * 5.4, { peak: peak * 0.12, length: 0.12, attack: 0.002 });
+  hiss(r.now, { from: 5200, q: 4, peak: peak * 0.25, length: 0.02 });
+}
+
+/** The low breath of a big dark room while the camera backs away. */
+export function sfxRoomTone(lengthS: number) {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, 55, { peak: 0.1, attack: lengthS * 0.45, length: lengthS });
+  tone(r.now, 82.6, { peak: 0.045, attack: lengthS * 0.5, length: lengthS });
+}
+
+/** A snow globe is shaken: the glass rings, the water swishes. */
+export function sfxGlobeShake(pan = 0) {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, 2890, { peak: 0.04, length: 0.5, pan });
+  tone(r.now, 4370, { peak: 0.02, length: 0.35, pan });
+  hiss(r.now, { from: 700, to: 2200, q: 1.2, peak: 0.1, attack: 0.07, length: 0.26 });
+}
+
+/** A clock ticks; `deep` is the big clock of the tower. */
+export function sfxTick(deep = false) {
+  const r = ready();
+  if (!r) return;
+  hiss(r.now, { from: deep ? 900 : 3200, q: 5, peak: deep ? 0.22 : 0.1, length: 0.03 });
+  tone(r.now, deep ? 210 : 1150, { type: "triangle", peak: deep ? 0.09 : 0.03, length: deep ? 0.22 : 0.04 });
+}
+
+/** Cloth against wood: the sleeve takes hold of the stand. */
+export function sfxTouchWood() {
+  const r = ready();
+  if (!r) return;
+  tone(r.now, 170, { peak: 0.14, length: 0.12, slideTo: 110 });
+  hiss(r.now, { from: 900, q: 2, peak: 0.07, length: 0.05 });
+}
+
 /** The town hall clock strikes: deep bronze, far away. */
 export function sfxClock(strikes: number, gapS = 0.9) {
   const r = ready();
