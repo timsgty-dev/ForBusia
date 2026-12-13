@@ -27,6 +27,3 @@ dist-ssr
 .env
 .env.*
 !.env.example
-
-# Recorded music without a licence to publish stays on this computer
-src/assets/quest/music/*
