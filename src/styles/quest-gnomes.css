@@ -32,3 +32,91 @@
 .gm-errand button:disabled { opacity: 0.5; }
 .gm-errand [role="alert"] { grid-column: 1 / -1; margin: 0; }
 .tg-photo { display: block; width: 180px; max-width: 100%; border-radius: 12px; }
+
+/* Trust in the chat: a contact who is away, unread dots. */
+
+.tg-note { margin: 0; padding: 14px 16px 16px; text-align: center; font-size: 0.95rem; line-height: 1.4; color: #4d5a68; }
+.tg-note a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 8px; color: #2465a0; font-weight: 800; }
+.tg-new { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #e0243a; box-shadow: 0 0 0 2px #fff; }
+.tg-row { position: relative; }
+.tg-row .tg-new { right: 16px; bottom: 16px; }
+.quest-bottom-bar a { position: relative; }
+.quest-bottom-bar .tg-new { top: 8px; left: calc(50% + 12px); }
+
+.case-things-title { margin: 22px 0 8px; text-align: center; font: 700 1.5rem/1.1 var(--hand); }
+.case-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.case-things li { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; background: #fff; text-align: center; font-size: 0.9rem; line-height: 1.25; box-shadow: 0 2px 7px rgba(45, 22, 5, 0.25); }
+.case-things span { font-size: 2.1rem; line-height: 1.1; }
+
+/* ---------- action and puzzle games ---------- */
+
+.gg-sky { position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: linear-gradient(#8fc7ee, #dff1fb); font: inherit; cursor: pointer; touch-action: none; }
+.gg-sky i { position: absolute; background: #55657d; box-shadow: inset 0 0 0 3px #43526a; border-radius: 12px; }
+.gg-sky b { position: absolute; font-size: 2rem; line-height: 1; translate: -50% -50%; }
+.gg-sky em { position: absolute; inset: auto 0 18px; font-style: normal; font-weight: 800; color: #17324a; }
+
+.gg-lives { display: flex; justify-content: space-between; font-size: 0.95rem; }
+.gg-arena { position: relative; height: 150px; border-radius: 16px; background: #e6eee8; overflow: hidden; }
+.gg-arena span { position: absolute; left: 50%; top: 50%; font-size: 4.4rem; line-height: 1; translate: -50% -50%; transition: transform 0.15s; }
+.gg-arena.is-open { background: #cfeeda; }
+.gg-arena.is-open span { transform: rotate(-18deg) scale(0.9); }
+.gg-arena.is-attack { background: #fbdcd3; }
+.gg-arena b { position: absolute; font-size: 2.6rem; line-height: 1; }
+.gg-arena.side-0 b { left: 10%; top: 38%; }
+.gg-arena.side-1 b { left: 50%; top: 4%; translate: -50% 0; }
+.gg-arena.side-2 b { right: 10%; top: 38%; }
+.gg-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.gg-blocks button { display: grid; gap: 2px; min-height: 64px; border: 0; border-radius: 14px; background: #e6eee8; color: inherit; font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.gg-blocks span { font-size: 1.5rem; line-height: 1.1; }
+.gg .market-button[aria-disabled="true"], .gg .market-button:disabled { opacity: 0.45; }
+
+.gg-goal { position: relative; height: 220px; margin: 0 0 14px; border-radius: 16px; overflow: hidden; background: linear-gradient(#bfe0f5 34%, #67b06a 34%); }
+.gg-goal i { position: absolute; left: 5%; right: 5%; top: 8%; height: 46%; border: 5px solid #fff; border-bottom: 0; background: repeating-linear-gradient(45deg, #ffffff55 0 2px, transparent 2px 12px), repeating-linear-gradient(-45deg, #ffffff55 0 2px, transparent 2px 12px); }
+.gg-goal span, .gg-goal b, .gg-goal em { position: absolute; font-style: normal; line-height: 1; translate: -50% 0; }
+.gg-goal span { top: 27%; font-size: 3.2rem; }
+.gg-goal b { top: 14%; font-size: 1.7rem; }
+.gg-goal em { font-size: 2.2rem; }
+
+.gg-starts { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
+.gg-starts button { width: 52px; height: 48px; border: 0; border-radius: 12px; background: #b91822; color: #fff; font: inherit; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+.gg-starts button:disabled { opacity: 0.5; }
+.gg-tracks { display: block; width: 100%; }
+.gg-tracks path { fill: none; }
+.gg-tracks .edge { stroke: #fffdf7; stroke-width: 20; }
+.gg-tracks .rail { stroke: #7a6a5b; stroke-width: 10; }
+.gg-tracks .is-chosen .rail { stroke: #2e8b57; }
+.gg-tracks text { font-size: 30px; text-anchor: middle; }
+
+.gg-sea { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 5px; border-radius: 14px; background: #2f7fa8; }
+.gg-sea button { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: #4fa3cc; color: #fff; font: inherit; font-size: 1.5rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.gg-sea .is-trail { background: #83c4e2; }
+.gg-sea .is-near { box-shadow: inset 0 0 0 3px #ffe08a; }
+
+.gg-mix { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.gg-mix figure { margin: 0; }
+.gg-mix i { display: block; height: 84px; margin-bottom: 6px; border-radius: 46% 54% 50% 50% / 56% 48% 52% 44%; box-shadow: inset 0 0 0 2px #0000001f; }
+.gg-mix .is-empty { background: #f0eee6; }
+.gg-mix figcaption { font-size: 0.95rem; font-weight: 700; }
+.gg-paints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 14px; }
+.gg-paints button { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.gg-paints i { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 2px #00000033; }
+.gg-paints [aria-pressed="true"] { background: #ffe08a; }
+
+.gg-chant { position: relative; height: 270px; margin: 0 0 12px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, transparent calc(50% - 1px), #ffffff55 0 calc(50% + 1px), transparent 0), linear-gradient(#243b63, #3d6a4d); }
+.gg-chant::after { content: ""; position: absolute; left: 0; right: 0; top: 82%; height: 4px; margin-top: -2px; background: #ffe08a; opacity: 0.6; }
+.gg-chant i, .gg-chant span { position: absolute; translate: -50% -50%; }
+.gg-chant i { z-index: 1; width: 60px; height: 60px; border: 4px solid #ffe08a; border-radius: 50%; box-sizing: border-box; }
+.gg-chant i.is-good { background: #7fcf9caa; scale: 1.15; }
+.gg-chant i.is-bad { background: #e0243a99; }
+.gg-chant span { z-index: 2; font-size: 2.2rem; line-height: 1; }
+.gg-hands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gg-hands button { height: 84px; border: 0; border-radius: 16px; background: #e6eee8; font-size: 2.4rem; cursor: pointer; touch-action: none; }
+.gg-hands button:active { background: #ffd970; }
+
+.gg-waves { display: block; width: 100%; margin-bottom: 12px; border-radius: 16px; background: #1d2b33; }
+.gg-waves path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gg-waves .his { stroke: #aebcc4; stroke-width: 9; opacity: 0.6; }
+.gg-waves .hers { stroke: #ff5a5f; stroke-width: 3.5; }
+.gg-waves.is-matched .hers { stroke: #7df0a5; }
+.gg-knob { display: block; text-align: left; font-weight: 800; }
+.gg-knob input { display: block; width: 100%; height: 44px; margin: 0; accent-color: #b91822; cursor: pointer; touch-action: none; }

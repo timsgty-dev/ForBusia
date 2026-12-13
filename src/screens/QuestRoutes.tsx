@@ -3,6 +3,7 @@ import type { Route } from "../hooks/useRoute";
 import { holdQuestMusic } from "../lib/questMusic";
 import "../styles/quest.css";
 import "../styles/quest-noir.css";
+import "../styles/quest-gnomes.css";
 import { QuestChatScreen } from "./QuestChatScreen";
 import { QuestChatsScreen } from "./QuestChatsScreen";
 import { QuestIdeasScreen } from "./QuestIdeasScreen";

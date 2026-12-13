@@ -1,12 +1,12 @@
-import { useRef, useState } from "react";
-import type { CSSProperties, MouseEvent } from "react";
-import { createPortal } from "react-dom";
+import type { CSSProperties } from "react";
 import { GiftBanner } from "../components/events/GiftBanner";
 import { NewYearBanner } from "../components/events/NewYearBanner";
+import { RinkBanner } from "../components/events/RinkBanner";
+import { YarnBanner } from "../components/events/YarnBanner";
+import { useMysteryPortal } from "../components/events/useMysteryPortal";
 import { eventKinds, eventsConfig } from "../config/events";
 import type { EventKind, PlannedEvent } from "../config/events";
-import { hrefFor, navigate } from "../hooks/useRoute";
-import { sfxWhoosh } from "../lib/sfx";
+import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
 import {
   dayNumber,
@@ -31,16 +31,19 @@ type ItemProps = { event: PlannedEvent; todayKey: string };
 
 /** Read-only banner with upcoming events; the list lives in config/events.ts. */
 export function EventsScreen() {
-  const todayKey = toDateKey(useTicker(30_000));
-  const [next, ...later] = upcomingEvents(todayKey);
+  const nowMs = useTicker(30_000);
+  const todayKey = toDateKey(nowMs);
+  const [next, ...later] = upcomingEvents(nowMs);
   const isNewYear = next?.banner === "newYear";
+  const isYarn = next?.banner === "yarn";
 
   return (
     <section
-      className={`screen ev-screen${isNewYear ? " is-new-year" : ""}`}
+      className={`screen ev-screen${isNewYear ? " is-new-year" : isYarn ? " is-yarn" : ""}`}
       aria-labelledby="ev-title"
     >
       {isNewYear ? <div className="ny-backdrop" aria-hidden="true" /> : null}
+      {isYarn ? <div className="ym-backdrop" aria-hidden="true" /> : null}
       <header className="ev-header">
         <a className="ev-back" href={hrefFor({ name: "home" })} aria-label="Назад">
           ←
@@ -52,6 +55,10 @@ export function EventsScreen() {
         <NewYearBanner event={next} todayKey={todayKey} />
       ) : next?.banner === "gift" ? (
         <GiftBanner event={next} todayKey={todayKey} />
+      ) : next && isYarn ? (
+        <YarnBanner event={next} />
+      ) : next?.banner === "rink" ? (
+        <RinkBanner event={next} todayKey={todayKey} />
       ) : next ? (
         <Banner event={next} todayKey={todayKey} />
       ) : (
@@ -115,26 +122,9 @@ const stars = [
   [58, 30, 1.5, 1.9], [69, 64, 2.5, 0.3], [79, 16, 1.5, 2.8], [90, 52, 2, 1.1],
 ];
 
-/** The card grows over the screen in this time, then the dark scene opens. */
-const PORTAL_MS = 1300;
-
 /** A night-sky card that tells almost nothing: only that something is coming. */
 function MysteryEvent({ event }: { event: PlannedEvent }) {
-  const cardRef = useRef<HTMLLIElement>(null);
-  const [portal, setPortal] = useState<DOMRect | null>(null);
-
-  // the night sky of the card spreads over the whole screen and goes dark
-  const open = (click: MouseEvent<HTMLAnchorElement>) => {
-    if (portal || click.ctrlKey || click.metaKey || click.shiftKey) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    click.preventDefault();
-    sfxWhoosh();
-    void import("./MysteryScreen");
-    setPortal(rect);
-    window.setTimeout(() => navigate({ name: "mystery" }), PORTAL_MS);
-  };
+  const { cardRef, open, portal } = useMysteryPortal<HTMLLIElement>();
 
   return (
     <li ref={cardRef} className="ev-card is-mystery">
@@ -144,24 +134,7 @@ function MysteryEvent({ event }: { event: PlannedEvent }) {
         aria-label={event.title}
         onClick={open}
       />
-      {portal
-        ? createPortal(
-            <div
-              className="ev-portal"
-              style={
-                {
-                  "--from-top": `${portal.top}px`,
-                  "--from-left": `${portal.left}px`,
-                  "--from-w": `${portal.width}px`,
-                  "--from-h": `${portal.height}px`,
-                  "--portal-ms": `${PORTAL_MS}ms`,
-                } as CSSProperties
-              }
-              aria-hidden="true"
-            />,
-            document.body,
-          )
-        : null}
+      {portal}
       {/* the sky clips itself, so the card never gets wider than it is */}
       <span className="ev-sky" aria-hidden="true">
         <span className="ev-aurora" />

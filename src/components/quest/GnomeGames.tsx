@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { gnomeTexts as t, type GnomeGame } from "../../config/questGnomes";
 import { sfxOops, sfxPlops, sfxSelect, sfxSuccess, sfxTick } from "../../lib/sfx";
-
-type Of<K extends GnomeGame["kind"]> = Extract<GnomeGame, { kind: K }>;
-type Round<G> = { game: G; onEnd: (won: boolean) => void };
+import { DuelGame, FlapGame, GoalGame } from "./GnomeActionGames";
+import { RhythmGame, TuneGame } from "./GnomeSoundGames";
+import { MixGame, RouteGame, TracksGame } from "./GnomePuzzleGames";
+import { Dots, type Of, type Round } from "./gameParts";
 
 /** A gnome's mini-game: the rules, then rounds until she wins one. */
 export function GnomeGamePlay({ game, onWin }: { game: GnomeGame; onWin: () => void }) {
@@ -28,6 +29,14 @@ export function GnomeGamePlay({ game, onWin }: { game: GnomeGame; onWin: () => v
           {game.kind === "repeat" ? <RepeatGame game={game} onEnd={onEnd} /> : null}
           {game.kind === "catch" ? <CatchGame game={game} onEnd={onEnd} /> : null}
           {game.kind === "tap" ? <TapGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "flap" ? <FlapGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "tracks" ? <TracksGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "duel" ? <DuelGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "route" ? <RouteGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "goal" ? <GoalGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "mix" ? <MixGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "rhythm" ? <RhythmGame game={game} onEnd={onEnd} /> : null}
+          {game.kind === "tune" ? <TuneGame onEnd={onEnd} /> : null}
         </>
       ) : (
         <>
@@ -38,14 +47,6 @@ export function GnomeGamePlay({ game, onWin }: { game: GnomeGame; onWin: () => v
         </>
       )}
     </div>
-  );
-}
-
-function Dots({ done, total }: { done: number; total: number }) {
-  return (
-    <p className="gg-dots" aria-label={`${done} из ${total}`}>
-      {Array.from({ length: total }, (_, i) => (i < done ? "●" : "○")).join(" ")}
-    </p>
   );
 }
 

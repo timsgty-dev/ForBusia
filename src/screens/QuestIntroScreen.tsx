@@ -27,6 +27,7 @@ import {
   startRain,
   startRinkMusic,
   startTenseMusic,
+  whenSoundReady,
   type RinkMusic,
   type TenseMusic,
 } from "../lib/sfx";
@@ -154,6 +155,8 @@ export function QuestIntroScreen() {
   const sceneRef = useRef<HTMLElement>(null);
   const aimed = useRef(false);
   const sound = useRef<{ rink?: RinkMusic; music?: TenseMusic; rain?: () => void }>({});
+  /** Long sounds that wait for the first tap: after a reload the browser is silent. */
+  const pending = useRef<{ rink?: () => void; music?: () => void; rain?: () => void }>({});
 
   // the scenes follow each other by their own length
   useEffect(() => {
@@ -171,7 +174,13 @@ export function QuestIntroScreen() {
     const timers: number[] = [];
     const at = (ms: number, play: () => void) => timers.push(window.setTimeout(play, ms));
     // the rink music must not play on after a skip
-    if (scene !== "rink" && scene !== "lightsOut") s.rink?.stop();
+    if (scene !== "rink" && scene !== "lightsOut") {
+      pending.current.rink?.();
+      s.rink?.stop();
+    }
+    const rain = () => {
+      pending.current.rain ??= whenSoundReady(() => (s.rain = startRain()));
+    };
     // the narrator
     const line = narrator[scene];
     let stopLine = () => {};
@@ -179,8 +188,10 @@ export function QuestIntroScreen() {
     switch (scene) {
       case "rink":
         at(0, () => {
-          s.rink = startRinkMusic();
-          sfxSkate(5);
+          pending.current.rink = whenSoundReady(() => {
+            s.rink = startRinkMusic();
+            sfxSkate(5);
+          });
         });
         at(5300, () => sfxFlop());
         at(5600, () => sfxSparkle(0.5));
@@ -207,23 +218,19 @@ export function QuestIntroScreen() {
           at(5460 + i * 130, () => sfxMusicBox(freq, 0.5, 0.07)),
         );
         at(6400, () => sfxSpotOff());
-        at(6700, () => {
-          s.rain = startRain();
-        });
+        at(6700, rain);
         [7850, 8400].forEach((ms) => at(ms, () => sfxTick(true)));
         break;
       }
       case "clock":
-        at(0, () => {
-          // it already rains since the snow globe
-          s.rain ??= startRain();
-        });
+        // it already rains since the snow globe
+        at(0, rain);
         // the minute hand reaches twelve, and the bells begin
         at(1600, () => sfxClock(12, 0.75));
         break;
       case "square":
         at(0, () => {
-          s.music = startTenseMusic();
+          pending.current.music = whenSoundReady(() => (s.music = startTenseMusic()));
         });
         break;
       case "stranger":
@@ -259,6 +266,7 @@ export function QuestIntroScreen() {
   useEffect(
     () => () => {
       const s = sound.current;
+      Object.values(pending.current).forEach((cancel) => cancel());
       s.rink?.stop();
       s.music?.stop();
       s.rain?.();

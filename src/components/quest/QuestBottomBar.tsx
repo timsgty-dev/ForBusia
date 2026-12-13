@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { anyNews } from "../../lib/gnomeTrust";
 import { hrefFor, type Route } from "../../hooks/useRoute";
 
 type Tab = { route: Route; icon: string; label: string };
@@ -16,6 +18,7 @@ type Props = {
 
 /** One rounded rectangle split into four buttons by thin lines. */
 export function QuestBottomBar({ active }: Props) {
+  const [news] = useState(anyNews);
   return (
     <nav className="quest-bottom-bar" aria-label="Разделы квеста">
       {tabs.map((tab) => (
@@ -27,6 +30,9 @@ export function QuestBottomBar({ active }: Props) {
         >
           <span aria-hidden="true">{tab.icon}</span>
           {tab.label}
+          {news && tab.route.name === "questChats" ? (
+            <i className="tg-new" role="img" aria-label="Есть новое сообщение" />
+          ) : null}
         </a>
       ))}
     </nav>

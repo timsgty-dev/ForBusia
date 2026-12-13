@@ -71,7 +71,8 @@ export function GnomeMeeting({ gnome, onFound, onClose }: Props) {
         ✕
       </button>
       <div className="gm-card">
-        {photo ? (
+        {/* a game needs the whole height of a phone */}
+        {stage === "game" ? null : photo ? (
           <img className="market-photo" src={photo} alt="Твой снимок гнома" />
         ) : (
           <span className="gm-face" style={{ background: gnome.color }} aria-hidden="true">

@@ -1,0 +1,94 @@
+/* ---------- Ice-rink banner; the frame of the banner is in events-gift.css ---------- */
+
+.gf-banner.is-rink {
+  background: linear-gradient(170deg, #cfe6fb 0%, #e9f5ff 60%, #fdeef3 100%);
+  --gf-accent: #1f6094;
+}
+
+.rk-stage {
+  position: relative;
+  display: block;
+  width: min(380px, 100%);
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rk-stage svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.rk-bulb { animation: rk-bulb 2.7s ease-in-out infinite; }
+
+.rk-scratch {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* the skate and the line behind it move together */
+.rk-track {
+  fill: none;
+  stroke: #6fa9d4;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: rk-draw 3s 0.3s cubic-bezier(0.45, 0.1, 0.4, 1) both;
+}
+
+.rk-skater {
+  offset-path: var(--rk-track);
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  animation: rk-ride 3s 0.3s cubic-bezier(0.45, 0.1, 0.4, 1) both;
+}
+
+.rk-heart {
+  fill: #ff8fab;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  opacity: 0.8;
+  animation: rk-heart 0.7s 3.2s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+.rk-flake {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+  animation: rk-fall 8s linear infinite;
+}
+
+@keyframes rk-bulb {
+  50% { opacity: 0.35; }
+}
+
+@keyframes rk-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes rk-ride {
+  from { offset-distance: 0%; }
+}
+
+@keyframes rk-heart {
+  from { opacity: 0; transform: scale(0.3); }
+}
+
+@keyframes rk-fall {
+  from { transform: translate(0, -10px); }
+  to { transform: translate(14px, 270px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-flake { display: none; }
+}

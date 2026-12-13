@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
+import { keepsakes } from "../../lib/gnomeTrust";
 import type { CaseState } from "../../storage/questCase";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 /** The open case folder with her own photo of the envelope. */
 export function CaseFile({ photos, error, onRetake, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [things] = useState(keepsakes);
   const shots = questCase.shots.filter((shot) => photos[shot.id]);
 
   useEffect(() => {
@@ -52,6 +54,19 @@ export function CaseFile({ photos, error, onRetake, onClose }: Props) {
                 </li>
               ))}
             </ul>
+            {things.length ? (
+              <>
+                <h3 className="case-things-title">{questCase.thingsTitle}</h3>
+                <ul className="case-things">
+                  {things.map((thing) => (
+                    <li key={thing.id}>
+                      <span aria-hidden="true">{thing.emoji}</span>
+                      {thing.title}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </div>
           <div className="dossier-cover" aria-hidden="true">
             <span>{questCase.fileLabel}</span>

@@ -76,7 +76,7 @@ export const markerMeta: Record<MarkerKind, MarkerMeta> = {
     color: "#e6a800",
     badge: "?",
     sign: "Мерцающие блёстки",
-    description: "Появляется только при выполнении условия. Дарит сердечки.",
+    description: "Появляется только при выполнении условия.",
   },
   locked: {
     label: "Оранжевый — скоро откроется",

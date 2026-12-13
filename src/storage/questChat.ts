@@ -10,6 +10,10 @@ export type ChatMessage = {
   at: number;
   /** Mine only: false until the contact has read it. */
   seen?: boolean;
+  /** Theirs only: he has said goodbye and is away for a while. */
+  bye?: boolean;
+  /** Mine only: the last answer to it is a goodbye. */
+  leaving?: boolean;
   /** Mine only: answers still on their way, so leaving the chat does not lose them. */
   owed?: string[];
 };

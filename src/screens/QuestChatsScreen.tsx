@@ -6,6 +6,7 @@ import { questChatConfig } from "../config/questChat";
 import { hrefFor } from "../hooks/useRoute";
 import { formatListTime } from "../lib/chatTime";
 import { openContacts } from "../lib/gnomeChat";
+import { hasNews } from "../lib/gnomeTrust";
 import { readChat } from "../storage/questChat";
 
 /** Telegram-like list of people: search on top, rows with round photo. */
@@ -17,7 +18,7 @@ export function QuestChatsScreen() {
       openContacts()
         .map((contact) => {
           const messages = readChat(contact.id);
-          return { contact, last: messages[messages.length - 1] ?? null };
+          return { contact, isNew: hasNews(contact.id), last: messages[messages.length - 1] ?? null };
         })
         // newest conversation first, like Telegram
         .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)),
@@ -53,7 +54,7 @@ export function QuestChatsScreen() {
       </div>
 
       <ul className="tg-list">
-        {visible.map(({ contact, last }) => (
+        {visible.map(({ contact, isNew, last }) => (
           <li key={contact.id}>
             <a className="tg-row" href={hrefFor({ name: "questChat", id: contact.id })}>
               <ChatAvatar contact={contact} size={54} />
@@ -67,6 +68,7 @@ export function QuestChatsScreen() {
                     ? `${last.from === "me" ? "Вы: " : ""}${last.text}`
                     : contact.status}
                 </span>
+                {isNew ? <i className="tg-new" role="img" aria-label="Новое сообщение" /> : null}
               </span>
             </a>
           </li>

@@ -1,9 +1,9 @@
 import { questCase } from "../config/questCase";
-import { gnomeFriends } from "../config/questGnomes";
+import { gnomeContacts, gnomeFriends } from "../config/questGnomes";
 import { interrogation, marketPlaces, type MarketPlaceId } from "../config/questMarket";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import { readCase, writeCase } from "../storage/questCase";
-import { readGnome, writeGnome } from "../storage/questGnomes";
+import { readGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket, writeMarket, type MarketState } from "../storage/questMarket";
 
 /**
@@ -20,7 +20,7 @@ export type Moment = {
   title: string;
   hash: string;
   /** Adds what is done by this moment to everything done before it. */
-  apply: (photo: PhotoFor) => void;
+  apply: (photo: PhotoFor) => unknown;
   /** This moment has been reached. */
   reached: () => boolean;
 };
@@ -36,6 +36,11 @@ const shootPlaces = (photo: PhotoFor, ids: MarketPlaceId[]) => {
     if (ids.includes(place.id)) photos[place.id] = photo(place.id, place.title);
   }
   change({ photos });
+};
+
+const forGnomes = (progress: (id: string, title: string) => Partial<GnomeProgress>) => {
+  // the reporter is found on the square, everything else is the same for him
+  for (const { id, name } of gnomeContacts) writeGnome(id, progress(id, name));
 };
 
 export const moments: Moment[] = [
@@ -104,15 +109,18 @@ export const moments: Moment[] = [
     reached: () => readMarket().told && readMarket().decoded,
   },
   {
+    id: "games",
+    title: "Гномы: сразу мини-игры",
+    hash: "/quest/map",
+    apply: (photo) =>
+      forGnomes((id, title) => ({ photo: photo(id, title), answered: true })),
+    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).answered),
+  },
+  {
     id: "gnomes-found",
-    title: "Гномы найдены, ждут поручения",
+    title: "Гномы найдены: 1 сердечко",
     hash: "/quest/chat",
-    apply: (photo) => {
-      for (const gnome of gnomeFriends) {
-        writeGnome(gnome.id, { photo: photo(gnome.id, gnome.title), answered: true });
-      }
-      writeQuestDone(gnomeFriends.map((gnome) => gnome.id));
-    },
+    apply: () => writeQuestDone(gnomeFriends.map((gnome) => gnome.id)),
     reached: () => {
       const done = readQuestDone();
       return gnomeFriends.every((gnome) => done.includes(gnome.id));
@@ -120,14 +128,29 @@ export const moments: Moment[] = [
   },
   {
     id: "errands",
-    title: "Все поручения выполнены",
+    title: "Гномы ждут поручения: 2 сердечка",
     hash: "/quest/chat",
-    apply: (photo) => {
-      for (const gnome of gnomeFriends) {
-        writeGnome(gnome.id, { errand: photo(`${gnome.id}-errand`, "Поручение") });
-      }
-    },
+    apply: () => forGnomes(() => ({ warm: true, hearts: 2 })),
+    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).warm),
+  },
+  {
+    id: "next-day",
+    title: "Следующий день, гномы пишут: 4 сердечка",
+    hash: "/quest/chat",
+    apply: (photo) =>
+      forGnomes((id) => ({
+        errand: photo(`${id}-errand`, "Поручение"),
+        errandAt: Date.now() - 86_400_000,
+        hearts: 4,
+      })),
     reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).errand),
+  },
+  {
+    id: "friends",
+    title: "Дружба со всеми: 5 сердечек",
+    hash: "/quest/ideas",
+    apply: () => forGnomes(() => ({ checkIn: "read", friend: true, hearts: 5 })),
+    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).friend),
   },
 ];
 
@@ -158,7 +181,7 @@ function ownPhotos(): Record<string, string | undefined> {
     ...readCase().photos,
     ...readMarket().photos,
   };
-  for (const { id } of gnomeFriends) {
+  for (const { id } of gnomeContacts) {
     photos[id] = readGnome(id).photo;
     photos[`${id}-errand`] = readGnome(id).errand;
   }

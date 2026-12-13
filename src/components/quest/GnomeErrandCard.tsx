@@ -6,7 +6,7 @@ import "../../styles/quest-gnomes.css";
 
 type Props = { gnome: GnomeContact; busy: boolean; onSent: () => void };
 
-/** What the gnome wants: a photo earns his second heart. */
+/** What the gnome wants: a photo brings his trust to four hearts. */
 export function GnomeErrandCard({ gnome, busy, onSent }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);

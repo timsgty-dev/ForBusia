@@ -15,16 +15,20 @@ let noiseBuffer: AudioBuffer | null = null;
 function wake(): AudioContext | null {
   if (!ctx) {
     try {
-      ctx = new AudioContext();
+      adopt(new AudioContext());
     } catch {
       return null;
     }
-    master = ctx.createGain();
-    master.gain.value = VOLUME;
-    master.connect(ctx.destination);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx?.state === "suspended") void ctx.resume();
   return ctx;
+}
+
+function adopt(context: AudioContext) {
+  ctx = context;
+  master = ctx.createGain();
+  master.gain.value = VOLUME;
+  master.connect(ctx.destination);
 }
 
 /** The context if sound is allowed already, else null. */
@@ -234,6 +238,37 @@ export function sfxRip() {
 
 /* ---------- Орешек ---------- */
 
+/** Those who wait for the sound in whenSoundReady. */
+const waiting = new Set<() => void>();
+let probing = false;
+
+/**
+ * After a reload the browser may still allow sound without a new tap.
+ * A trial context shows it: if it runs, it becomes the shared one.
+ */
+function probe() {
+  if (ctx || probing) return;
+  probing = true;
+  let trial: AudioContext;
+  try {
+    trial = new AudioContext();
+  } catch {
+    return;
+  }
+  const check = () => {
+    if (trial.state !== "running") return;
+    trial.removeEventListener("statechange", check);
+    if (ctx) {
+      void trial.close();
+      return;
+    }
+    adopt(trial);
+    waiting.forEach((go) => go());
+  };
+  trial.addEventListener("statechange", check);
+  check();
+}
+
 /** Runs `play` as soon as sound is allowed: now, or right after the first tap. */
 export function whenSoundReady(play: () => void): () => void {
   if (ctx && ctx.state !== "closed") {
@@ -249,6 +284,7 @@ export function whenSoundReady(play: () => void): () => void {
     window.setTimeout(play, 0);
   };
   const off = () => {
+    waiting.delete(go);
     for (const type of ["pointerdown", "touchend", "click", "keydown"]) {
       window.removeEventListener(type, go, true);
     }
@@ -256,6 +292,8 @@ export function whenSoundReady(play: () => void): () => void {
   for (const type of ["pointerdown", "touchend", "click", "keydown"]) {
     window.addEventListener(type, go, true);
   }
+  waiting.add(go);
+  probe();
   return () => {
     done = true;
     off();

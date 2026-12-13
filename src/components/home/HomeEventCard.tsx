@@ -74,7 +74,7 @@ export function HomeEventCard({ nowMs }: { nowMs: number }) {
   }, [run]);
 
   const todayKey = toDateKey(nowMs);
-  const next = upcomingEvents(todayKey)[0];
+  const next = upcomingEvents(nowMs)[0];
 
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     // a second tap skips the show; new-tab clicks work as for any link

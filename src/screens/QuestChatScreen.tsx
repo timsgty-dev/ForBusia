@@ -1,12 +1,16 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
+import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { questChatConfig, type ChatContact } from "../config/questChat";
+import { gnomeTexts } from "../config/questGnomes";
 import { hrefFor } from "../hooks/useRoute";
+import { awayUntil, goodbyeTo } from "../lib/chatPause";
 import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
+import { finishErrand, wantsErrand } from "../lib/gnomeTrust";
 import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
-import { readGnome } from "../storage/questGnomes";
+import { readGnome, writeGnome } from "../storage/questGnomes";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
 
 type Props = { id: string };
@@ -21,19 +25,22 @@ function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): 
   if (contact.replies.length === 0) return [];
   // seed messages are the prologue, they don't use up replies
   const sent = history.filter((m) => m.from === "me" && !m.id.startsWith("seed-")).length;
-  return [
+  const reply =
     contact.replies[contact.suggestions.indexOf(text)] ??
-      contact.replies[sent % contact.replies.length],
-  ];
+    contact.replies[sent % contact.replies.length];
+  return [reply];
 }
 
 const isWaiting = (m: ChatMessage) => m.seen === false || Boolean(m.owed?.length);
 
 /** One conversation, Telegram-style. */
 export function QuestChatScreen({ id }: Props) {
-  const [contact, setContact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
+  const [contact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
   const gnome = asGnome(contact);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
+  // what the screen shows of his trust: it changes only after his answer
+  const [progress, setProgress] = useState(() => readGnome(id));
+  const [away, setAway] = useState(() => awayUntil(messages));
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -42,6 +49,10 @@ export function QuestChatScreen({ id }: Props) {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, typing]);
+
+  useEffect(() => {
+    if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
+  }, [id]);
 
   // One step at a time: read the message, then type and send each answer.
   // The steps are saved, so a chat closed early goes on from the same place.
@@ -52,6 +63,9 @@ export function QuestChatScreen({ id }: Props) {
     const save = (next: ChatMessage[]) => {
       setMessages(next);
       writeChat(contact.id, next);
+      if (next.some(isWaiting)) return;
+      setProgress(readGnome(contact.id));
+      setAway(awayUntil(next));
     };
     const patch = (change: Partial<ChatMessage>) =>
       messages.map((m) => (m === waiting ? { ...m, ...change } : m));
@@ -67,7 +81,9 @@ export function QuestChatScreen({ id }: Props) {
       () => {
         const at = Date.now();
         setTyping(false);
-        save([...patch({ owed: rest }), { id: `t-${at}`, from: "them", text, at }]);
+        const answer: ChatMessage = { id: `t-${at}`, from: "them", text, at };
+        if (waiting.leaving && rest.length === 0) answer.bye = true;
+        save([...patch({ owed: rest }), answer]);
       },
       500 + Math.min(Math.max(text.length * 45, 800), 2600),
     );
@@ -91,13 +107,18 @@ export function QuestChatScreen({ id }: Props) {
   const send = (raw: string) => {
     const text = raw.trim();
     if (!text) return;
+    const reply = repliesTo(contact, messages, text);
+    // nobody says goodbye after having blocked her
+    const blocked = gnome && readGnome(id).hearts <= 0;
+    const goodbye = blocked ? null : goodbyeTo(id, messages, text);
     const mine: ChatMessage = {
       id: `m-${Date.now()}`,
       from: "me",
       text,
       at: Date.now(),
       seen: false,
-      owed: repliesTo(contact, messages, text),
+      owed: goodbye ? [...reply, goodbye] : reply,
+      leaving: Boolean(goodbye),
     };
     const next = [...messages, mine];
     setMessages(next);
@@ -106,8 +127,10 @@ export function QuestChatScreen({ id }: Props) {
   };
 
   const errandPhoto = gnome ? readGnome(gnome.id).errand : undefined;
+  const hearts = gnome ? progress.hearts : contact.hearts;
   const sendErrand = () => {
     if (!gnome) return;
+    finishErrand(gnome.id);
     const at = Date.now();
     const mine: ChatMessage = {
       id: `m-${at}`,
@@ -121,8 +144,6 @@ export function QuestChatScreen({ id }: Props) {
     const next = [...messages, mine];
     setMessages(next);
     writeChat(gnome.id, next);
-    // now with the second heart
-    setContact(openContacts().find((c) => c.id === id) ?? null);
   };
 
   // new phrases come only after the answer, or they would give it away
@@ -130,7 +151,7 @@ export function QuestChatScreen({ id }: Props) {
   const busy = firstWaiting >= 0;
   const answered = busy ? messages.slice(0, firstWaiting) : messages;
   const suggestions = gnome
-    ? gnomeSuggestions(gnome, answered)
+    ? gnomeSuggestions(gnome, answered, progress)
     : contact.id === "tim"
       ? timSuggestions(answered)
       : contact.suggestions;
@@ -145,11 +166,11 @@ export function QuestChatScreen({ id }: Props) {
           <strong>{contact.name}</strong>
           <span
             className="tg-hearts"
-            aria-label={`${contact.hearts} из ${MAX_HEARTS} сердечек`}
+            aria-label={`${hearts} из ${MAX_HEARTS} сердечек`}
           >
             {Array.from({ length: MAX_HEARTS }, (_, i) => (
-              <span key={i} className={i < contact.hearts ? "is-full" : undefined}>
-                {i < contact.hearts ? "♥" : "♡"}
+              <span key={i} className={i < hearts ? "is-full" : undefined}>
+                {i < hearts ? "♥" : "♡"}
               </span>
             ))}
           </span>
@@ -220,9 +241,17 @@ export function QuestChatScreen({ id }: Props) {
       </div>
 
       <div className="tg-compose">
-        {gnome && !errandPhoto ? (
+        {gnome && wantsErrand(progress) && !errandPhoto ? (
           <GnomeErrandCard gnome={gnome} busy={busy} onSent={sendErrand} />
         ) : null}
+        {gnome && hearts <= 0 ? (
+          <p className="tg-note" role="status">
+            {gnome.name} {gnomeTexts.blockedNote}
+          </p>
+        ) : away > Date.now() ? (
+          <ChatAway name={contact.name} until={away} onBack={() => setAway(0)} />
+        ) : (
+          <>
         {suggestions.length ? (
           <div className="tg-suggestions" aria-label="Подсказки">
             {suggestions.map((text) => (
@@ -250,6 +279,8 @@ export function QuestChatScreen({ id }: Props) {
             ➤
           </button>
         </form>
+          </>
+        )}
       </div>
     </section>
   );
