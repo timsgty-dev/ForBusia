@@ -29,18 +29,15 @@ function parseHash(hash: string): Route {
   if (clean === "/busi/answers") return { name: "answers" };
   if (clean === "/events") return { name: "events" };
   if (clean === "/events/mystery") return { name: "mystery" };
-  // Draft: the site build must not even contain its addresses.
-  if (import.meta.env.DEV) {
-    if (clean === "/quest") return { name: "quest" };
-    if (clean === "/quest/intro") return { name: "questIntro" };
-    if (clean === "/quest/map") return { name: "questMap" };
-    if (clean === "/quest/rynek") return { name: "questMarket" };
-    if (clean === "/quest/tasks") return { name: "questTasks" };
-    if (clean === "/quest/chat") return { name: "questChats" };
-    if (clean === "/quest/ideas") return { name: "questIdeas" };
-    const questChat = /^\/quest\/chat\/([^/]+)$/.exec(clean);
-    if (questChat) return { name: "questChat", id: decodeURIComponent(questChat[1]) };
-  }
+  if (clean === "/quest") return { name: "quest" };
+  if (clean === "/quest/intro") return { name: "questIntro" };
+  if (clean === "/quest/map") return { name: "questMap" };
+  if (clean === "/quest/rynek") return { name: "questMarket" };
+  if (clean === "/quest/tasks") return { name: "questTasks" };
+  if (clean === "/quest/chat") return { name: "questChats" };
+  if (clean === "/quest/ideas") return { name: "questIdeas" };
+  const questChat = /^\/quest\/chat\/([^/]+)$/.exec(clean);
+  if (questChat) return { name: "questChat", id: decodeURIComponent(questChat[1]) };
   const surveyDay = /^\/busi\/day\/(\d+)$/.exec(clean);
   if (surveyDay) {
     const day = Number(surveyDay[1]);
@@ -59,16 +56,14 @@ export function hrefFor(route: Route): string {
   if (route.name === "answers") return "#/busi/answers";
   if (route.name === "events") return "#/events";
   if (route.name === "mystery") return "#/events/mystery";
-  if (import.meta.env.DEV) {
-    if (route.name === "quest") return "#/quest";
-    if (route.name === "questIntro") return "#/quest/intro";
-    if (route.name === "questMap") return "#/quest/map";
-    if (route.name === "questMarket") return "#/quest/rynek";
-    if (route.name === "questTasks") return "#/quest/tasks";
-    if (route.name === "questChats") return "#/quest/chat";
-    if (route.name === "questIdeas") return "#/quest/ideas";
-    if (route.name === "questChat") return `#/quest/chat/${encodeURIComponent(route.id)}`;
-  }
+  if (route.name === "quest") return "#/quest";
+  if (route.name === "questIntro") return "#/quest/intro";
+  if (route.name === "questMap") return "#/quest/map";
+  if (route.name === "questMarket") return "#/quest/rynek";
+  if (route.name === "questTasks") return "#/quest/tasks";
+  if (route.name === "questChats") return "#/quest/chat";
+  if (route.name === "questIdeas") return "#/quest/ideas";
+  if (route.name === "questChat") return `#/quest/chat/${encodeURIComponent(route.id)}`;
   if (route.name === "survey") return `#/busi/day/${route.day}`;
   if (route.name === "dish") return `#/dish/${encodeURIComponent(route.id)}`;
   return "#/";

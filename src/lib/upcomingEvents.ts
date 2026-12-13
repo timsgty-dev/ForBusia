@@ -19,6 +19,11 @@ const leads = (event: PlannedEvent, nowMs: number) =>
 const waits = (event: PlannedEvent, todayKey: string) =>
   !event.date || Boolean(event.leadsOnDay && event.date > todayKey);
 
+/** The «mystery» banner leads: from this minute the quest behind «Начать» is open. */
+export function isMysteryOpen(nowMs: number): boolean {
+  return plannedEvents.some((event) => event.look === "mystery" && leads(event, nowMs));
+}
+
 /** The leading event, then today's and future ones, nearest first; undated last. */
 export function upcomingEvents(nowMs: number): ShownEvent[] {
   const todayKey = toDateKey(nowMs);

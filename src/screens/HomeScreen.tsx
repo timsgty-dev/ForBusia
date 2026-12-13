@@ -40,7 +40,7 @@ type Props = {
   isOpen: boolean;
   countdown: string;
   nowMs: number;
-  /** Set only in dev; without it the open "Начать" button stays locked. */
+  /** Set once the quest is open; without it the "Начать" button stays locked. */
   onStart?: () => void;
   /** Card with the nearest event. */
   eventCard?: ReactNode;
@@ -78,7 +78,7 @@ export function HomeScreen({
         <svg className="hm-drift" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 31V15C40 4 78 6 120 14s82 9 128 1 98-14 152 2v14Z" />
         </svg>
-        <OreshekVisit answered={answeredDays} />
+        <OreshekVisit answered={answeredDays} locked={!onStart} />
         <nav className="hm-nav" aria-label="Разделы">
           {isOpen ? (
             <button

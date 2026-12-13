@@ -22,6 +22,7 @@ import { RecipeScreen } from "./screens/RecipeScreen";
 import { SurveyAnswersScreen } from "./screens/SurveyAnswersScreen";
 import { SurveyDayScreen } from "./screens/SurveyDayScreen";
 import { readCase, writeCase } from "./storage/questCase";
+import { isMysteryOpen } from "./lib/upcomingEvents";
 import { getBusiDays } from "./time/busiDays";
 import {
   formatHms,
@@ -34,17 +35,15 @@ function readPreview() {
   return readPreviewFromLocation(window.location.search);
 }
 
-// Quest is a secret local-only draft: neither it nor its map data get into the
-// site build, and shared screens must not mention it.
-const QuestRoutes = import.meta.env.DEV
-  ? lazy(() =>
-      import("./screens/QuestRoutes").then((m) => ({
-        default: m.QuestRoutes,
-      })),
-    )
-  : null;
+// Quest is a secret: until the «mystery» banner appears its screens stay shut,
+// and shared screens must not mention it.
+const QuestRoutes = lazy(() =>
+  import("./screens/QuestRoutes").then((m) => ({
+    default: m.QuestRoutes,
+  })),
+);
 
-// The author's menu, local only as well.
+// The author's menu, local only: it never gets into the site build.
 const AuthorMenu = import.meta.env.DEV
   ? lazy(() =>
       import("./components/quest/AuthorMenu").then((m) => ({
@@ -131,11 +130,16 @@ export default function App() {
     [nowMs, preview],
   );
 
-  const isQuest = import.meta.env.DEV && route.name.startsWith("quest");
+  // always open on this computer, so the author can play it before its day
+  const questOpen = import.meta.env.DEV || isMysteryOpen(nowMs);
+  const isQuest = questOpen && route.name.startsWith("quest");
   // these screens paint the whole viewport themselves
-  const isWide = route.name === "home" || (isQuest && QuestRoutes !== null);
+  const isWide = route.name === "home" || isQuest;
 
   useEffect(() => {
+    if (route.name.startsWith("quest") && !questOpen) {
+      navigate({ name: "home" });
+    }
     if (route.name === "menu" && !mainOpen) {
       navigate({ name: "home" });
     }
@@ -157,7 +161,7 @@ export default function App() {
     if (route.name === "survey" && busiUnlocked && !surveyDayUnlocked) {
       navigate({ name: "busiDays" });
     }
-  }, [route, mainOpen, dishStates, busiUnlocked, surveyDayUnlocked]);
+  }, [route, mainOpen, dishStates, busiUnlocked, surveyDayUnlocked, questOpen]);
 
   let screen = (
     <HomeScreen
@@ -165,7 +169,7 @@ export default function App() {
       countdown={countdown}
       nowMs={nowMs}
       onStart={
-        import.meta.env.DEV
+        questOpen
           ? () => {
               // the prologue plays once, after the very first tap
               const saved = readCase();
@@ -178,7 +182,7 @@ export default function App() {
     />
   );
 
-  if (isQuest && QuestRoutes) {
+  if (isQuest) {
     screen = (
       <Suspense fallback={null}>
         <QuestRoutes route={route} />

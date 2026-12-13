@@ -156,11 +156,18 @@ function prankFrame(step: Step, t: number, w: number, s: number, snickerAge: num
  * Орешек on the home snow after survey days 18 and 19 (once each).
  * Lives inside .hm-surface, on the edge of the snowdrift.
  */
-export function OreshekVisit({ answered }: { answered: Set<number> }) {
+export function OreshekVisit({
+  answered,
+  locked,
+}: {
+  answered: Set<number>;
+  /** The prank is about the locked «Начать»: with the button open it is skipped. */
+  locked: boolean;
+}) {
   const [scene, setScene] = useState<Scene | null>(() => {
     const seen = readSeenVisits();
     if (answered.has(runDay) && !seen.has(runDay)) return "run";
-    if (answered.has(prankDay) && !seen.has(prankDay)) return "prank";
+    if (locked && answered.has(prankDay) && !seen.has(prankDay)) return "prank";
     return null;
   });
   const [hole, setHole] = useState(() => readSeenVisits().has(runDay));
@@ -264,7 +271,7 @@ export function OreshekVisit({ answered }: { answered: Set<number> }) {
 
   // during the prank, an invisible pad lies over the locked «Начать»
   useLayoutEffect(() => {
-    if (scene !== "prank" || step !== "howto") {
+    if (!locked || scene !== "prank" || step !== "howto") {
       setCatcher(null);
       return;
     }
@@ -279,7 +286,7 @@ export function OreshekVisit({ answered }: { answered: Set<number> }) {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [scene, step]);
+  }, [locked, scene, step]);
 
   const pokeLocked = () => {
     const button = layerRef.current
