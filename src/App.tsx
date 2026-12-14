@@ -22,6 +22,7 @@ import { RecipeScreen } from "./screens/RecipeScreen";
 import { SurveyAnswersScreen } from "./screens/SurveyAnswersScreen";
 import { SurveyDayScreen } from "./screens/SurveyDayScreen";
 import { readCase, writeCase } from "./storage/questCase";
+import { isClockMoved, takeAuthorJump } from "./lib/authorClock";
 import { isMysteryOpen } from "./lib/upcomingEvents";
 import { getBusiDays } from "./time/busiDays";
 import {
@@ -30,6 +31,10 @@ import {
   remainingMs,
 } from "./time/unlock";
 import { wallStringToUtcMs } from "./time/warsaw";
+
+// on this computer everything is open before its day, unless the author
+// has chosen another day in the menu: then it is as on her phone
+const openAlways = import.meta.env.DEV && !isClockMoved();
 
 function readPreview() {
   return readPreviewFromLocation(window.location.search);
@@ -42,6 +47,9 @@ const QuestRoutes = lazy(() =>
     default: m.QuestRoutes,
   })),
 );
+
+/** A jump of the author's menu reloads the page: the compliment would only cover it. */
+const afterAuthorJump = import.meta.env.DEV && takeAuthorJump();
 
 // The author's menu, local only: it never gets into the site build.
 const AuthorMenu = import.meta.env.DEV
@@ -101,7 +109,7 @@ export default function App() {
 
   const busiUnlocked =
     busiSection.enabled &&
-    (import.meta.env.DEV ||
+    (openAlways ||
       isMomentReached(nowMs, busiSection.unlockAt, appConfig.timeZone));
   const surveyDays = useMemo(
     () => getBusiDays(nowMs, appConfig.timeZone),
@@ -109,7 +117,7 @@ export default function App() {
   );
   const surveyDayUnlocked =
     route.name === "survey" &&
-    (import.meta.env.DEV || surveyDays[route.day - 1]?.unlocked === true);
+    (openAlways || surveyDays[route.day - 1]?.unlocked === true);
 
   const countdown = formatHms(
     remainingMs(nowMs, appConfig.mainUnlockAt, appConfig.timeZone),
@@ -130,8 +138,7 @@ export default function App() {
     [nowMs, preview],
   );
 
-  // always open on this computer, so the author can play it before its day
-  const questOpen = import.meta.env.DEV || isMysteryOpen(nowMs);
+  const questOpen = openAlways || isMysteryOpen(nowMs);
   const isQuest = questOpen && route.name.startsWith("quest");
   // these screens paint the whole viewport themselves
   const isWide = route.name === "home" || isQuest;
@@ -229,8 +236,8 @@ export default function App() {
       </span>
       <PreviewBar preview={preview} />
       {screen}
-      <ComplimentPopup />
-      {AuthorMenu && (isQuest || route.name === "home") ? (
+      {afterAuthorJump ? null : <ComplimentPopup />}
+      {AuthorMenu && (isQuest || route.name === "home" || isClockMoved()) ? (
         <Suspense fallback={null}>
           <AuthorMenu inPrologue={route.name === "questIntro"} />
         </Suspense>

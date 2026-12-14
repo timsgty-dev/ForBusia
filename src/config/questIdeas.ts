@@ -1,5 +1,4 @@
 import { questCase } from "./questCase";
-import type { TraceKind } from "./questMarket";
 
 /**
  * Доска (черновик, только локально): улики вокруг незнакомца.
@@ -22,15 +21,14 @@ export type EvidenceLook =
   | "ticket"
   | "gnome"
   | "letter"
-  | "trace"
+  | "snapshot"
+  | "paper"
   | "unknown";
 
 export type Evidence = {
   id: string;
   look: EvidenceLook;
   photo?: string;
-  /** Для look "trace": какой след виден на её снимке. */
-  trace?: TraceKind;
   x: number;
   y: number;
   tilt: number;

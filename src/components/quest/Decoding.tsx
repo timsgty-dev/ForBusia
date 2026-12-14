@@ -1,19 +1,29 @@
 import { useEffect, useState } from "react";
 import { decoding as t, tracePlaces } from "../../config/questMarket";
+import { preloadFlashFilm } from "../../lib/flashFilm/sounds";
 import { sfxRustle, sfxSting, sfxTick } from "../../lib/sfx";
 import type { MarketState } from "../../storage/questMarket";
+import { NoteIcon } from "./NoteIcon";
 import { TracePhoto } from "./TraceArt";
 
-type Props = { photos: MarketState["photos"]; onFinish: () => void; onClose: () => void };
+type Props = {
+  photos: MarketState["photos"];
+  /** All the traces are found: the film starts. */
+  onCompare: () => void;
+  onClose: () => void;
+};
 
 const STEP_MS = 1300;
 
 /** The lab: each photo is developed until a trace of the stranger shows up. */
-export function Decoding({ photos, onFinish, onClose }: Props) {
+export function Decoding({ photos, onCompare, onClose }: Props) {
   const [index, setIndex] = useState(-1);
   const [step, setStep] = useState(0);
   const place = index < 0 ? null : tracePlaces[index];
   const found = step >= t.steps.length;
+  const isLast = index + 1 === tracePlaces.length;
+
+  useEffect(preloadFlashFilm, []);
 
   useEffect(() => {
     if (index < 0 || found) return;
@@ -56,9 +66,15 @@ export function Decoding({ photos, onFinish, onClose }: Props) {
             type="button"
             className="market-button"
             disabled={!found}
-            onClick={index + 1 < tracePlaces.length ? next : onFinish}
+            onClick={isLast ? onCompare : next}
           >
-            {index + 1 < tracePlaces.length ? t.next : t.finish}
+            {isLast ? (
+              <span className="has-note">
+                {t.compare} <NoteIcon />
+              </span>
+            ) : (
+              t.next
+            )}
           </button>
         </>
       ) : (

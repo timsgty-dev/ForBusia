@@ -159,18 +159,22 @@ function prankFrame(step: Step, t: number, w: number, s: number, snickerAge: num
 export function OreshekVisit({
   answered,
   locked,
+  replay,
 }: {
   answered: Set<number>;
   /** The prank is about the locked «Начать»: with the button open it is skipped. */
   locked: boolean;
+  /** For the author's menu: plays this scene and does not remember it. */
+  replay?: Scene;
 }) {
   const [scene, setScene] = useState<Scene | null>(() => {
+    if (replay) return replay;
     const seen = readSeenVisits();
     if (answered.has(runDay) && !seen.has(runDay)) return "run";
     if (locked && answered.has(prankDay) && !seen.has(prankDay)) return "prank";
     return null;
   });
-  const [hole, setHole] = useState(() => readSeenVisits().has(runDay));
+  const [hole, setHole] = useState(() => !replay && readSeenVisits().has(runDay));
   // snow thrown up: where (CSS left) and a key to restart it
   const [puff, setPuff] = useState<{ n: number; left: string } | null>(null);
   const [step, setStep] = useState<Step>("enter");
@@ -206,7 +210,7 @@ export function OreshekVisit({
     const finish = (day: number) => {
       if (ended) return;
       ended = true;
-      markVisitSeen(day);
+      if (!replay) markVisitSeen(day);
       setScene(null);
     };
 
@@ -267,7 +271,7 @@ export function OreshekVisit({
       cancel();
       cancelAnimationFrame(frame);
     };
-  }, [scene]);
+  }, [scene, replay]);
 
   // during the prank, an invisible pad lies over the locked «Начать»
   useLayoutEffect(() => {

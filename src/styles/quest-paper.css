@@ -1,0 +1,170 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Old+Standard+TT:wght@700&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Yeseva+One&display=swap");
+
+/* Chapter 2 «Газета года»: the letter, the newspaper, the editor's office. */
+
+.np-view { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; background: #4a3323; }
+
+.np-letter { max-width: 400px; box-sizing: border-box; margin: 12px auto; padding: 26px 24px; background: #fbf6e8; color: #2b2620; font: 1rem/1.55 "Courier New", Courier, monospace; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); transform: rotate(-1deg); }
+.np-letter strong { display: block; padding-bottom: 10px; border-bottom: 2px solid #2b2620; text-transform: uppercase; }
+.np-letter p { margin: 14px 0; text-align: left; }
+.np-letter b { display: block; color: #c8242b; font: 700 1.8rem/1 Caveat, "Segoe Print", cursive; text-align: right; }
+
+/* ---------- turning the pages ---------- */
+
+.np-view.is-book { display: flex; overflow: hidden; padding: 10px 12px 6px; }
+.np-flip { display: flex; flex-direction: column; gap: 6px; width: min(460px, 100%); min-height: 0; margin: 0 auto; }
+.np-book { position: relative; flex: 1; min-height: 0; perspective: 1800px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.np-leaf { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.75s cubic-bezier(0.4, 0.1, 0.25, 1), visibility 0s; }
+.np-leaf.is-turned { visibility: hidden; transform: rotateY(-180deg); transition: transform 0.75s cubic-bezier(0.4, 0.1, 0.25, 1), visibility 0s 0.75s; }
+.np-leaf.is-dragged { visibility: visible; transition: none; }
+.np-face, .np-verso { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.np-face { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+.np-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: #efe6d0; touch-action: pan-y; }
+.np-scroll::-webkit-scrollbar { display: none; }
+/* the shadow of the spine and of a page that is being lifted */
+.np-face::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 16px; background: linear-gradient(90deg, rgba(60, 40, 15, 0.3), transparent); pointer-events: none; }
+.np-face.has-corner::after { content: ""; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; background: linear-gradient(315deg, #4a3323 50%, #d8cbab 50%, #f7f0de); box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.18); pointer-events: none; }
+.np-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30, 18, 5, 0.1), rgba(30, 18, 5, 0.55)); opacity: 0; pointer-events: none; transition: opacity 0.75s; }
+.is-turned .np-shade { opacity: 1; }
+.is-dragged .np-shade { transition: none; }
+.np-verso { transform: rotateY(180deg); background: linear-gradient(90deg, #e3d8bd, #efe6d0 70%, #d3c6a5); }
+
+.np-pager { display: flex; align-items: center; justify-content: center; gap: 14px; color: #f3ead6; font: 700 0.85rem Georgia, serif; }
+.np-pager span, .np-pager button { white-space: nowrap; }
+.np-pager button { width: 44px; height: 36px; border: 1px solid rgba(243, 234, 214, 0.4); border-radius: 8px; background: none; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.np-pager button:disabled { opacity: 0.3; cursor: default; }
+
+/* ---------- the page ---------- */
+
+.np-page { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 100%; box-sizing: border-box; padding: 10px 14px 28px; color: #221d17; font-family: "PT Serif", Georgia, "Times New Roman", serif; background: #efe6d0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .14 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.np-page h2, .np-page h3 { margin: 0; color: inherit; }
+.np-page p { margin: 0; }
+
+.np-head { text-align: center; }
+.np-head h2 { padding: 4px 0 2px; font: 700 clamp(2.6rem, 14vw, 3.6rem) / 1 "Old Standard TT", Georgia, serif; letter-spacing: -0.01em; text-transform: uppercase; }
+.np-ears { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 4px; border-bottom: 1px solid; font-size: 0.66rem; font-style: italic; }
+.np-date { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; border-top: 3px solid; border-bottom: 1px solid; box-shadow: 0 3px 0 -2px; font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.np-running { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 5px; border-bottom: 4px double; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.np-running h2 { font: 700 1.3rem/1.1 "Old Standard TT", Georgia, serif; white-space: nowrap; }
+.np-running > span { white-space: nowrap; }
+
+.np-rubric { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: break-word; }
+button.np-rubric { cursor: pointer; }
+button.np-rubric:focus-visible { outline: 3px solid #b91822; outline-offset: 4px; }
+.np-rubric-name { padding: 2px 0; border-top: 1px solid; border-bottom: 1px solid; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.16em; text-align: center; text-transform: uppercase; }
+.np-rubric strong { font: 700 1.6rem/1.1 "Old Standard TT", Georgia, serif; text-align: center; }
+.np-figure { display: block; }
+.np-photo { position: relative; display: block; border: 1px solid #221d17; padding: 3px; }
+.np-photo img { display: block; width: 100%; max-height: 26dvh; aspect-ratio: 4 / 3; object-fit: cover; filter: grayscale(1) contrast(1.15) sepia(0.2); }
+/* the dots of a printed photograph */
+.np-photo::after { content: ""; position: absolute; inset: 3px; background: radial-gradient(rgba(40, 28, 10, 0.5) 0.6px, transparent 1px) 0 0 / 3px 3px; mix-blend-mode: multiply; }
+.np-figure small { display: block; padding: 3px 0; border-bottom: 1px solid rgba(34, 29, 23, 0.4); font-size: 0.7rem; font-style: italic; }
+.np-slot { display: grid; place-items: center; width: 100%; max-height: 24dvh; aspect-ratio: 4 / 3; box-sizing: border-box; border: 2px dashed #a6977a; font-size: 2.2rem; }
+.np-text { display: block; font-size: 0.95rem; line-height: 1.42; text-align: justify; hyphens: auto; white-space: pre-line; }
+.np-text::first-letter { float: left; padding: 2px 5px 0 0; font: 700 2.7em/0.85 "Old Standard TT", Georgia, serif; }
+.np-text.is-columns { columns: 2; column-gap: 14px; column-rule: 1px solid rgba(34, 29, 23, 0.4); text-align: left; }
+.np-empty { color: #7d6f55; font-size: 0.9rem; font-style: italic; text-align: center; }
+
+.np-inside { margin-top: auto; padding: 6px 10px 4px; border: 1px solid; outline: 1px solid; outline-offset: 2px; }
+.np-inside h3 { padding-bottom: 3px; font: 700 0.95rem "Old Standard TT", Georgia, serif; text-align: center; text-transform: uppercase; }
+.np-inside button { display: flex; align-items: baseline; gap: 6px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: 0.85rem "PT Serif", Georgia, serif; cursor: pointer; }
+.np-inside i { flex: 1; border-bottom: 2px dotted rgba(34, 29, 23, 0.45); }
+
+.np-notes { display: grid; grid-template-columns: 1fr 1fr; padding-top: 10px; border-top: 4px double; }
+.np-notes section { padding: 0 10px; border-left: 1px solid rgba(34, 29, 23, 0.4); }
+.np-notes section:first-child { padding-left: 0; border-left: 0; }
+.np-notes section:last-child { padding-right: 0; }
+.np-notes h3 { margin-bottom: 5px; font: 700 1.05rem/1.15 "Old Standard TT", Georgia, serif; text-align: center; }
+.np-notes p { font-size: 0.84rem; line-height: 1.4; text-align: justify; hyphens: auto; }
+/* pages with nothing of theirs: the notes are the articles */
+.np-notes.is-main { grid-template-columns: 1fr; gap: 14px; padding-top: 0; border-top: 0; }
+.np-notes.is-main section { padding: 0 0 12px; border: 0; border-bottom: 1px solid rgba(34, 29, 23, 0.4); }
+.np-notes.is-main h3 { font-size: 1.5rem; }
+.np-notes.is-main p { font-size: 0.95rem; }
+
+.np-imprint { margin-top: auto !important; padding-top: 5px; border-top: 1px solid; font-size: 0.7rem; font-style: italic; text-align: center; }
+
+/* ---------- their own events and pages ---------- */
+
+.np-add { min-height: 44px; border: 2px dashed #8d7c5c; background: rgba(255, 250, 235, 0.5); color: inherit; font: 700 0.95rem "PT Serif", Georgia, serif; cursor: pointer; }
+.np-page-edit { align-self: center; min-height: 36px; margin-top: -6px; padding: 0 10px; border: 0; background: none; color: #6b5d44; font: italic 0.85rem "PT Serif", Georgia, serif; text-decoration: underline; cursor: pointer; }
+.np-page .np-blank { padding: 24px 10px; color: #6b5d44; font-style: italic; text-align: center; }
+.np-pager .np-add-page { width: auto; padding: 0 12px; font: 700 0.85rem Georgia, serif; }
+
+/* ---------- his corrections ---------- */
+
+.np-red { color: #c8242b; font: 700 1.35rem/1.1 Caveat, "Segoe Print", cursive; }
+em.np-red { transform: rotate(-2deg); }
+.np-circled { position: relative; white-space: nowrap; }
+.np-circled::after { content: ""; position: absolute; inset: -3px -6px; border: 2px solid #c8242b; border-radius: 50% 46% 54% 48%; transform: rotate(-2deg); }
+.np-page .np-film { padding-left: 12px; border-left: 3px solid #c8242b; text-align: left; transform: rotate(-1deg); }
+.np-ads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.np-ads h3 { grid-column: 1 / -1; padding: 3px 0; border-top: 4px double; border-bottom: 1px solid; font: 700 1.15rem/1.2 "Old Standard TT", Georgia, serif; text-align: center; text-transform: uppercase; }
+.np-ads div { display: flex; flex-direction: column; gap: 5px; padding: 10px; border: 2px solid #221d17; font-size: 0.82rem; line-height: 1.35; }
+.np-ads div > span { font-size: 1.5rem; }
+.np-ads small { margin-top: auto; font-style: italic; font-size: inherit; }
+.np-page .np-ads-empty { grid-column: 1 / -1; padding: 30px 10px; border: 2px dashed #a6977a; color: #7d6f55; font-style: italic; text-align: center; }
+.np-page .np-margin { font-size: 1.75rem; text-align: center; transform: rotate(-3deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .np-leaf, .np-leaf.is-turned, .np-shade { transition: none; }
+}
+
+/* ---------- one rubric ---------- */
+
+.np-sheet { max-height: calc(100dvh - 24px); box-sizing: border-box; overflow-y: auto; }
+.np-sheet p { margin: 6px 0 14px; }
+.np-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.np-tools button, .np-ideas button { min-height: 40px; padding: 0 14px; border: 1px solid #cbb892; border-radius: 10px; background: #faf5e9; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.np-tools .is-danger { color: #b91822; }
+.np-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.np-sheet label { display: block; margin-bottom: 12px; font-weight: 800; text-align: left; }
+.np-sheet input:not([hidden]), .np-sheet textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 11px 12px; border: 2px solid #d9cdb4; border-radius: 10px; background: #fffdf7; color: var(--ink); font: 1rem/1.4 Georgia, serif; resize: none; }
+.np-pick { display: grid; place-items: center; gap: 8px; width: 100%; min-height: 52px; margin-bottom: 14px; padding: 10px; border: 2px dashed #cbb892; border-radius: 10px; background: #faf5e9; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.np-pick img { width: 130px; aspect-ratio: 1; object-fit: cover; }
+
+/* ---------- the safe ---------- */
+
+.sf-art { display: block; width: min(250px, 70%); margin: 8px auto 0; overflow: visible; }
+.sf-door { transform-box: fill-box; transform-origin: left center; transition: transform 0.55s ease; }
+.is-hiding .sf-door, .is-taking .sf-door { transform: scaleX(0.12); }
+.sf-wheel { transform-box: fill-box; transform-origin: center; transition: transform 0.9s ease; }
+.is-stamped .sf-wheel { transform: rotate(270deg); }
+.sf-paper { opacity: 0; }
+.is-hiding .sf-paper { animation: sf-in 0.8s ease 0.4s both; }
+.is-taking .sf-paper { animation: sf-in 1s ease 0.5s reverse both; }
+.sf-stamp { opacity: 0; transform: rotate(-9deg) scale(1.8); transform-box: fill-box; transform-origin: center; }
+.is-stamped .sf-stamp { opacity: 1; transform: rotate(-9deg); transition: opacity 0.15s ease 0.8s, transform 0.25s ease-in 0.8s; }
+.np-sheet .sf-note { margin: 12px 0; padding: 12px 14px; background: #f3ead6; color: #2b2620; font: 0.95rem/1.5 "Courier New", Courier, monospace; text-align: left; }
+.sf-note b { display: block; color: #c8242b; font: 700 1.5rem/1 Caveat, "Segoe Print", cursive; text-align: right; }
+.np-sheet .sf-message { margin: 0 0 12px; font-weight: 700; }
+.sf-more { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.sf-take { margin-top: 6px; padding-top: 12px; border-top: 1px solid #e3d8bd; }
+.np-sheet .sf-take p { margin: 0 0 10px; }
+.sf-file { width: 100%; min-height: 48px; margin-bottom: 12px; border: 2px solid #cbb892; border-radius: 10px; background: #faf5e9; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.np-sheet button:disabled { opacity: 0.55; cursor: default; }
+
+@keyframes sf-in { from { opacity: 0; transform: translateY(-90px) scale(1.5); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sf-door, .sf-wheel, .sf-stamp { transition: none; }
+  .is-hiding .sf-paper, .is-taking .sf-paper { animation-duration: 0.01s; }
+}
+
+/* ---------- the film about the editor ---------- */
+
+.pe-screen { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #000; color: #f4ead5; animation: qm-fade 0.5s ease; }
+.pe-film { display: block; width: 100%; height: 100%; }
+.pe-words { position: absolute; left: 0; right: 0; bottom: calc(96px + var(--safe-bottom)); padding: 0 20px; pointer-events: none; text-align: center; }
+.pe-words p { margin: 0; font: 400 clamp(1.5rem, 6.5vw, 2.4rem) / 1.25 "Yeseva One", Georgia, serif; text-shadow: 0 2px 14px #000, 0 0 40px #000; animation: pe-line 0.9s ease both; }
+.pe-words .is-red { color: #e8323d; font: 700 clamp(2.1rem, 9.5vw, 3.2rem) / 1.1 Caveat, "Segoe Print", cursive; }
+.is-on-paper .pe-words:has(+ .pe-finish) .is-red { color: #b91822; text-shadow: none; }
+.pe-screen .pe-finish { position: absolute; left: 16px; right: 16px; bottom: calc(16px + var(--safe-bottom)); width: auto; max-width: 430px; margin: 0 auto; animation: pe-line 0.6s ease both; }
+
+@keyframes pe-line { from { opacity: 0; transform: translateY(12px); letter-spacing: 0.06em; filter: blur(5px); } }
+
+/* ---------- the clipping on the board ---------- */
+
+.ev-paper { position: relative; display: block; box-sizing: border-box; width: calc(var(--u) * 27); padding: calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 2); background: #f3ead6; color: #26211a; font: calc(var(--u) * 2.3) / 1.3 Georgia, serif; clip-path: polygon(0 1%, 98% 0, 100% 30%, 98% 62%, 100% 99%, 60% 100%, 30% 98%, 1% 100%, 2% 50%); }
+.ev-paper b { display: block; border-bottom: 1px solid; font: 400 calc(var(--u) * 4.4) / 1.2 "Yeseva One", Georgia, serif; text-align: center; }
+.ev-paper svg { display: block; width: 100%; margin: calc(var(--u) * 1.2) 0; }
+.ev-paper i { display: block; color: #c8242b; font: 700 calc(var(--u) * 3.8) / 1 Caveat, "Segoe Print", cursive; text-align: center; }

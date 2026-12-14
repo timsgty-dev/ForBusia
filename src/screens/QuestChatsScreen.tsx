@@ -33,7 +33,7 @@ export function QuestChatsScreen() {
   return (
     <section className="quest-page" aria-labelledby="chats-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "quest" })} aria-label="Назад">
+        <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
         <h1 id="chats-title" className="tg-header-title">

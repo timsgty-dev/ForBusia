@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { SurveyAnswer } from "../config/survey";
 import { surveyAnswersKey as answersKey } from "../storage/surveyLocal";
+import { isClockMoved } from "./authorClock";
 
 export type SavedSurveyAnswer = {
   id?: string;
@@ -46,16 +47,18 @@ export async function saveSurveyAnswer(
   questionId: string,
   answer: SurveyAnswer,
 ): Promise<void> {
+  // an answer given on a tried-out day must not get among the real ones
+  const remote = isClockMoved() ? null : supabase;
   const record: SavedSurveyAnswer = {
     respondent_id: getRespondentId(),
     day,
     question_id: questionId,
     answer,
     created_at: new Date().toISOString(),
-    synced: supabase !== null,
+    synced: remote !== null,
   };
 
-  if (supabase) {
+  if (remote) {
     const remoteRecord = {
       respondent_id: record.respondent_id,
       day: record.day,
@@ -63,7 +66,7 @@ export async function saveSurveyAnswer(
       answer: record.answer,
       created_at: record.created_at,
     };
-    const { error } = await supabase.from("survey_answers").insert(remoteRecord);
+    const { error } = await remote.from("survey_answers").insert(remoteRecord);
     if (error) throw error;
   }
 

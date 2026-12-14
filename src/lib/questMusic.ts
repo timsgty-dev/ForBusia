@@ -1,9 +1,9 @@
 import { soundOutput, whenSoundReady } from "./sfx";
 
 /**
- * Background music of the quest: the track from src/assets/quest/music
- * (any .mp3 or .m4a put there), «Arithmophobia» by Shapiano.
- * Without the file the old synthesised tune plays: a slow night waltz in A minor. A soft pad, a plucked bass, a celesta, and
+ * Background music of the quest: Tim's own song from src/assets/quest/music
+ * (any .mp3 or .m4a put there). Without the file the old synthesised tune
+ * plays: a slow night waltz in A minor. A soft pad, a plucked bass, a celesta, and
  * once in a while the three notes the stranger whistles in the prologue.
  */
 
@@ -13,14 +13,8 @@ const BEAT_S = 0.74;
 const BAR_S = BEAT_S * 3;
 const FADE_IN_S = 3;
 const LOOKAHEAD_S = 1.5;
-/** Loudness of the recorded track, 0–1. */
-const TRACK_VOLUME = 0.22;
-/** Speed of the recorded track: below 1 it is slower and deeper. */
-const TRACK_SPEED = 0.78;
-/** The track sounds as if from behind a wall: higher sounds are cut, in Hz. */
-const TRACK_MUFFLE = 1100;
-/** It slowly drifts nearer and farther, so the circles are not all alike. */
-const TRACK_DRIFT = { period: 67, muffle: 400, volume: 0.06 };
+/** Loudness of the song, 0–1: it stays behind the quest, not over it. */
+const TRACK_VOLUME = 0.16;
 
 const trackUrl: string | undefined = Object.values(
   import.meta.glob<string>("../assets/quest/music/*.{mp3,m4a}", {
@@ -171,12 +165,8 @@ function playBar(c: BaseAudioContext, room: Room, bar: number, at: number) {
   }
 }
 
-/**
- * The recording plays from its quiet start and then circles for ever between
- * two places where the same bar sounds at the same speed, so the seam is not
- * heard. The numbers fit only this recording; its fading end is never reached.
- */
-const LOOP = { duration: 42.4, start: 6.04, end: 27.324, blend: 0.06 };
+/** Quieter than this is the silence before and after the song. */
+const SILENCE = 0.003;
 
 type Track = { buffer: AudioBuffer; start: number; end: number };
 
@@ -184,29 +174,16 @@ let track: Promise<Track> | null = null;
 /** Where the music stopped, in seconds of the recording. */
 let trackPosition = 0;
 
+/** The song circles without the silence at its two ends. */
 async function loadTrack(url: string, c: BaseAudioContext): Promise<Track> {
   const response = await fetch(url);
   const buffer = await c.decodeAudioData(await response.arrayBuffer());
-  // another recording simply starts again from the beginning
-  if (Math.abs(buffer.duration - LOOP.duration) > 0.2) {
-    return { buffer, start: 0, end: buffer.duration };
-  }
-  // the last moment before the jump flows into the sound that precedes the start
-  const length = Math.round(LOOP.blend * buffer.sampleRate);
-  const from = Math.round(LOOP.start * buffer.sampleRate) - length;
-  const to = Math.round(LOOP.end * buffer.sampleRate) - length;
-  for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0; i < length; i += 1) {
-      const part = (i + 1) / length;
-      data[to + i] = data[to + i] * (1 - part) + data[from + i] * part;
-    }
-  }
-  return {
-    buffer,
-    start: (from + length) / buffer.sampleRate,
-    end: (to + length) / buffer.sampleRate,
-  };
+  const data = buffer.getChannelData(0);
+  let first = 0;
+  let last = data.length - 1;
+  while (first < last && Math.abs(data[first]) < SILENCE) first += 1;
+  while (last > first && Math.abs(data[last]) < SILENCE) last -= 1;
+  return { buffer, start: first / buffer.sampleRate, end: last / buffer.sampleRate };
 }
 
 /** Loops the recorded track; after a pause it goes on from the same place. */
@@ -222,37 +199,21 @@ function playTrack(url: string, c: AudioContext, out: AudioNode): () => void {
       source.loop = true;
       source.loopStart = start;
       source.loopEnd = end;
-      source.playbackRate.value = TRACK_SPEED;
-      const wall = c.createBiquadFilter();
-      wall.type = "lowpass";
-      wall.Q.value = 0.5;
-      wall.frequency.value = TRACK_MUFFLE;
-      const distance = c.createGain();
       const gain = c.createGain();
-      const drift = c.createOscillator();
-      drift.frequency.value = 1 / TRACK_DRIFT.period;
-      const driftMuffle = c.createGain();
-      driftMuffle.gain.value = TRACK_DRIFT.muffle;
-      drift.connect(driftMuffle).connect(wall.frequency);
-      const driftVolume = c.createGain();
-      driftVolume.gain.value = TRACK_DRIFT.volume / TRACK_VOLUME;
-      drift.connect(driftVolume).connect(distance.gain);
       const startedAt = c.currentTime;
-      const startedFrom = trackPosition;
+      const startedFrom = trackPosition || start;
       gain.gain.setValueAtTime(0, startedAt);
-      gain.gain.setTargetAtTime(TRACK_VOLUME, startedAt, startedFrom ? 0.3 : FADE_IN_S / 3);
-      source.connect(wall).connect(distance).connect(gain).connect(out);
-      drift.start(startedAt);
+      gain.gain.setTargetAtTime(TRACK_VOLUME, startedAt, trackPosition ? 0.3 : FADE_IN_S / 3);
+      source.connect(gain).connect(out);
       source.start(startedAt, startedFrom);
       stop = () => {
         const now = c.currentTime;
-        const position = startedFrom + (now - startedAt) * TRACK_SPEED;
+        const position = startedFrom + now - startedAt;
         trackPosition =
           position < end ? position : start + ((position - start) % (end - start));
         gain.gain.cancelScheduledValues(now);
         gain.gain.setTargetAtTime(0, now, 0.15);
         source.stop(now + 1);
-        drift.stop(now + 1);
       };
     },
     () => {
@@ -305,6 +266,8 @@ function play(): () => void {
 
 /** The quest screens want music; the player obeys unless it is switched off. */
 let wanted = false;
+/** How many scenes with music of their own are on the screen. */
+let silenced = 0;
 let stopPlaying: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
@@ -322,7 +285,7 @@ export function subscribeQuestMusic(listener: () => void): () => void {
 }
 
 function update() {
-  const should = wanted && isQuestMusicOn() && document.visibilityState === "visible";
+  const should = wanted && !silenced && isQuestMusicOn() && document.visibilityState === "visible";
   if (should && !stopPlaying) {
     let stop = () => {};
     const cancel = whenSoundReady(() => {
@@ -346,6 +309,16 @@ export function holdQuestMusic(): () => void {
   return () => {
     wanted = false;
     document.removeEventListener("visibilitychange", update);
+    update();
+  };
+}
+
+/** Stops the music for a scene with its own, until the returned function is called. */
+export function silenceQuestMusic(): () => void {
+  silenced += 1;
+  update();
+  return () => {
+    silenced -= 1;
     update();
   };
 }

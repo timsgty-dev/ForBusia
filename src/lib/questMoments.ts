@@ -1,22 +1,36 @@
 import { questCase } from "../config/questCase";
+import { clockShift, markAuthorJump, realNow, setClockShift } from "./authorClock";
+import type { AuthorDate } from "./authorDates";
 import { gnomeContacts, gnomeFriends } from "../config/questGnomes";
 import { interrogation, marketPlaces, type MarketPlaceId } from "../config/questMarket";
+import { rubrics, sampleHeadline, sampleTexts } from "../config/questPaper";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import { readCase, writeCase } from "../storage/questCase";
-import { readGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
+import { clearChat } from "../storage/questChat";
+import { readGnome, resetGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket, writeMarket, type MarketState } from "../storage/questMarket";
+import { readPaper, writePaper, type PaperState } from "../storage/questPaper";
+import { isMarketDone } from "./questMarket";
+import { isMysteryOpen } from "./upcomingEvents";
+import { isPaperOpen, isPaperReady, isRubricReady, keepPaperDate, openPaperEarly } from "./questPaper";
 
 /**
  * Для меню автора: моменты квеста, в которые можно попасть сразу, и сохранения.
- * Новая глава — новая строка в конце moments: до неё всё считается пройденным.
- * Если у следа стоит дата opensAt, раньше неё глава не откроется и отсюда.
+ * moments — только основной квест. Новая глава — новая строка в конце: до неё всё
+ * считается пройденным. Гномы (gnomeStages) отдельно: после главы 1 переходы по
+ * основному квесту их не трогают, а этапы гномов не трогают основной квест.
+ * Глава 2 отсюда открывается и раньше своей даты. У главы 1 дата opensAt действует и тут.
  */
 const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
+/** Gnomes found, their trust and the chats. */
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1"];
 
 export type Moment = {
   id: string;
+  /** The heading in the menu: moments of one chapter go together. */
+  chapter: string;
   title: string;
   hash: string;
   /** Adds what is done by this moment to everything done before it. */
@@ -38,15 +52,16 @@ const shootPlaces = (photo: PhotoFor, ids: MarketPlaceId[]) => {
   change({ photos });
 };
 
-const forGnomes = (progress: (id: string, title: string) => Partial<GnomeProgress>) => {
-  // the reporter is found on the square, everything else is the same for him
-  for (const { id, name } of gnomeContacts) writeGnome(id, progress(id, name));
-};
+const changePaper = (part: Partial<PaperState>) => writePaper({ ...readPaper(), ...part });
+
+/** After this moment the gnomes can be met, and the jumps leave them as they are. */
+const CHAPTER_1_DONE = "market-done";
 
 export const moments: Moment[] = [
   {
     id: "prologue",
-    title: "Пролог",
+    chapter: "Пролог",
+    title: "Начало",
     hash: "/quest/intro",
     apply: () => {
       writeCase({ opened: true, step: "board", photos: {} });
@@ -55,6 +70,7 @@ export const moments: Moment[] = [
   },
   {
     id: "tutorial",
+    chapter: "Пролог",
     title: "Обучение с Орешком",
     hash: "/quest",
     apply: () => {},
@@ -62,7 +78,8 @@ export const moments: Moment[] = [
   },
   {
     id: "rynek",
-    title: "Глава 1: начало",
+    chapter: "Глава 1",
+    title: "Начало",
     hash: "/quest/rynek",
     apply: (photo) => {
       const photos = Object.fromEntries(
@@ -74,14 +91,16 @@ export const moments: Moment[] = [
   },
   {
     id: "interrogation",
-    title: "Глава 1: допрос гнома",
+    chapter: "Глава 1",
+    title: "Допрос гнома",
     hash: "/quest/rynek",
     apply: (photo) => shootPlaces(photo, ["gnome"]),
     reached: () => Boolean(readMarket().photos.gnome),
   },
   {
     id: "decoding",
-    title: "Глава 1: расшифровка снимков",
+    chapter: "Глава 1",
+    title: "Расшифровка снимков",
     hash: "/quest/rynek",
     apply: (photo) => {
       shootPlaces(photo, marketPlaces.map((place) => place.id));
@@ -100,64 +119,143 @@ export const moments: Moment[] = [
     },
   },
   {
-    id: "gnomes",
-    title: "Глава 1 пройдена, гномы на карте",
-    hash: "/quest/map",
+    id: CHAPTER_1_DONE,
+    chapter: "Глава 1",
+    title: "Глава пройдена, гномы на карте",
+    hash: "/quest",
     apply: () => {
       change({ decoded: true });
     },
-    reached: () => readMarket().told && readMarket().decoded,
+    reached: () => isMarketDone(readMarket()),
   },
   {
-    id: "games",
-    title: "Гномы: сразу мини-игры",
-    hash: "/quest/map",
+    id: "paper",
+    chapter: "Глава 2",
+    title: "Письмо из редакции",
+    hash: "/quest/paper",
+    apply: openPaperEarly,
+    reached: isPaperOpen,
+  },
+  {
+    id: "paper-ready",
+    chapter: "Глава 2",
+    title: "Газета собрана",
+    hash: "/quest/paper",
     apply: (photo) =>
-      forGnomes((id, title) => ({ photo: photo(id, title), answered: true })),
-    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).answered),
+      changePaper({
+        started: true,
+        items: Object.fromEntries(
+          rubrics.map((rubric) => [
+            rubric.id,
+            {
+              text: sampleTexts[rubric.id] ?? "Пробный текст.",
+              headline: rubric.headline ? sampleHeadline : undefined,
+              photo: rubric.photo ? photo(`paper-${rubric.id}`, rubric.title) : undefined,
+            },
+          ]),
+        ),
+      }),
+    reached: () => isPaperReady(readPaper()),
   },
   {
-    id: "gnomes-found",
-    title: "Гномы найдены: 1 сердечко",
-    hash: "/quest/chat",
-    apply: () => writeQuestDone(gnomeFriends.map((gnome) => gnome.id)),
-    reached: () => {
-      const done = readQuestDone();
-      return gnomeFriends.every((gnome) => done.includes(gnome.id));
-    },
+    id: "paper-back",
+    chapter: "Глава 2",
+    title: "Газета с правками",
+    hash: "/quest/paper",
+    apply: () => changePaper({ sent: true, received: true }),
+    reached: () => readPaper().received,
   },
   {
-    id: "errands",
-    title: "Гномы ждут поручения: 2 сердечка",
-    hash: "/quest/chat",
-    apply: () => forGnomes(() => ({ warm: true, hearts: 2 })),
-    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).warm),
-  },
-  {
-    id: "next-day",
-    title: "Следующий день, гномы пишут: 4 сердечка",
-    hash: "/quest/chat",
-    apply: (photo) =>
-      forGnomes((id) => ({
-        errand: photo(`${id}-errand`, "Поручение"),
-        errandAt: Date.now() - 86_400_000,
-        hearts: 4,
-      })),
-    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).errand),
-  },
-  {
-    id: "friends",
-    title: "Дружба со всеми: 5 сердечек",
-    hash: "/quest/ideas",
-    apply: () => forGnomes(() => ({ checkIn: "read", friend: true, hearts: 5 })),
-    reached: () => gnomeFriends.every((gnome) => readGnome(gnome.id).friend),
+    id: "paper-done",
+    chapter: "Глава 2",
+    title: "Глава пройдена",
+    hash: "/quest",
+    apply: () => changePaper({ pinned: true }),
+    reached: () => readPaper().pinned,
   },
 ];
+
+export const momentName = ({ chapter, title }: Moment) => `${chapter}: ${title}`;
 
 /** The last moment reached without a gap. */
 export function currentMoment(): number {
   const gap = moments.findIndex((moment) => !moment.reached());
   return (gap === -1 ? moments.length : gap) - 1;
+}
+
+/* ---------- the side quest: the gnomes ---------- */
+
+export type GnomeStage = {
+  title: string;
+  hearts: number;
+  /** Where to look at it: the map, or his chat. */
+  opens: "map" | "chat";
+  progress: (id: string, title: string, photo: PhotoFor) => Partial<GnomeProgress>;
+};
+
+/** In order: each adds to what the ones before it have done. */
+export const gnomeStages: GnomeStage[] = [
+  { title: "Не найден, метка на карте", hearts: 0, opens: "map", progress: () => ({}) },
+  {
+    title: "Сразу мини-игра",
+    hearts: 0,
+    opens: "map",
+    progress: (id, title, photo) => ({ photo: photo(id, title), answered: true }),
+  },
+  { title: "Найден, открыт чат", hearts: 1, opens: "chat", progress: () => ({ hearts: 1 }) },
+  {
+    title: "Ждёт поручения",
+    hearts: 2,
+    opens: "chat",
+    progress: () => ({ warm: true, hearts: 2 }),
+  },
+  {
+    title: "Следующий день, пишет сам",
+    hearts: 4,
+    opens: "chat",
+    progress: (id, _title, photo) => ({
+      errand: photo(`${id}-errand`, "Поручение"),
+      errandAt: Date.now() - 86_400_000,
+      hearts: 4,
+    }),
+  },
+  {
+    title: "Друг, подарил вещь",
+    hearts: 5,
+    opens: "chat",
+    progress: () => ({ checkIn: "read", friend: true, hearts: 5 }),
+  },
+];
+
+/** How far she has got with this gnome: an index in gnomeStages. */
+export function gnomeStage(id: string): number {
+  const gnome = readGnome(id);
+  if (!readQuestDone().includes(id)) return gnome.photo && gnome.answered ? 1 : 0;
+  if (gnome.friend) return 5;
+  if (gnome.errand) return 4;
+  return gnome.warm ? 3 : 2;
+}
+
+/** Puts these gnomes at the stage; the other gnomes and the main quest stay. */
+async function moveGnomes(ids: string[], index: number) {
+  await saveMoment("undo");
+  openQuestDay();
+  const photo = photoSource();
+  if (!isMarketDone(readMarket())) finishChapter1(photo);
+  const done = readQuestDone().filter((id) => !ids.includes(id));
+  for (const { id, title } of gnomeFriends.filter((gnome) => ids.includes(gnome.id))) {
+    const progress: Partial<GnomeProgress> = {};
+    gnomeStages
+      .slice(0, index + 1)
+      .forEach((stage) => Object.assign(progress, stage.progress(id, title, photo)));
+    resetGnome(id, progress);
+    // the old talk would not fit the new stage
+    clearChat(id);
+    if (index >= 2) done.push(id);
+  }
+  writeQuestDone(done);
+  const chat = ids.length === 1 ? `/quest/chat/${ids[0]}` : "/quest/chat";
+  reopen(gnomeStages[index].opens === "map" ? "/quest/map" : chat);
 }
 
 function drawPhoto(label: string): string {
@@ -181,6 +279,7 @@ function ownPhotos(): Record<string, string | undefined> {
     ...readCase().photos,
     ...readMarket().photos,
   };
+  for (const [id, item] of Object.entries(readPaper().items)) photos[`paper-${id}`] = item?.photo;
   for (const { id } of gnomeContacts) {
     photos[id] = readGnome(id).photo;
     photos[`${id}-errand`] = readGnome(id).errand;
@@ -188,40 +287,160 @@ function ownPhotos(): Record<string, string | undefined> {
   return photos;
 }
 
+/** Taken before anything is cleared, so her own photos survive it. */
+function photoSource(): PhotoFor {
+  const own = ownPhotos();
+  return (key, label) => own[key] ?? drawPhoto(label);
+}
+
+/** For the animations in the author's menu: her photos or stand-ins, nothing is saved. */
+export function sampleMarket(): MarketState {
+  const photo = photoSource();
+  const photos = Object.fromEntries(marketPlaces.map(({ id, title }) => [id, photo(id, title)]));
+  return { photos, scene: null, asked: [], told: false, decoded: false };
+}
+
+export function samplePaper(): PaperState {
+  const paper = readPaper();
+  return { ...paper, items: filledItems(paper, photoSource()) };
+}
+
 const progressKeys = () =>
   Object.keys(window.localStorage).filter((key) => key.startsWith(PREFIX) && key !== KEPT);
 
-function clearProgress() {
-  progressKeys().forEach((key) => window.localStorage.removeItem(key));
+function clearProgress(except: string[] = []) {
+  progressKeys()
+    .filter((key) => !except.includes(key))
+    .forEach((key) => window.localStorage.removeItem(key));
 }
+
+/** On a day before the quest its screens are shut. */
+function openQuestDay() {
+  if (clockShift() && !isMysteryOpen(Date.now())) setClockShift(0);
+}
+
+const chapter1End = () => moments.findIndex((moment) => moment.id === CHAPTER_1_DONE);
+
+const finishChapter1 = (photo: PhotoFor) =>
+  moments.slice(0, chapter1End() + 1).forEach((moment) => moment.apply(photo));
 
 /** A reload also clears what the screens remember in memory. */
 function reopen(hash: string) {
+  markAuthorJump();
   window.location.hash = hash;
   window.location.reload();
 }
 
-/** Everything before the moment becomes done, everything after it undone. */
-export async function jumpTo(index: number) {
+let leaving = false;
+
+/** Two quick taps must not start two jumps: the second would save a half-made one. */
+async function once(run: () => Promise<unknown>) {
+  if (leaving) return;
+  leaving = true;
+  try {
+    await run();
+  } catch (error) {
+    leaving = false;
+    throw error;
+  }
+}
+
+export const jumpTo = (index: number) => once(() => jump(index));
+export const setGnomes = (ids: string[], stage: number) => once(() => moveGnomes(ids, stage));
+export const resetQuest = () => once(reset);
+export const travelTo = (date: AuthorDate) => once(() => travel(date));
+export const returnToToday = () => once(comeBack);
+export const restoreSave = (slot: SaveSlot) => once(() => restore(slot));
+
+/** In the main quest everything before the moment becomes done, everything after it undone. */
+async function jump(index: number) {
   await saveMoment("undo");
-  const own = ownPhotos();
-  const photo: PhotoFor = (key, label) => own[key] ?? drawPhoto(label);
-  clearProgress();
+  openQuestDay();
+  const photo = photoSource();
+  // before the end of chapter 1 nobody has met the gnomes yet
+  clearProgress(index >= chapter1End() ? SIDE_KEYS : []);
   moments.slice(0, index + 1).forEach((moment) => moment.apply(photo));
   reopen(moments[index].hash);
 }
 
-export async function resetQuest() {
+async function reset() {
   await saveMoment("undo");
   clearProgress();
   reopen("/");
 }
 
+/* ---------- other days ---------- */
+
+/** The rubrics of the newspaper; those that are not ready get sample texts and photos. */
+function filledItems(paper: PaperState, photo: PhotoFor): PaperState["items"] {
+  const items = { ...paper.items };
+  for (const rubric of rubrics) {
+    if (isRubricReady(rubric, paper)) continue;
+    const item = items[rubric.id];
+    items[rubric.id] = {
+      ...item,
+      text: item?.text?.trim() ? item.text : (sampleTexts[rubric.id] ?? "Пробный текст."),
+      headline: item?.headline?.trim() ? item.headline : rubric.headline && sampleHeadline,
+      photo: item?.photo ?? (rubric.photo ? photo(`paper-${rubric.id}`, rubric.title) : undefined),
+    };
+  }
+  return items;
+}
+
+/** Fills in what she would have done by that day; what is done already stays. */
+function catchUp(needs: AuthorDate["needs"]) {
+  if (!needs) return;
+  const photo = photoSource();
+  if (!isMarketDone(readMarket())) finishChapter1(photo);
+  const paper = readPaper();
+  if (needs !== "paperSent" || paper.sent || paper.received) return;
+  const items = filledItems(paper, photo);
+  // long ago enough to be back by any morning
+  changePaper({ started: true, items, sent: true, sentAt: realNow() - 2 * 86_400_000 });
+}
+
+/**
+ * The app wakes up on that day, with the quest as she will have it then. Going on
+ * from day to day keeps what was done on the way. The progress of the real today
+ * waits in its own save.
+ */
+async function travel(date: AuthorDate) {
+  const isAway = clockShift() !== 0;
+  const goesOn =
+    isAway && date.at >= Date.now() && (!date.needs || isMarketDone(readMarket()));
+  await saveMoment("undo");
+  if (!isAway) await saveMoment("today");
+  if (!goesOn) {
+    if (isAway) await loadProgress("today");
+    if (!date.needs) clearProgress();
+    // the texts of the newspaper stay, but it has not been sent yet
+    else changePaper({ started: false, sent: false, received: false, pinned: false, filmSeen: false });
+  }
+  keepPaperDate();
+  catchUp(date.needs);
+  setClockShift(date.at - realNow());
+  reopen(date.hash ?? "/");
+}
+
+async function comeBack() {
+  await saveMoment("undo");
+  const save = await loadProgress("today");
+  setClockShift(0);
+  reopen(save?.hash ?? "/");
+}
+
 /* ---------- saves: in IndexedDB, the photos would not fit twice in localStorage ---------- */
 
-/** «own» is saved by the button, «undo» before every jump. */
-export type SaveSlot = "own" | "undo";
-export type Save = { at: number; hash: string; title: string; data: Record<string, string> };
+/** «own» is saved by the button, «undo» before every jump, «today» before leaving today. */
+export type SaveSlot = "own" | "undo" | "today";
+export type Save = {
+  at: number;
+  /** The clock of the app at that moment. */
+  shift?: number;
+  hash: string;
+  title: string;
+  data: Record<string, string>;
+};
 
 function withStore<T>(
   mode: IDBTransactionMode,
@@ -249,9 +468,10 @@ function withStore<T>(
 
 export async function saveMoment(slot: SaveSlot): Promise<Save> {
   const save: Save = {
-    at: Date.now(),
+    at: realNow(),
+    shift: clockShift(),
     hash: window.location.hash.slice(1) || "/",
-    title: moments[currentMoment()].title,
+    title: momentName(moments[currentMoment()]),
     data: Object.fromEntries(
       progressKeys().map((key) => [key, window.localStorage.getItem(key) ?? ""]),
     ),
@@ -264,12 +484,25 @@ export function readSave(slot: SaveSlot): Promise<Save | undefined> {
   return withStore<Save | undefined>("readonly", (store) => store.get(slot));
 }
 
-export async function restoreSave(slot: SaveSlot) {
-  const save = await readSave(slot);
-  if (!save) return;
-  // undoing twice brings back what was before the first undo
-  await saveMoment("undo");
+function putProgress(save: Save) {
   clearProgress();
   Object.entries(save.data).forEach(([key, value]) => window.localStorage.setItem(key, value));
+}
+
+async function loadProgress(slot: SaveSlot): Promise<Save | undefined> {
+  const save = await readSave(slot);
+  if (save) putProgress(save);
+  return save;
+}
+
+async function restore(slot: SaveSlot) {
+  const save = await readSave(slot);
+  if (!save) throw new Error("Nothing is saved");
+  // undoing twice brings back what was before the first undo
+  await saveMoment("undo");
+  // from today to another day: the way back must lead to today
+  if (!clockShift() && save.shift) await saveMoment("today");
+  putProgress(save);
+  setClockShift(save.shift ?? 0);
   reopen(save.hash);
 }

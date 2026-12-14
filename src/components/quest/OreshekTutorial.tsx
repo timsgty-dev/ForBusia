@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
 import { questMarket } from "../../config/questMarket";
+import { questPaper } from "../../config/questPaper";
 import { navigate } from "../../hooks/useRoute";
+import { useTicker } from "../../hooks/useTicker";
 import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
+import { isPaperOpen } from "../../lib/questPaper";
 import type { CaseStep } from "../../storage/questCase";
 import { readMarket } from "../../storage/questMarket";
+import { readPaper } from "../../storage/questPaper";
 import { Frame, Message, type Answer } from "./Oreshek";
 
 const t = questCase.tutorial;
@@ -17,14 +21,46 @@ type Props = {
   onShoot: (shot: ShotId) => void;
 };
 
+type Trail = { text: string; answer?: Answer; quiet?: boolean };
+
+/** A new trail opens by itself; a quiet reminder waits for a poke. */
+function paperTrail(): Trail {
+  const { started, sent, received, pinned } = readPaper();
+  const go = (text: string): Answer => ({ text, onClick: () => navigate({ name: "questPaper" }) });
+  if (pinned) return { text: questPaper.finished };
+  if (received) return { text: questPaper.back, answer: go(questPaper.backAnswer) };
+  if (sent) return { text: questPaper.waiting, quiet: true };
+  if (started) {
+    return { text: questPaper.unfinished, answer: go(questPaper.unfinishedAnswer), quiet: true };
+  }
+  return { text: questPaper.lead, answer: go(questPaper.leadAnswer) };
+}
+
+/** What he says after the tutorial; with an answer it is a new trail. */
+function currentTrail(): Trail {
+  if (isPaperOpen()) return paperTrail();
+  if (!isMarketOpen()) return { text: t.wait };
+  if (isMarketDone(readMarket())) return { text: questMarket.finished };
+  return {
+    text: questMarket.lead,
+    answer: { text: questMarket.leadAnswer, onClick: () => navigate({ name: "questMarket" }) },
+  };
+}
+
 /** Орешек on the board: shows her around and asks for the first photo. */
 export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
   // after the tutorial he speaks up only when there is a new trail
-  const [trail] = useState(() => {
-    if (!isMarketOpen()) return null;
-    return isMarketDone(readMarket()) ? "finished" : "lead";
-  });
-  const [open, setOpen] = useState(step !== "done" || trail === "lead");
+  const [trail, setTrail] = useState(currentTrail);
+  const [open, setOpen] = useState(step !== "done" || Boolean(trail.answer && !trail.quiet));
+  const [paperOpen, setPaperOpen] = useState(isPaperOpen);
+  const nowMs = useTicker(15_000);
+  useEffect(() => {
+    if (paperOpen || !isPaperOpen()) return;
+    // the letter has come while she was looking at the board
+    setPaperOpen(true);
+    setTrail(currentTrail());
+    setOpen(true);
+  }, [nowMs, paperOpen]);
   const go = (text: string, next: CaseStep): Answer => ({ text, onClick: () => onStep(next) });
   const shoot = (shot: ShotId): Answer => ({ text: t.shoot, onClick: () => onShoot(shot) });
   const toChat: Answer = {
@@ -42,15 +78,7 @@ export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
     useful: { text: t.useful, answers: [go(t.usefulNext, "filed")] },
     filed: { text: t.filed, answers: [go(t.filedNext, "chat")] },
     chat: { text: t.chat, answers: [toChat] },
-    done:
-      trail === "lead"
-        ? {
-            text: questMarket.lead,
-            answers: [
-              { text: questMarket.leadAnswer, onClick: () => navigate({ name: "questMarket" }) },
-            ],
-          }
-        : { text: trail === "finished" ? questMarket.finished : t.wait, answers: [] },
+    done: { text: trail.text, answers: trail.answer ? [trail.answer] : [] },
   };
   const { text, answers } = steps[step];
 
@@ -62,7 +90,7 @@ export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
   return (
     <Frame
       className="is-map"
-      badge={step === "done" && trail !== "lead" ? undefined : "!"}
+      badge={step === "done" && (!trail.answer || trail.quiet) ? undefined : "!"}
       onPoke={() => (open ? close() : setOpen(true))}
       message={
         open ? (

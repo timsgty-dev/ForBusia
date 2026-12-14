@@ -3,9 +3,9 @@ import { questPoints, type QuestPoint } from "../config/quest";
 import { evidence as sampleEvidence, stranger, type Evidence } from "../config/questIdeas";
 import { gnomeFriends } from "../config/questGnomes";
 import {
-  marketEvidence,
   questMarket,
-  strangerWithTraces,
+  snapshotEvidence,
+  strangerWithSnapshot,
   tracePlaces,
 } from "../config/questMarket";
 import { readCase } from "../storage/questCase";
@@ -65,25 +65,8 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
 export function boardItems(): { evidence: Evidence[]; stranger: Evidence } {
   const market = readMarket();
   if (!market.decoded) return { evidence: sampleEvidence, stranger };
-  const traces = tracePlaces.map((place): Evidence => {
-    const { kind, found } = place.trace!;
-    return {
-      ...marketEvidence[kind],
-      id: `trace-${kind}`,
-      look: "trace",
-      trace: kind,
-      photo: market.photos[place.id],
-      title: place.title,
-      caption: "Его видели там",
-      stamp: "Улика",
-      facts: [
-        ["Где снято", place.polish],
-        ["Что видно", found.split(".")[0].toLocaleLowerCase("ru")],
-      ],
-    };
-  });
   return {
-    evidence: [...sampleEvidence, ...traces],
-    stranger: { ...stranger, text: strangerWithTraces },
+    evidence: [...sampleEvidence, { ...snapshotEvidence, id: "snapshot", look: "snapshot" }],
+    stranger: { ...stranger, text: strangerWithSnapshot },
   };
 }

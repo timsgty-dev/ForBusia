@@ -59,3 +59,10 @@ export function writeChat(contactId: string, messages: ChatMessage[]) {
     // storage unavailable: chat just won't persist
   }
 }
+
+/** For the author's menu: the chat starts again from the first message. */
+export function clearChat(contactId: string) {
+  const store = readStore();
+  delete store[contactId];
+  window.localStorage.setItem(KEY, JSON.stringify(store));
+}

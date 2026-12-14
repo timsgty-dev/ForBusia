@@ -61,6 +61,7 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
   const { id } = gnome;
   const trust = gnomeTrust[id];
   const p = readGnome(id);
+  const heartsAfter = (change: number) => gnome.fixedHearts ?? p.hearts + change;
 
   const step = politePhrase(id, p);
   if (step?.ask === text) {
@@ -69,7 +70,7 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
       writeGnome(id, { polite: p.polite + 1, offTopic: 0 });
       return step.reply;
     }
-    const next: GnomeProgress = { ...p, polite: 0, offTopic: 0, hearts: p.hearts + 1 };
+    const next: GnomeProgress = { ...p, polite: 0, offTopic: 0, hearts: heartsAfter(1) };
     const reply = [...step.reply];
     if (talk === trust.theme) next.warm = true;
     if (talk === trust.nextDay.polite) {
@@ -88,13 +89,13 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
       writeGnome(id, { polite, offTopic: 0 });
       return nice.reply;
     }
-    const next: GnomeProgress = { ...p, polite: 0, offTopic: 0, hearts: p.hearts + 1 };
+    const next: GnomeProgress = { ...p, polite: 0, offTopic: 0, hearts: heartsAfter(1) };
     writeGnome(id, next);
     return wantsErrand(next) ? [...nice.reply, gnome.errand.ask] : nice.reply;
   }
 
   const loseHeart = (reply: string[]) => {
-    const hearts = p.hearts - 1;
+    const hearts = heartsAfter(-1);
     writeGnome(id, { hearts, polite: 0, offTopic: 0 });
     return hearts > 0 ? reply : [...reply, trust.blocked];
   };

@@ -9,6 +9,7 @@ import { questCase, type ShotId } from "../config/questCase";
 import type { Evidence } from "../config/questIdeas";
 import { hrefFor } from "../hooks/useRoute";
 import { boardItems } from "../lib/questMarket";
+import { paperClues } from "../lib/questPaper";
 import { shrinkPhoto } from "../lib/shrinkPhoto";
 import { sfxRustle } from "../lib/sfx";
 import { readCase, writeCase, type CaseState } from "../storage/questCase";
@@ -28,7 +29,10 @@ type Opened = { item: Evidence; from: { x: number; y: number } };
 
 /** Detective cork board: evidence tied with red string to an unknown person. */
 export function QuestIdeasScreen() {
-  const [{ evidence, stranger }] = useState(boardItems);
+  const [{ evidence, stranger }] = useState(() => {
+    const board = boardItems();
+    return { ...board, evidence: [...board.evidence, ...paperClues()] };
+  });
   const [opened, setOpened] = useState<Opened | null>(null);
   const close = useCallback(() => setOpened(null), []);
   const [file, setFile] = useState<CaseState>(readCase);
@@ -96,7 +100,7 @@ export function QuestIdeasScreen() {
       <header className="tg-header">
         <a className="tg-icon-btn" 
           href={hrefFor({ name: "home" })}
-          aria-label="Назад"
+          aria-label="На главный экран"
         >
           ←
         </a>

@@ -5,10 +5,12 @@ import { OreshekVisit } from "../components/home/OreshekVisit";
 import { ChimneyCat, HomeSky, HomeTown } from "../components/home/HomeScene";
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
+import { questPaper } from "../config/questPaper";
 import { surveyQuestions } from "../config/survey";
 import { hrefFor } from "../hooks/useRoute";
 import { dayPart } from "../lib/dayPart";
 import { sfxTap } from "../lib/sfx";
+import { readPaper } from "../storage/questPaper";
 import { answeredSurveyDays } from "../storage/surveyLocal";
 import "../styles/home.css";
 
@@ -44,6 +46,8 @@ type Props = {
   onStart?: () => void;
   /** Card with the nearest event. */
   eventCard?: ReactNode;
+  /** For the author's menu: this scene with Орешек plays now. */
+  visit?: "run" | "prank";
 };
 
 export function HomeScreen({
@@ -52,12 +56,15 @@ export function HomeScreen({
   nowMs,
   onStart,
   eventCard,
+  visit,
 }: Props) {
   const part = dayPart(nowMs, appConfig.timeZone);
   // once every answer is saved on this phone the survey card has done its
   // job; it stays on other devices, so the author still reaches the answers
   const answeredDays = answeredSurveyDays();
   const answered = answeredDays.size;
+  // once the newspaper has arrived it takes the place of the survey card
+  const hasPaper = readPaper().received;
   return (
     <section
       className={`hm is-${part}`}
@@ -78,7 +85,7 @@ export function HomeScreen({
         <svg className="hm-drift" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 31V15C40 4 78 6 120 14s82 9 128 1 98-14 152 2v14Z" />
         </svg>
-        <OreshekVisit answered={answeredDays} locked={!onStart} />
+        <OreshekVisit answered={answeredDays} locked={!onStart} replay={visit} />
         <nav className="hm-nav" aria-label="Разделы">
           {isOpen ? (
             <button
@@ -109,7 +116,16 @@ export function HomeScreen({
                 {eventCard}
               </Suspense>
             ) : null}
-            {busiSection.enabled && answered < surveyTotal ? (
+            {hasPaper ? (
+              <HomeCard
+                href={hrefFor({ name: "questPaper" })}
+                tone="upgrade"
+                onClick={sfxTap}
+                badge={<span aria-hidden="true">📰</span>}
+                title={questPaper.homeTitle}
+                text={questPaper.name}
+              />
+            ) : busiSection.enabled && answered < surveyTotal ? (
               <HomeCard
                 href={hrefFor({ name: "busiDays" })}
                 tone="upgrade"

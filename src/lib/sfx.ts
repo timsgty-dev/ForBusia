@@ -276,12 +276,13 @@ export function whenSoundReady(play: () => void): () => void {
     return () => {};
   }
   let done = false;
+  let timer = 0;
   const go = () => {
     if (done) return;
     done = true;
     off();
     // let the tap open the context first
-    window.setTimeout(play, 0);
+    timer = window.setTimeout(play, 0);
   };
   const off = () => {
     waiting.delete(go);
@@ -296,6 +297,7 @@ export function whenSoundReady(play: () => void): () => void {
   probe();
   return () => {
     done = true;
+    window.clearTimeout(timer);
     off();
   };
 }
@@ -1140,16 +1142,21 @@ function loadVoice(url: string): Promise<AudioBuffer | null> {
 /**
  * Squeezes a line in time without changing its pitch (WSOLA: short
  * overlapping pieces, each placed where it joins the last one best),
- * so that played at VOICE_PITCH it sounds lower at VOICE_TEMPO speed.
+ * so that played at the rate `pitch` it sounds lower at `tempo` speed.
  */
-export function lowerVoice(c: BaseAudioContext, input: AudioBuffer): AudioBuffer {
+export function lowerVoice(
+  c: BaseAudioContext,
+  input: AudioBuffer,
+  pitch = VOICE_PITCH,
+  tempo = VOICE_TEMPO,
+): AudioBuffer {
   const sr = input.sampleRate;
   const x = new Float32Array(input.length);
   for (let ch = 0; ch < input.numberOfChannels; ch += 1) {
     const d = input.getChannelData(ch);
     for (let i = 0; i < d.length; i += 1) x[i] += d[i] / input.numberOfChannels;
   }
-  const stretch = VOICE_PITCH / VOICE_TEMPO;
+  const stretch = pitch / tempo;
   const frame = Math.round(0.06 * sr);
   const hopOut = frame >> 1;
   const hopIn = hopOut / stretch;

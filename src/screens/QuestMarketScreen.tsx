@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Decoding } from "../components/quest/Decoding";
+import { FlashFilm } from "../components/quest/FlashFilm";
 import { Interrogation } from "../components/quest/Interrogation";
 import { MarketMap } from "../components/quest/MarketMap";
 import { OreshekHints } from "../components/quest/Oreshek";
@@ -25,7 +26,7 @@ export function QuestMarketScreen() {
   const [open] = useState(isMarketOpen);
   const [market, setMarket] = useState<MarketState>(readMarket);
   const [activeId, setActiveId] = useState<MarketPlaceId | null>(null);
-  const [scene, setScene] = useState<"interrogation" | "lab" | null>(null);
+  const [scene, setScene] = useState<"interrogation" | "lab" | "film" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // the sheet may be closed while the camera is open
@@ -94,7 +95,7 @@ export function QuestMarketScreen() {
   return (
     <section className="quest-page" aria-labelledby="market-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "questMap" })} aria-label="К карте города">
+        <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
         <h1 id="market-title" className="tg-header-title">
@@ -203,11 +204,15 @@ export function QuestMarketScreen() {
         <Decoding
           photos={market.photos}
           onClose={() => setScene(null)}
-          onFinish={() => {
+          onCompare={() => {
+            // deciphered photos do not go to the lab again, so the film is shown once
             save({ decoded: true });
-            navigate({ name: "quest" });
+            setScene("film");
           }}
         />
+      ) : null}
+      {scene === "film" ? (
+        <FlashFilm photos={market.photos} onFinish={() => navigate({ name: "quest" })} />
       ) : null}
     </section>
   );

@@ -50,6 +50,7 @@ export type GnomeContact = ChatContact & {
   talk: GnomeTalk[];
   grumbles: string[];
   errand: GnomeErrand;
+  fixedHearts?: number;
 };
 
 type Character = {
@@ -62,6 +63,11 @@ type Character = {
   talk: GnomeTalk[];
   grumbles: string[];
   errand: GnomeErrand;
+  /**
+   * Сердечек всегда столько, что бы она ни писала: гном не даёт поручения,
+   * не пишет первым, не дарит вещь и не блокирует. Убрать строку — станет как все.
+   */
+  fixedHearts?: number;
 };
 
 export type GnomeFriend = Character & {
@@ -523,6 +529,7 @@ const reporter: Character = {
   emoji: "🧙",
   color: "#c9a26b",
   status: "занят, не пиши",
+  fixedHearts: 1,
   hello: "Кто дал тебе мой номер?",
   talk: [
     { ask: "Привет! Это я", reply: ["Вижу. К сожалению."] },
@@ -555,4 +562,5 @@ export const gnomeContacts: GnomeContact[] = [reporter, ...gnomeFriends].map((gn
   talk: gnome.talk,
   grumbles: gnome.grumbles,
   errand: gnome.errand,
+  fixedHearts: gnome.fixedHearts,
 }));

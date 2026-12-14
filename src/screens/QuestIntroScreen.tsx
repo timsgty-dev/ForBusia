@@ -142,14 +142,20 @@ function PlaceCard({ place, text }: { place: string; text: string }) {
   );
 }
 
+type Props = {
+  /** For the author's menu: starts with this scene and ends with `onDone`, not on the board. */
+  from?: PrologueScene;
+  onDone?: () => void;
+};
+
 /**
  * The prologue between «Начать» and the map (docs/quest/prologue.js):
  * the rink goes dark, midnight in Wrocław, a stranger leaves a letter in
  * her bag and vanishes; then a flashlight in the dark and the case file.
  */
-export function QuestIntroScreen() {
-  const [scene, setScene] = useState<PrologueScene>(() =>
-    prefersReducedMotion() ? "case" : "rink",
+export function QuestIntroScreen({ from, onDone }: Props) {
+  const [scene, setScene] = useState<PrologueScene>(
+    () => from ?? (prefersReducedMotion() ? "case" : "rink"),
   );
   const [opening, setOpening] = useState(false);
   const sceneRef = useRef<HTMLElement>(null);
@@ -181,6 +187,13 @@ export function QuestIntroScreen() {
     const rain = () => {
       pending.current.rain ??= whenSoundReady(() => (s.rain = startRain()));
     };
+    // started in the middle: the sounds of the scenes before it are still heard
+    if (from === scene) {
+      const isAfter = (other: PrologueScene) => order.indexOf(scene) > order.indexOf(other);
+      if (scene === "lightsOut") at(0, () => (s.rink = startRinkMusic()));
+      if (isAfter("globe")) at(0, rain);
+      if (isAfter("square")) at(0, () => (s.music ??= startTenseMusic()));
+    }
     // the narrator
     const line = narrator[scene];
     let stopLine = () => {};
@@ -256,7 +269,7 @@ export function QuestIntroScreen() {
       // a line may finish into the next scene, but not after she leaves
       if (!sceneRef.current) stopLine();
     };
-  }, [scene]);
+  }, [scene, from]);
 
   useEffect(() => {
     preloadVoices(Object.values(narrator).map((line) => line!.url));
@@ -278,11 +291,11 @@ export function QuestIntroScreen() {
     if (!opening) return;
     const timer = window.setTimeout(
       // replace: "back" from the map leads home, not into the intro again
-      () => window.location.replace(hrefFor({ name: "quest" })),
+      () => (onDone ? onDone() : window.location.replace(hrefFor({ name: "quest" }))),
       prefersReducedMotion() ? 0 : OPENING_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [opening]);
+  }, [opening, onDone]);
 
   // The flashlight wanders by itself until a finger or a mouse takes it.
   const aim = useCallback((x: number, y: number) => {
@@ -367,7 +380,7 @@ export function QuestIntroScreen() {
       ) : null}
 
       <nav className="noir-top">
-        <a href={hrefFor({ name: "home" })} aria-label="Назад">
+        <a href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
         {scene === "case" ? null : (

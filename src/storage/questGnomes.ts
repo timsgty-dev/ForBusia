@@ -1,3 +1,5 @@
+import { gnomeContacts } from "../config/questGnomes";
+
 const KEY = "kotik.quest.gnomes.v1";
 
 /** What she has done with one gnome; a won game is marked in storage/quest.ts. */
@@ -35,7 +37,17 @@ function readStore(): Store {
 }
 
 export function readGnome(id: string): GnomeProgress {
-  return { ...fresh, ...readStore()[id] };
+  const progress: GnomeProgress = { ...fresh, ...readStore()[id] };
+  const fixed = gnomeContacts.find((g) => g.id === id)?.fixedHearts;
+  if (fixed === undefined) return progress;
+  // his trust stands still, so nothing that comes with more hearts has happened
+  const { photo, answered, polite, offTopic, warm } = progress;
+  return { photo, answered, polite, offTopic, warm, hearts: fixed };
+}
+
+/** For the author's menu: forgets everything about the gnome and starts from this. */
+export function resetGnome(id: string, progress: Partial<GnomeProgress>) {
+  window.localStorage.setItem(KEY, JSON.stringify({ ...readStore(), [id]: progress }));
 }
 
 /** False when the phone has no room left for the photo. */

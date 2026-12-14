@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { busiSection } from "../config/busi";
 import { hrefFor } from "../hooks/useRoute";
+import { isClockMoved } from "../lib/authorClock";
 import { getBusiDays } from "../time/busiDays";
 import { appConfig } from "../config/app";
 import { surveyQuestions } from "../config/survey";
@@ -21,7 +22,7 @@ export function BusiDaysScreen({ nowMs }: Props) {
   const [remoteAnsweredDays, setRemoteAnsweredDays] = useState<number[] | null>(
     null,
   );
-  const localPreview = import.meta.env.DEV;
+  const localPreview = import.meta.env.DEV && !isClockMoved();
 
   useEffect(() => {
     if (!supabase) return;

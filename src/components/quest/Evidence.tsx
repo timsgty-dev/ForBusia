@@ -1,7 +1,9 @@
 import type { Evidence } from "../../config/questIdeas";
+import { questPaper } from "../../config/questPaper";
 import { projectLatLon, wroclawMap } from "../../data/wroclawMap";
 import { assetUrl } from "../../lib/assets";
-import { TracePhoto } from "./TraceArt";
+import { snapshotUrl } from "../../lib/flashFilm/snapshot";
+import "../../styles/quest-paper.css";
 
 /** Looks of the evidence; every size is in --u, so a card scales as a whole. */
 
@@ -149,11 +151,26 @@ export function EvidenceFace({ item }: { item: Evidence }) {
       return <Photo item={item}><GardenArt /></Photo>;
     case "gnome":
       return <Photo item={item}><GnomeArt /></Photo>;
-    case "trace":
+    case "snapshot":
       return (
         <span className="ev-photo">
-          {item.trace ? <TracePhoto photo={item.photo} kind={item.trace} /> : null}
-          <span className="ev-caption">{item.caption}</span>
+          <img src={snapshotUrl()} alt="" />
+          <span className="ev-caption is-long">{item.caption}</span>
+        </span>
+      );
+    case "paper":
+      return (
+        <span className="ev-paper">
+          <b>{questPaper.name}</b>
+          <svg viewBox="0 0 100 58" aria-hidden="true">
+            <path d="M0 2h44v34H0z" fill="#b5a888" />
+            <path d="M52 5h48M52 13h44M52 21h48M52 29h40M0 44h100M0 52h84" stroke="#26211a" strokeOpacity=".6" strokeWidth="3" />
+            <g fill="none" stroke="#d3202c" strokeWidth="3" strokeLinecap="round">
+              <path d="M50 13l48 9M50 22l46-9M4 44h60" />
+              <ellipse cx="22" cy="19" rx="18" ry="14" />
+            </g>
+          </svg>
+          <i>{item.caption}</i>
         </span>
       );
     case "map":

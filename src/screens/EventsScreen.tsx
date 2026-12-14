@@ -29,11 +29,14 @@ const details = (event: PlannedEvent) =>
 
 type ItemProps = { event: PlannedEvent; todayKey: string };
 
-/** Read-only banner with upcoming events; the list lives in config/events.ts. */
-export function EventsScreen() {
+/**
+ * Read-only banner with upcoming events; the list lives in config/events.ts.
+ * `only` is for the author's menu: this banner, whatever the day is.
+ */
+export function EventsScreen({ only }: { only?: PlannedEvent }) {
   const nowMs = useTicker(30_000);
-  const todayKey = toDateKey(nowMs);
-  const [next, ...later] = upcomingEvents(nowMs);
+  const todayKey = only?.date ?? toDateKey(nowMs);
+  const [next, ...later] = only ? [only] : upcomingEvents(nowMs);
   const isNewYear = next?.banner === "newYear";
   const isYarn = next?.banner === "yarn";
 

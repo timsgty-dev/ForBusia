@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { plannedEvents, type PlannedEvent } from "../../config/events";
+import { surveyQuestions } from "../../config/survey";
+import type { AuthorAnimation } from "../../lib/authorAnimations";
+import { sampleMarket, samplePaper } from "../../lib/questMoments";
+import { silenceQuestMusic } from "../../lib/questMusic";
+import { sfxWhoosh } from "../../lib/sfx";
+import { playSnowmen } from "../../lib/snowmenSounds";
+import { EventsScreen } from "../../screens/EventsScreen";
+import { HomeScreen } from "../../screens/HomeScreen";
+import { MysteryScreen } from "../../screens/MysteryScreen";
+import { QuestIntroScreen } from "../../screens/QuestIntroScreen";
+import { HomeEventCard } from "../home/HomeEventCard";
+import { SnowmenRun } from "../home/SnowmenRun";
+import { SurveyFinale } from "../SurveyFinale";
+import { Decoding } from "./Decoding";
+import { FlashFilm } from "./FlashFilm";
+import { Interrogation } from "./Interrogation";
+import { PaperEditing } from "./PaperEditing";
+import "../../styles/quest.css";
+import "../../styles/quest-noir.css";
+import "../../styles/quest-market.css";
+import "../../styles/quest-paper.css";
+
+type Props = {
+  animation: AuthorAnimation;
+  before?: AuthorAnimation;
+  after?: AuthorAnimation;
+  onPlay: (animation: AuthorAnimation) => void;
+  onClose: () => void;
+};
+
+/**
+ * For the author only: one animation over the app, with the real components.
+ * The progress stays as it is: nothing here is saved, and links only close the show.
+ */
+export function AnimationShow({ animation, before, after, onPlay, onClose }: Props) {
+  useEffect(() => silenceQuestMusic(), []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const stay = (event: MouseEvent) => {
+    if (!(event.target as Element).closest("a")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
+
+  return createPortal(
+    <>
+      <div className="author-show" onClickCapture={stay}>
+        {pictureOf(animation, onClose)}
+      </div>
+      <nav className="author-day author-player" aria-label={`Анимация: ${animation.title}`}>
+        <button
+          type="button"
+          className="is-arrow"
+          disabled={!before}
+          aria-label={before ? `Предыдущая: ${before.title}` : "Предыдущей нет"}
+          onClick={() => before && onPlay(before)}
+        >
+          ‹
+        </button>
+        <button type="button" className="is-arrow" aria-label="Ещё раз" onClick={() => onPlay(animation)}>
+          ↻
+        </button>
+        <button
+          type="button"
+          className="is-arrow"
+          disabled={!after}
+          aria-label={after ? `Следующая: ${after.title}` : "Следующей нет"}
+          onClick={() => after && onPlay(after)}
+        >
+          ›
+        </button>
+        <button type="button" aria-label="Закрыть и вернуться в меню" onClick={onClose}>
+          Меню
+        </button>
+      </nav>
+    </>,
+    document.body,
+  );
+}
+
+function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode {
+  if (from) return <QuestIntroScreen from={from} onDone={onDone} />;
+  switch (id) {
+    case "gift":
+      return <Home card={<Unwrapping />} />;
+    case "snowmen":
+      return <Home card={<Snowmen />} />;
+    case "oreshekRun":
+      return <Home visit="run" />;
+    case "oreshekPrank":
+      return <Home visit="prank" />;
+    case "finale":
+      return <SurveyFinale days={surveyQuestions.length} onDone={onDone} />;
+    case "newYear":
+    case "rink":
+    case "yarn":
+      return <Banner look={id} />;
+    case "chocolates":
+      return <Banner look="gift" />;
+    case "mystery":
+      return <Mystery />;
+    case "prologue":
+      return <QuestIntroScreen from="rink" onDone={onDone} />;
+    case "interrogation":
+      return <Asking onDone={onDone} />;
+    case "decoding":
+      return <Lab onDone={onDone} />;
+    case "flash":
+      return <Flash onDone={onDone} />;
+    case "editor":
+      return <Editor onDone={onDone} />;
+    default:
+      return null;
+  }
+}
+
+function Home({ card, visit }: { card?: ReactNode; visit?: "run" | "prank" }) {
+  return <HomeScreen isOpen countdown="" nowMs={Date.now()} eventCard={card} visit={visit} />;
+}
+
+/** The paper tears by itself a moment later. */
+function Unwrapping() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const id = window.setTimeout(
+      () => ref.current?.querySelector<HTMLElement>(".gift-paper")?.click(),
+      1000,
+    );
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <div ref={ref}>
+      <HomeEventCard nowMs={Date.now()} />
+    </div>
+  );
+}
+
+const RUN_MS = 3000;
+
+function Snowmen() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [snow, setSnow] = useState<Element | null>(null);
+  useEffect(() => {
+    let hush = () => {};
+    const id = window.setTimeout(() => {
+      hush = playSnowmen(RUN_MS);
+      setSnow(ref.current?.closest(".hm-surface") ?? null);
+    }, 500);
+    return () => {
+      window.clearTimeout(id);
+      hush();
+    };
+  }, []);
+  return (
+    <>
+      <span ref={ref} hidden />
+      {snow ? createPortal(<SnowmenRun durationMs={RUN_MS} />, snow) : null}
+    </>
+  );
+}
+
+function Banner({ look }: { look: PlannedEvent["banner"] }) {
+  const event = plannedEvents.find(({ banner }) => banner === look);
+  return (
+    <div className="app-shell">
+      <EventsScreen only={event} />
+    </div>
+  );
+}
+
+const PORTAL_MS = 1300;
+
+/** The card grows over the screen, then the darkness opens. */
+function Mystery() {
+  const [inside, setInside] = useState(false);
+  useEffect(() => {
+    const sound = window.setTimeout(sfxWhoosh, 0);
+    const id = window.setTimeout(() => setInside(true), PORTAL_MS);
+    return () => {
+      window.clearTimeout(sound);
+      window.clearTimeout(id);
+    };
+  }, []);
+  if (inside) return <MysteryScreen />;
+  const from = {
+    "--from-top": "30vh",
+    "--from-left": "10vw",
+    "--from-w": "80vw",
+    "--from-h": "90px",
+    "--portal-ms": `${PORTAL_MS}ms`,
+  } as React.CSSProperties;
+  return <div className="ev-portal" style={from} aria-hidden="true" />;
+}
+
+type Done = { onDone: () => void };
+
+function Asking({ onDone }: Done) {
+  const [market, setMarket] = useState(sampleMarket);
+  return (
+    <Interrogation
+      market={market}
+      onSave={(change) => setMarket((now) => ({ ...now, ...change }))}
+      onClose={onDone}
+    />
+  );
+}
+
+function Lab({ onDone }: Done) {
+  const [{ photos }] = useState(sampleMarket);
+  return <Decoding photos={photos} onCompare={onDone} onClose={onDone} />;
+}
+
+function Flash({ onDone }: Done) {
+  const [{ photos }] = useState(sampleMarket);
+  return <FlashFilm photos={photos} onFinish={onDone} />;
+}
+
+function Editor({ onDone }: Done) {
+  const [paper] = useState(samplePaper);
+  return <PaperEditing paper={paper} onFinish={onDone} onClose={onDone} />;
+}

@@ -31,9 +31,10 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: min(320px, 88vw);
-  padding: 14px;
+  width: min(390px, 94vw);
+  padding: 0 14px calc(14px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .author-menu > * { flex-shrink: 0; }
@@ -101,3 +102,114 @@
 }
 
 .author-menu p { margin: 6px 0 0; color: #ffb8b8; }
+
+/* the title and the tabs stay in sight */
+.author-top {
+  position: sticky;
+  z-index: 1;
+  top: -2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 16px 14px 10px;
+  background: #1a2340;
+  box-shadow: 0 1px 0 #3a4a7d;
+}
+
+.author-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.author-menu .author-tabs button { padding: 6px 3px; font-size: 0.86rem; line-height: 1.2; text-align: center; }
+.author-tabs button { grid-column: span 2; }
+.author-tabs button:nth-child(n + 4) { grid-column: span 3; }
+.author-menu [aria-pressed="true"],
+.author-menu [aria-pressed="true"]:hover { background: #ffd27a; color: #1a2340; }
+
+.author-menu h3::first-letter { text-transform: uppercase; }
+.author-menu button:disabled { cursor: default; }
+.author-menu .author-steps button:disabled { opacity: 0.45; }
+.author-menu button:disabled:hover { background: #2b3760; }
+
+/* ---------- the main quest ---------- */
+
+.author-steps { display: grid; grid-template-columns: 48px 1fr; gap: 6px; padding-top: 4px; }
+.author-steps button:first-child { padding: 0; font-size: 1.5rem; text-align: center; }
+
+.author-menu .author-moment { display: grid; grid-template-columns: 18px 1fr; gap: 10px; scroll-margin: 130px 0 20px; }
+.author-moment i { font-style: normal; text-align: center; color: #ffd27a; }
+.author-menu .author-moment.is-done { background: #222c4e; color: #cdd6ee; }
+.author-menu .author-moment.is-done:hover { background: #3a4a7d; }
+.author-moment.is-done i { color: #8fd6a4; }
+
+/* ---------- the side quests ---------- */
+
+.author-gnomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.author-menu .author-gnomes button { padding: 7px 3px; font-size: 0.78rem; line-height: 1.2; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+.author-menu .author-gnomes .is-all { grid-column: 1 / -1; font-size: 0.98rem; }
+.author-gnomes i { display: block; margin-bottom: 2px; font-size: 1.3rem; font-style: normal; }
+.author-menu .author-gnomes small { font-size: 0.76rem; }
+.author-menu [aria-pressed="true"] small { color: inherit; }
+
+.author-menu .author-stage { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.author-stage span { flex-shrink: 0; color: #ff9d9d; letter-spacing: 1px; }
+
+/* ---------- the calendar ---------- */
+
+.author-dates { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.author-dates > button, .author-date { scroll-margin: 130px 0 20px; }
+
+.author-menu .author-date { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; }
+.author-date.is-plan {
+  padding: 9px 12px;
+  border: 1px dashed #56669a;
+  border-radius: 8px;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  color: #cdd6ee;
+}
+.author-when { display: block; font-size: 0.82rem; font-weight: 400; line-height: 1.15; text-align: center; }
+.author-when b { display: block; font-size: 1.35rem; font-weight: 700; }
+.author-menu .author-hint { color: #b9c4e4; font-size: 0.85rem; }
+
+/* which day it is now: under the tab of the menu, on every screen */
+.author-day {
+  position: fixed;
+  z-index: 60;
+  top: calc(30% + 50px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 58px;
+  overflow: hidden;
+  border-radius: 0 12px 12px 0;
+  background: #1a2340;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+.author-day button {
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: #f4ead5;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.author-day button:hover { background: #3a4a7d; }
+.author-day button:disabled { opacity: 0.35; cursor: default; }
+.author-day button:focus-visible { outline: 3px solid #ffd27a; outline-offset: -3px; }
+.author-day .is-arrow { font-size: 1.4rem; }
+.author-day .is-day { background: #ffd27a; color: #1a2340; }
+.author-day .is-day:hover { background: #ffe0a0; }
+.author-day .is-day b { display: block; font-size: 0.85rem; }
+
+/* ---------- the animations ---------- */
+
+.author-show { position: fixed; z-index: 200; inset: 0; overflow: auto; background: #0a0f1d; }
+/* above everything, also above the end of the survey */
+.author-day.author-player { z-index: 1100; top: 30%; width: 46px; opacity: 0.8; }
+.author-day.author-player:hover,
+.author-day.author-player:focus-within { opacity: 1; }
+.author-menu .author-animation { display: grid; grid-template-columns: 18px 1fr; gap: 10px; scroll-margin: 130px 0 20px; }
+.author-animation i { font-style: normal; text-align: center; color: #ffd27a; }

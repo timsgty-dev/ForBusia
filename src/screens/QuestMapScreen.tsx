@@ -314,7 +314,7 @@ export function QuestMapScreen() {
   return (
     <section className="screen quest-screen" aria-labelledby="quest-title">
       <header className="quest-header">
-        <a className="quest-back" href={hrefFor({ name: "quest" })} aria-label="К доске">
+        <a className="quest-back" href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
         <div className="quest-head-text">

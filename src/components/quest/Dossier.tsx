@@ -44,7 +44,7 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
         <div className="dossier-folder">
           <div className="dossier-paper">
             <div className="dossier-top">
-              <div className={`dossier-photo${item.look === "trace" ? " is-trace" : ""}`}>
+              <div className={"dossier-photo"}>
                 <span className="dossier-clip" aria-hidden="true" />
                 <EvidenceFace item={item} />
               </div>
