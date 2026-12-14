@@ -23,6 +23,8 @@ export type EvidenceLook =
   | "letter"
   | "snapshot"
   | "paper"
+  | "tram"
+  | "note"
   | "unknown";
 
 export type Evidence = {

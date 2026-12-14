@@ -19,6 +19,7 @@
 .has-note { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .has-note .note-icon { flex: none; }
 .market-panel .market-button { margin: 0; }
+.market-panel .is-quiet { background: #f0e4cb; color: #2b2620; }
 .market-button:disabled { opacity: 0.35; cursor: default; }
 .market-sheet h2 { margin: 4px 0 0; }
 .market-sheet small { color: var(--muted); }

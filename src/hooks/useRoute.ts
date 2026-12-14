@@ -11,9 +11,11 @@ export type Route =
   | { name: "mystery" }
   | { name: "quest" }
   | { name: "questIntro" }
-  | { name: "questMap" }
+  | { name: "questMap"; id?: string }
   | { name: "questMarket" }
   | { name: "questPaper" }
+  | { name: "questTram" }
+  | { name: "questYadviga" }
   | { name: "questTasks" }
   | { name: "questChats" }
   | { name: "questChat"; id: string }
@@ -33,8 +35,12 @@ function parseHash(hash: string): Route {
   if (clean === "/quest") return { name: "quest" };
   if (clean === "/quest/intro") return { name: "questIntro" };
   if (clean === "/quest/map") return { name: "questMap" };
+  const questPin = /^\/quest\/map\/([^/]+)$/.exec(clean);
+  if (questPin) return { name: "questMap", id: decodeURIComponent(questPin[1]) };
   if (clean === "/quest/rynek") return { name: "questMarket" };
   if (clean === "/quest/paper") return { name: "questPaper" };
+  if (clean === "/quest/tram") return { name: "questTram" };
+  if (clean === "/quest/yadviga") return { name: "questYadviga" };
   if (clean === "/quest/tasks") return { name: "questTasks" };
   if (clean === "/quest/chat") return { name: "questChats" };
   if (clean === "/quest/ideas") return { name: "questIdeas" };
@@ -60,9 +66,13 @@ export function hrefFor(route: Route): string {
   if (route.name === "mystery") return "#/events/mystery";
   if (route.name === "quest") return "#/quest";
   if (route.name === "questIntro") return "#/quest/intro";
-  if (route.name === "questMap") return "#/quest/map";
+  if (route.name === "questMap") {
+    return route.id ? `#/quest/map/${encodeURIComponent(route.id)}` : "#/quest/map";
+  }
   if (route.name === "questMarket") return "#/quest/rynek";
   if (route.name === "questPaper") return "#/quest/paper";
+  if (route.name === "questTram") return "#/quest/tram";
+  if (route.name === "questYadviga") return "#/quest/yadviga";
   if (route.name === "questTasks") return "#/quest/tasks";
   if (route.name === "questChats") return "#/quest/chat";
   if (route.name === "questIdeas") return "#/quest/ideas";
@@ -76,11 +86,19 @@ export function navigate(route: Route) {
   window.location.hash = hrefFor(route).slice(1);
 }
 
+/** The screen before this one, null after a reload. */
+let previous: Route | null = null;
+
+export const cameFrom = (name: Route["name"]) => previous?.name === name;
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
 
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
+    const onChange = (event: HashChangeEvent) => {
+      previous = parseHash(new URL(event.oldURL).hash);
+      setRoute(parseHash(window.location.hash));
+    };
     window.addEventListener("hashchange", onChange);
     if (!window.location.hash) {
       window.location.hash = "/";

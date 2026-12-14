@@ -2,7 +2,7 @@ import { appConfig } from "../config/app";
 import { questPaper, type RubricId } from "../config/questPaper";
 import { getZoneOffsetMs, wallTimeToUtcMs } from "../time/warsaw";
 
-const KEY = "kotik.quest.paper.v1";
+export const PAPER_KEY = "kotik.quest.paper.v1";
 
 /** photo — a data URL or "idb:…", see lib/paperPhotos. */
 export type PaperItem = { headline?: string; date?: string; text?: string; photo?: string };
@@ -20,7 +20,7 @@ export type PaperState = {
   /** It lies on the editor's desk, nothing can be changed any more. */
   sent: boolean;
   sentAt?: number;
-  /** The film about the editor has been shown: it plays only once. */
+  /** The film about the editor was watched to its last button: it plays only once. */
   filmSeen: boolean;
   /** It came back with his corrections, the morning after. */
   received: boolean;
@@ -60,7 +60,7 @@ function arrivesAt(sentAt: number): number {
 
 export function readPaper(): PaperState {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(PAPER_KEY) ?? "null");
     if (!parsed || typeof parsed !== "object") return fresh;
     const state: PaperState = { ...fresh, ...parsed };
     const arrived = state.sent && Date.now() >= arrivesAt(state.sentAt ?? 0);
@@ -73,7 +73,7 @@ export function readPaper(): PaperState {
 /** False when the phone has no room left for the photos. */
 export function writePaper(state: PaperState): boolean {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    window.localStorage.setItem(PAPER_KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;

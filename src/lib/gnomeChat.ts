@@ -3,6 +3,7 @@ import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
 import { gnomeTrust, offTopic } from "../config/questGnomeTalks";
 import type { ChatMessage } from "../storage/questChat";
 import { readGnome, type GnomeProgress } from "../storage/questGnomes";
+import { adContacts } from "./adContacts";
 import { answerTrust, deliverCheckIns, foundGnomes, plain, politePhrase } from "./gnomeTrust";
 
 /** Everyone she can write to now. */
@@ -10,6 +11,7 @@ export function openContacts(): ChatContact[] {
   deliverCheckIns();
   return [
     ...chatContacts,
+    ...adContacts().map(({ contact }) => contact),
     ...foundGnomes().map((g) => ({ ...g, hearts: readGnome(g.id).hearts })),
   ];
 }

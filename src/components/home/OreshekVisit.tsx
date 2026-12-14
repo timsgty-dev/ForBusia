@@ -190,6 +190,12 @@ export function OreshekVisit({
   // StrictMode runs effects twice in dev: the sounds must be scheduled once
   const soundsFor = useRef<Scene | null>(null);
 
+  const hearSecret = () => {
+    if (stepRef.current.step !== "psst") return;
+    sfxBubble();
+    goTo("howto");
+  };
+
   const goTo = (next: Step) => {
     stepRef.current = { step: next, at: performance.now() };
     setStep(next);
@@ -345,17 +351,19 @@ export function OreshekVisit({
                 key={bubble}
                 type="button"
                 className={`ov-bubble${step === "psst" ? " is-tappable" : ""}`}
-                onClick={() => {
-                  if (step !== "psst") return;
-                  sfxBubble();
-                  goTo("howto");
-                }}
+                onClick={hearSecret}
               >
                 {bubble}
                 {step === "psst" ? <small>{prank.tapMe}</small> : null}
               </button>
             ) : null}
-            <div ref={bodyRef} className="ov-body" aria-hidden="true">
+            {/* he says «tap me», so he can be tapped too */}
+            <div
+              ref={bodyRef}
+              className={`ov-body${step === "psst" ? " is-tappable" : ""}`}
+              aria-hidden="true"
+              onClick={hearSecret}
+            >
               <canvas ref={canvasRef} width={SPRITE_W} height={SPRITE_H} />
             </div>
           </div>

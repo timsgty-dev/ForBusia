@@ -5,11 +5,11 @@ import { NoteIcon } from "../components/quest/NoteIcon";
 import { PaperEditing } from "../components/quest/PaperEditing";
 import { PaperSafe } from "../components/quest/PaperSafe";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { PageSheet, StorySheet } from "../components/quest/StorySheet";
+import { PageSheet, SendSheet, StorySheet } from "../components/quest/StorySheet";
 import { questPaper as t, rubrics, safe } from "../config/questPaper";
-import { hrefFor, navigate } from "../hooks/useRoute";
+import { cameFrom, hrefFor, navigate } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
-import { isPaperOpen, isPaperReady, paperPages } from "../lib/questPaper";
+import { isPaperOpen, isPaperReady, isRubricReady, paperPages, rubricGaps } from "../lib/questPaper";
 import { sfxRustle, sfxWhoosh } from "../lib/sfx";
 import { preloadStrangerTheme } from "../lib/strangerTheme";
 import { editorSounds } from "../lib/editorFilm/sounds";
@@ -31,6 +31,8 @@ const isFilled = (story: Story) =>
 /** Chapter 2: they make a newspaper about their year, the editor corrects it. */
 export function QuestPaperScreen() {
   const [open] = useState(isPaperOpen);
+  // the card on the home screen leads here too
+  const [back] = useState(() => hrefFor({ name: cameFrom("home") ? "home" : "questTasks" }));
   const [paper, setPaper] = useState<PaperState>(readPaper);
   const [target, setTarget] = useState<Target | null>(null);
   const [page, setPage] = useState(0);
@@ -84,7 +86,6 @@ export function QuestPaperScreen() {
   }, [save]);
 
   const edit = (next: Target) => {
-    setSure(false);
     if (next.kind !== "newStory") {
       setTarget(next);
       return;
@@ -135,18 +136,23 @@ export function QuestPaperScreen() {
   };
 
   const send = () => {
-    // nothing can be changed afterwards, so it takes a second tap
-    if (!sure) {
-      setSure(true);
-      return;
-    }
+    setSure(false);
     const { stories, filmSeen } = readPaper();
     sfxWhoosh();
-    const sent = { stories: stories.filter(isFilled), sent: true, sentAt: Date.now() };
-    if (save({ ...sent, filmSeen: true })) {
+    if (save({ stories: stories.filter(isFilled), sent: true, sentAt: Date.now() })) {
       setPage(0);
       setInOffice(!filmSeen);
     }
+  };
+
+  const next = rubrics.find((one) => !isRubricReady(one, paper));
+  const isBegun = Object.values(paper.items).some(
+    (item) => item?.text?.trim() || item?.headline?.trim() || item?.photo,
+  );
+  const fillNext = () => {
+    if (!next) return;
+    setPage(paperPages(paper, true).findIndex((one) => one.rubrics.includes(next.id)));
+    edit({ kind: "rubric", id: next.id });
   };
 
   if (!open) return null;
@@ -160,7 +166,7 @@ export function QuestPaperScreen() {
   return (
     <section className="quest-page" aria-labelledby="paper-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">
+        <a className="tg-icon-btn" href={back} aria-label="Назад">
           ←
         </a>
         <h1 id="paper-title" className="tg-header-title">
@@ -187,7 +193,7 @@ export function QuestPaperScreen() {
             paper={paper}
             index={page}
             onIndex={setPage}
-            corrected={paper.received}
+            corrected={paper.received && paper.filmSeen}
             onEdit={paper.sent ? undefined : edit}
           />
         ) : (
@@ -217,6 +223,15 @@ export function QuestPaperScreen() {
           <a className="market-button" href={hrefFor({ name: "quest" })}>
             {t.toBoard}
           </a>
+        ) : paper.sent && !paper.filmSeen ? (
+          <>
+            <p>{paper.received ? t.peekReceived : t.peek}</p>
+            <button type="button" className="market-button" onClick={() => setInOffice(true)}>
+              <span className="has-note">
+                {t.peekAnswer} <NoteIcon />
+              </span>
+            </button>
+          </>
         ) : paper.received ? (
           <>
             <p>{t.received}</p>
@@ -236,10 +251,20 @@ export function QuestPaperScreen() {
         ) : isPaperReady(paper) ? (
           <>
             <p>{t.ready}</p>
-            <button type="button" className="market-button" onClick={send}>
+            <button type="button" className="market-button" onClick={() => setSure(true)}>
               <span className="has-note">
-                {sure ? t.sendSure : t.send} {paper.filmSeen ? null : <NoteIcon />}
+                {t.send} {paper.filmSeen ? null : <NoteIcon />}
               </span>
+            </button>
+          </>
+        ) : isBegun && next ? (
+          <>
+            <p>
+              {t.readyCount} {rubrics.filter((one) => isRubricReady(one, paper)).length} из{" "}
+              {rubrics.length}. {next.title}. {t.missing} {rubricGaps(next, paper).join(", ")}
+            </p>
+            <button type="button" className="market-button is-quiet" onClick={fillNext}>
+              {t.fillNext}
             </button>
           </>
         ) : (
@@ -285,6 +310,7 @@ export function QuestPaperScreen() {
           onRemove={ownPageId ? () => removePage(ownPageId) : undefined}
         />
       ) : null}
+      {sure ? <SendSheet onSend={send} onClose={() => setSure(false)} /> : null}
       {atSafe ? (
         <PaperSafe
           hasPaper={paper.started}
@@ -301,7 +327,11 @@ export function QuestPaperScreen() {
         <PaperEditing
           paper={paper}
           onClose={() => setInOffice(false)}
-          onFinish={() => setInOffice(false)}
+          onFinish={() => {
+            // left earlier, it starts again: only its last button counts
+            save({ filmSeen: true });
+            setInOffice(false);
+          }}
         />
       ) : null}
     </section>

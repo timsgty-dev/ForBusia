@@ -1159,3 +1159,11 @@
   font-weight: 800;
   text-decoration: none;
 }
+
+/* at the end of the rules: the quest comes back from a copy */
+.quest-restore-open { min-height: var(--tap); margin-bottom: 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
+.quest-restore { margin: 4px 0 14px; padding-top: 12px; border-top: 1px solid #e3d8bd; text-align: left; }
+.quest-restore p { margin: 0 0 10px; }
+.quest-restore button { width: 100%; min-height: 48px; margin-bottom: 12px; border: 2px solid #cbb892; border-radius: 10px; background: #faf5e9; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.quest-restore label { display: grid; gap: 4px; font-size: 0.9rem; }
+.quest-restore textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #cbb892; border-radius: 10px; font: inherit; font-size: 16px; }

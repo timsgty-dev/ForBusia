@@ -28,7 +28,6 @@ export const questIntro = {
   title: "Незнакомец из Вроцлава",
   text: "Ни имени. Ни лица. Только красная нить.",
   openLabel: "Открыть дело",
-  skipLabel: "Пропустить",
   hint: "Посвети вокруг",
   marks: [
     { text: "ты близко", x: 16, y: 47, tilt: -8 },

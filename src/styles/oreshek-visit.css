@@ -21,6 +21,11 @@
   transform-origin: 50% 100%;
 }
 
+.ov-body.is-tappable {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 .ov-body canvas {
   display: block;
   width: 100%;

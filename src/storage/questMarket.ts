@@ -10,11 +10,20 @@ export type MarketState = {
   asked: string[];
   /** The gnome has told about his friends. */
   told: boolean;
-  /** The three photos are deciphered and hang on the board. */
+  /** All the traces are found in the lab: the film is waiting. */
+  compared: boolean;
+  /** The film was watched to its last button: the clue hangs on the board. */
   decoded: boolean;
 };
 
-const fresh: MarketState = { photos: {}, scene: null, asked: [], told: false, decoded: false };
+const fresh: MarketState = {
+  photos: {},
+  scene: null,
+  asked: [],
+  told: false,
+  compared: false,
+  decoded: false,
+};
 
 export function readMarket(): MarketState {
   try {

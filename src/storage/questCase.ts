@@ -6,7 +6,7 @@ const KEY = "kotik.quest.case.v1";
 export type CaseStep = "board" | "hello" | "envelope" | "useful" | "filed" | "chat" | "done";
 
 export type CaseState = {
-  /** «Начать» was tapped once: the prologue has played, now it leads to the board. */
+  /** The prologue was watched to its last button: now «Начать» leads to the board. */
   opened: boolean;
   step: CaseStep;
   photos: Partial<Record<ShotId, string>>;

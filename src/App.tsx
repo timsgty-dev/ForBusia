@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { ComplimentPopup } from "./components/ComplimentPopup";
+import { LoadGuard } from "./components/LoadGuard";
 import { PreviewBar } from "./components/PreviewBar";
 import { appConfig } from "./config/app";
 import { busiSection } from "./config/busi";
@@ -21,7 +22,7 @@ import { MenuScreen } from "./screens/MenuScreen";
 import { RecipeScreen } from "./screens/RecipeScreen";
 import { SurveyAnswersScreen } from "./screens/SurveyAnswersScreen";
 import { SurveyDayScreen } from "./screens/SurveyDayScreen";
-import { readCase, writeCase } from "./storage/questCase";
+import { readCase } from "./storage/questCase";
 import { isClockMoved, takeAuthorJump } from "./lib/authorClock";
 import { isMysteryOpen } from "./lib/upcomingEvents";
 import { getBusiDays } from "./time/busiDays";
@@ -42,8 +43,9 @@ function readPreview() {
 
 // Quest is a secret: until the «mystery» banner appears its screens stay shut,
 // and shared screens must not mention it.
+const loadQuest = () => import("./screens/QuestRoutes");
 const QuestRoutes = lazy(() =>
-  import("./screens/QuestRoutes").then((m) => ({
+  loadQuest().then((m) => ({
     default: m.QuestRoutes,
   })),
 );
@@ -140,6 +142,12 @@ export default function App() {
 
   const questOpen = openAlways || isMysteryOpen(nowMs);
   const isQuest = questOpen && route.name.startsWith("quest");
+
+  // ready before she taps, so that a weak connection does not stop her there
+  useEffect(() => {
+    if (questOpen) loadQuest().catch(() => {});
+  }, [questOpen]);
+
   // these screens paint the whole viewport themselves
   const isWide = route.name === "home" || isQuest;
 
@@ -178,14 +186,16 @@ export default function App() {
       onStart={
         questOpen
           ? () => {
-              // the prologue plays once, after the very first tap
-              const saved = readCase();
-              if (!saved.opened) writeCase({ ...saved, opened: true });
-              navigate({ name: saved.opened ? "quest" : "questIntro" });
+              // the prologue plays until it has been watched to its last button
+              navigate({ name: readCase().opened ? "quest" : "questIntro" });
             }
           : undefined
       }
-      eventCard={<HomeEventCard nowMs={nowMs} />}
+      eventCard={
+        <LoadGuard quiet>
+          <HomeEventCard nowMs={nowMs} />
+        </LoadGuard>
+      }
     />
   );
 
@@ -235,7 +245,7 @@ export default function App() {
         💙
       </span>
       <PreviewBar preview={preview} />
-      {screen}
+      <LoadGuard key={isQuest ? "quest" : route.name}>{screen}</LoadGuard>
       {afterAuthorJump ? null : <ComplimentPopup />}
       {AuthorMenu && (isQuest || route.name === "home" || isClockMoved()) ? (
         <Suspense fallback={null}>

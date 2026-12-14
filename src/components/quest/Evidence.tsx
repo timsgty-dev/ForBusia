@@ -1,9 +1,13 @@
 import type { Evidence } from "../../config/questIdeas";
 import { questPaper } from "../../config/questPaper";
+import { questTram } from "../../config/questTram";
+import { thiefNote } from "../../config/questYadviga";
 import { projectLatLon, wroclawMap } from "../../data/wroclawMap";
 import { assetUrl } from "../../lib/assets";
 import { snapshotUrl } from "../../lib/flashFilm/snapshot";
 import "../../styles/quest-paper.css";
+import "../../styles/quest-tram.css";
+import "../../styles/quest-yadviga.css";
 
 /** Looks of the evidence; every size is in --u, so a card scales as a whole. */
 
@@ -171,6 +175,33 @@ export function EvidenceFace({ item }: { item: Evidence }) {
             </g>
           </svg>
           <i>{item.caption}</i>
+        </span>
+      );
+    case "note":
+      return (
+        <span className="ev-note">
+          {thiefNote.map((line) => (
+            <span key={line}>
+              {[...line].map((letter, i) => (
+                <i key={i}>{letter}</i>
+              ))}
+            </span>
+          ))}
+        </span>
+      );
+    case "tram":
+      return (
+        <span className="ev-tram">
+          <small>{questTram.ticket.line}</small>
+          <b>{item.caption}</b>
+          <small>Ученический</small>
+          <svg viewBox="0 0 60 14" aria-hidden="true">
+            <g fill="#8a5a32">
+              <circle cx="12" cy="7" r="5" />
+              <circle cx="30" cy="7" r="5" />
+              <circle cx="48" cy="7" r="5" />
+            </g>
+          </svg>
         </span>
       );
     case "map":

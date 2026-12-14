@@ -23,7 +23,7 @@
   border-radius: 16px;
   background:
     radial-gradient(circle at 12% 0, rgba(255, 205, 120, 0.26), transparent 58%),
-    linear-gradient(150deg, #34213a, #4a1322 70%, #5c131d);
+    linear-gradient(150deg, #2f1f4d, #54297a 70%, #6a3796);
   box-shadow: 0 10px 22px rgba(3, 6, 14, 0.6), inset 0 0 0 1px rgba(255, 217, 138, 0.35);
 }
 
@@ -118,14 +118,14 @@ a.task-row:hover { background: #212c50; }
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #2a3763;
+  background: color-mix(in srgb, var(--kind) 62%, #18213d);
   font-size: 1.15rem;
   font-style: normal;
 }
 .task-row > span { flex: 1; min-width: 0; color: #bcc6e0; font-size: 0.88rem; line-height: 1.35; }
 .task-row strong { display: block; color: #fff6e0; font-size: 1rem; }
 .task-row > b { flex: none; color: #ffd98a; font-size: 1.3rem; }
-.is-side .task-row > i { background: #1f4d3d; }
+.task-row em { display: block; margin-top: 2px; color: #ff9a9d; font-style: normal; font-weight: 800; }
 .is-locked .task-row strong { color: #bcc6e0; }
 .is-locked .task-row > i { opacity: 0.6; }
 .is-done .task-row > i { background: #24543f; color: #a9ebc1; font-weight: 900; }

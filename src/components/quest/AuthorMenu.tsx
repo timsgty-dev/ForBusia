@@ -23,6 +23,12 @@ import {
   returnToToday,
   saveMoment,
   setGnomes,
+  setTram,
+  setYadviga,
+  yadvigaStage,
+  yadvigaStages,
+  tramStage,
+  tramStages,
   travelTo,
   type Save,
 } from "../../lib/questMoments";
@@ -429,6 +435,8 @@ function SideQuests({ attempt }: TabProps) {
       return { ...gnome, stage, hearts: stage >= 2 ? readGnome(gnome.id).hearts : null };
     }),
   );
+  const [tramAt] = useState(tramStage);
+  const [yadvigaAt] = useState(yadvigaStage);
   const [picked, setPicked] = useState(() => window.sessionStorage.getItem(GNOME_KEY) ?? ALL);
   const one = gnomes.find((gnome) => gnome.id === picked);
   const chosen = one ? [one] : gnomes;
@@ -441,6 +449,37 @@ function SideQuests({ attempt }: TabProps) {
 
   return (
     <>
+      <h3>Случайный маршрут</h3>
+      {tramAt === null ? <p className="author-hint">Рейс ушёл: сейчас уже после 31 декабря.</p> : null}
+      {tramStages.map((stage, i) => (
+        <button
+          key={stage.title}
+          type="button"
+          className="author-stage"
+          aria-current={tramAt === i ? "step" : undefined}
+          onClick={() => attempt(setTram(i))}
+        >
+          {stage.title}
+        </button>
+      ))}
+      <p className="author-hint">
+        Глава 1 и газета засчитаются, если ещё не пройдены. Как рейс уходит, видно на вкладке
+        «Даты»: 1 января.
+      </p>
+
+      <h3>Секретный ингредиент</h3>
+      {yadvigaStages.map((stage, i) => (
+        <button
+          key={stage.title}
+          type="button"
+          className="author-stage"
+          aria-current={yadvigaAt === i ? "step" : undefined}
+          onClick={() => attempt(setYadviga(i))}
+        >
+          {stage.title}
+        </button>
+      ))}
+
       <h3>Гномы</h3>
       <p className="author-hint">
         Найдено {gnomes.filter((gnome) => gnome.stage >= 2).length} из {gnomes.length}, друзей{" "}

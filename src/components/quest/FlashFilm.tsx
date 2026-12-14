@@ -8,7 +8,13 @@ import type { MarketState } from "../../storage/questMarket";
 import { FilmScreen, inTime, type FilmSpec } from "./FilmScreen";
 import "../../styles/quest-paper.css";
 
-type Props = { photos: MarketState["photos"]; onFinish: () => void };
+type Props = {
+  photos: MarketState["photos"];
+  /** Watched to the last button. */
+  onFinish: () => void;
+  /** Left before the end. */
+  onClose: () => void;
+};
 
 const filmOf = (photos: MarketState["photos"]): FilmSpec => ({
   label: t.label,
@@ -25,7 +31,7 @@ const filmOf = (photos: MarketState["photos"]): FilmSpec => ({
 });
 
 /** «Вспышка»: after the third photo she learns who has been taking pictures of whom. */
-export function FlashFilm({ photos, onFinish }: Props) {
+export function FlashFilm({ photos, onFinish, onClose }: Props) {
   const [film] = useState(() => filmOf(photos));
-  return <FilmScreen film={film} onFinish={onFinish} onClose={onFinish} />;
+  return <FilmScreen film={film} onFinish={onFinish} onClose={onClose} />;
 }

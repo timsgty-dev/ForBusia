@@ -16,6 +16,12 @@ import { isMarketDone, isMarketOpen } from "./questMarket";
 /** Set by the author menu: a chapter can be seen before its date. Only on the dev server. */
 const EARLY_KEY = "kotik.quest.early.v1";
 
+/** The ads can be read: the newspaper is back, and the film about the editor was watched. */
+export function areAdsOpen(): boolean {
+  const { received, filmSeen } = readPaper();
+  return received && filmSeen && isPaperOpen();
+}
+
 export function keepPaperDate() {
   window.localStorage.removeItem(EARLY_KEY);
 }
@@ -35,13 +41,19 @@ export function isPaperOpen(): boolean {
   return isTime && isMarketOpen() && isMarketDone(readMarket());
 }
 
-export function isRubricReady(rubric: Rubric, paper: PaperState): boolean {
+/** What the rubric still lacks: «Не хватает: …». */
+export function rubricGaps(rubric: Rubric, paper: PaperState): string[] {
   const item = paper.items[rubric.id];
-  return Boolean(
-    item?.text?.trim() &&
-      (!rubric.photo || item.photo) &&
-      (!rubric.headline || item.headline?.trim()),
-  );
+  const { headline, text, photo } = questPaper.gaps;
+  return [
+    ...(rubric.headline && !item?.headline?.trim() ? [headline] : []),
+    ...(item?.text?.trim() ? [] : [text]),
+    ...(rubric.photo && !item?.photo ? [photo] : []),
+  ];
+}
+
+export function isRubricReady(rubric: Rubric, paper: PaperState): boolean {
+  return rubricGaps(rubric, paper).length === 0;
 }
 
 export function isPaperReady(paper: PaperState): boolean {

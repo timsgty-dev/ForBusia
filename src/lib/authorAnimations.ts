@@ -51,4 +51,6 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "decoding", chapter: "Глава 1", title: "Расшифровка снимков" },
   { id: "flash", chapter: "Глава 1", title: "Фильм «Вспышка»" },
   { id: "editor", chapter: "Глава 2", title: "Фильм «За циферблатом»" },
+  { id: "tram", chapter: "Дополнительно", title: "Билетный автомат", note: "Нажми «Получить билет»." },
+  { id: "kitchen", chapter: "Дополнительно", title: "Тёмная кухня", note: "Води пальцем: это фонарик." },
 ];

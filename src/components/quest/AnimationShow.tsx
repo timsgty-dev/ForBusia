@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import { plannedEvents, type PlannedEvent } from "../../config/events";
 import { surveyQuestions } from "../../config/survey";
 import type { AuthorAnimation } from "../../lib/authorAnimations";
+import { drawLine } from "../../lib/questTram";
+import { tramLines } from "../../config/questTram";
+import type { TraceId } from "../../config/questYadviga";
 import { sampleMarket, samplePaper } from "../../lib/questMoments";
 import { silenceQuestMusic } from "../../lib/questMusic";
 import { sfxWhoosh } from "../../lib/sfx";
@@ -17,11 +20,15 @@ import { SurveyFinale } from "../SurveyFinale";
 import { Decoding } from "./Decoding";
 import { FlashFilm } from "./FlashFilm";
 import { Interrogation } from "./Interrogation";
+import { NightKitchen } from "./NightKitchen";
 import { PaperEditing } from "./PaperEditing";
+import { TicketMachine } from "./TicketMachine";
 import "../../styles/quest.css";
 import "../../styles/quest-noir.css";
 import "../../styles/quest-market.css";
 import "../../styles/quest-paper.css";
+import "../../styles/quest-tram.css";
+import "../../styles/quest-yadviga.css";
 
 type Props = {
   animation: AuthorAnimation;
@@ -120,6 +127,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <Flash onDone={onDone} />;
     case "editor":
       return <Editor onDone={onDone} />;
+    case "kitchen":
+      return <Kitchen onDone={onDone} />;
+    case "tram":
+      return <Tickets onDone={onDone} />;
     default:
       return null;
   }
@@ -223,7 +234,35 @@ function Lab({ onDone }: Done) {
 
 function Flash({ onDone }: Done) {
   const [{ photos }] = useState(sampleMarket);
-  return <FlashFilm photos={photos} onFinish={onDone} />;
+  return <FlashFilm photos={photos} onFinish={onDone} onClose={onDone} />;
+}
+
+function Kitchen({ onDone }: Done) {
+  const [found, setFound] = useState<TraceId[]>([]);
+  return (
+    <section className="quest-page is-tram is-yadviga">
+      <div className="tr-body">
+        <NightKitchen found={found} onFind={(id) => setFound([...found, id])} onNext={onDone} />
+      </div>
+    </section>
+  );
+}
+
+function Tickets({ onDone }: Done) {
+  const [drawn, setDrawn] = useState<number[]>([]);
+  const last = drawn[drawn.length - 1];
+  return (
+    <section className="quest-page is-tram">
+      <div className="tr-body">
+        <TicketMachine
+          line={tramLines.find(({ n }) => n === last)}
+          redrawn={drawn.length > 1}
+          onDraw={() => setDrawn([...drawn, drawLine(last).line])}
+          onAgree={onDone}
+        />
+      </div>
+    </section>
+  );
 }
 
 function Editor({ onDone }: Done) {

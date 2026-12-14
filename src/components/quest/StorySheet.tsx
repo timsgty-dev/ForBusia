@@ -35,13 +35,48 @@ export function Sheet({ label, onClose, children }: SheetProps) {
   );
 }
 
+/** A question that has just appeared cannot be answered by the same double tap. */
+const READ_MS = 700;
+
+/** True a moment after `asked` becomes true. */
+function useHadTimeToRead(asked: boolean) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = window.setTimeout(() => setReady(true), READ_MS);
+    return () => window.clearTimeout(timer);
+  }, [asked]);
+  return ready;
+}
+
 /** Deleting takes a second tap. */
 function RemoveButton({ onRemove }: { onRemove: () => void }) {
   const [sure, setSure] = useState(false);
+  const ready = useHadTimeToRead(sure);
+  const onClick = () => {
+    if (!sure) setSure(true);
+    else if (ready) onRemove();
+  };
   return (
-    <button type="button" className="is-danger" onClick={sure ? onRemove : () => setSure(true)}>
+    <button type="button" className="is-danger" onClick={onClick}>
       {sure ? t.removeSure : t.remove}
     </button>
+  );
+}
+
+/** Nothing can be changed afterwards, so she is asked. */
+export function SendSheet({ onSend, onClose }: { onSend: () => void; onClose: () => void }) {
+  const ready = useHadTimeToRead(true);
+  return (
+    <Sheet label={t.sendSure} onClose={() => ready && onClose()}>
+      <p>{t.sendNote}</p>
+      <button type="button" className="market-button" disabled={!ready} onClick={onSend}>
+        {t.sendYes}
+      </button>
+      <button type="button" className="quest-sheet-close" onClick={() => ready && onClose()}>
+        {t.sendNo}
+      </button>
+    </Sheet>
   );
 }
 

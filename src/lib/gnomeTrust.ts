@@ -10,6 +10,7 @@ import { readQuestDone } from "../storage/quest";
 import { readChat, writeChat } from "../storage/questChat";
 import { readGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
+import { adContacts } from "./adContacts";
 
 const ERRAND_HEARTS = 4;
 const MAX_HEARTS = 5;
@@ -139,13 +140,14 @@ export function deliverCheckIns() {
 }
 
 export function hasNews(id: string): boolean {
+  if (adContacts().some((ad) => ad.news && ad.contact.id === id)) return true;
   return readGnome(id).checkIn === "new";
 }
 
 /** Somebody has written to her and she has not looked yet. */
 export function anyNews(): boolean {
   deliverCheckIns();
-  return foundGnomes().some((g) => hasNews(g.id));
+  return adContacts().some((ad) => ad.news) || foundGnomes().some((g) => hasNews(g.id));
 }
 
 /** Things given by the gnomes with five hearts; they stay even after a quarrel. */

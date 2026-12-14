@@ -1,5 +1,6 @@
 import { markerMeta, markerOrder, questRulesConfig } from "../../config/questMarkers";
 import { QuestPinIcon } from "./QuestPin";
+import { RestoreQuest } from "./RestoreQuest";
 
 /** Sample faces for the legend pins. */
 const sampleEmoji: Record<string, string> = {
@@ -45,6 +46,8 @@ export function QuestRulesSheet({ onClose }: Props) {
             );
           })}
         </ol>
+
+        <RestoreQuest />
 
         <button type="button" className="quest-sheet-close" onClick={onClose}>
           Понятно

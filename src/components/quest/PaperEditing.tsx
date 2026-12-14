@@ -49,7 +49,8 @@ const filmOf = (paper: PaperState): FilmSpec => ({
   end: FILM_END,
   lines: t.lines,
   finishAt: t.finishAt,
-  finish: t.finish,
+  // seen only the next day: there is nothing to wait for any more
+  finish: paper.received ? questPaper.backAnswer : t.finish,
   endsOnPaper: true,
   picture: async () => {
     const [photos] = await Promise.all([inTime(loadPhotos(paper)), inTime(loadFonts())]);

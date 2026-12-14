@@ -1,0 +1,82 @@
+/* Side task «Секретный ингредиент»: the dark kitchen, the recipe, baking. Goes on top of quest-tram.css. */
+
+.quest-page.is-yadviga { background: linear-gradient(#14292b, #23474a 70%, #315b58); }
+.is-yadviga .tr-error, .is-yadviga p { text-wrap: pretty; }
+
+/* ---------- the kitchen ---------- */
+
+.yk-kitchen { display: grid; gap: 10px; text-align: center; }
+/* the finger moves the light, not the page */
+.yk-kitchen svg { display: block; width: 100%; max-height: 54vh; border-radius: 16px; background: #070b18; touch-action: none; cursor: none; box-shadow: 0 14px 28px rgba(3, 10, 12, 0.5); }
+.yk-night { pointer-events: none; transition: opacity 1s ease 0.5s; }
+.is-lit .yk-night { opacity: 0.12; }
+.yk-kitchen svg.is-lit { cursor: auto; }
+.yk-spot { outline: none; }
+.yk-spot circle { fill: transparent; stroke: transparent; stroke-width: 4; stroke-dasharray: 7 6; transition: stroke 0.3s; }
+.yk-spot.is-found circle { stroke: #ffd27a; }
+.yk-spot:focus-visible circle { stroke: #fff; stroke-dasharray: none; }
+.tr-body .yk-count { color: #cfe0dc; font-size: 0.92rem; }
+.tr-body .yk-say { min-height: 4.4em; font-size: 1.05rem; }
+
+/* ---------- the recipe ---------- */
+
+.yk-recipe { padding: 18px 20px; border-radius: 4px; background: linear-gradient(#f3c1c9 6px, transparent 6px), #fdf4df; color: #2f2430; box-shadow: 0 12px 26px rgba(3, 10, 12, 0.45); transform: rotate(-0.8deg); }
+.yk-recipe h2 { margin: 4px 0 2px; font: 400 1.5rem/1.2 "Yeseva One", Georgia, serif; }
+.yk-recipe ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.yk-recipe li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; border-bottom: 1px solid #d9c6a8; }
+.yk-recipe b { flex: none; }
+.yk-recipe .is-stolen span { display: flex; align-items: center; gap: 8px; }
+.yk-recipe svg { width: 108px; }
+.yk-recipe em { color: #b3202c; font-style: normal; font-weight: 800; }
+.tr-body .yk-instead { margin-top: 10px; color: #1c5d8a; font: 700 1.6rem/1.15 Caveat, "Segoe Print", cursive; animation: yk-write 0.5s ease-out; }
+@keyframes yk-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+.yk-swaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 auto; padding: 0; border: 0; }
+.yk-swaps legend { padding: 0 0 8px; font-weight: 800; }
+.yk-swaps button { display: grid; justify-items: center; gap: 2px; min-height: 84px; padding: 10px 4px; border: 0; border-radius: 12px; background: #16333a; color: #f4ead5; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.yk-swaps button:hover { background: #1c4048; }
+.yk-swaps i { font-size: 1.9rem; font-style: normal; line-height: 1.2; }
+.yk-swaps [aria-pressed="true"] { background: #fdf4df; color: #2f2430; }
+
+/* ---------- baking ---------- */
+
+.yk-baking { display: grid; gap: 14px; }
+.yk-baking .tr-line li { background: #23474a; }
+.yk-baking .tr-line .is-passed { background: #ffd27a; }
+.yk-baking .tr-line .is-now { border-color: #ffd27a; transform: scale(1.25); }
+.yk-step { display: grid; align-content: start; gap: 10px; min-height: 250px; box-sizing: border-box; padding: 20px; border-radius: 4px; background: linear-gradient(#f3c1c9 6px, transparent 6px), #fdf4df; color: #2f2430; box-shadow: 0 12px 26px rgba(3, 10, 12, 0.4); font-size: 1.12rem; animation: yk-in 0.25s ease-out; }
+.yk-step h2 { margin: 0; font: 400 1.6rem/1.2 "Yeseva One", Georgia, serif; }
+.yk-start-timer, .yk-timer button { min-height: 48px; padding: 6px 14px; border: 2px solid #2f2430; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
+.yk-start-timer { margin-top: 8px; }
+.yk-timer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; margin-top: 8px; }
+.yk-timer p { font: 700 3.4rem/1 Fredoka, Nunito, sans-serif; font-variant-numeric: tabular-nums; }
+.yk-timer small { grid-column: 1 / -1; color: #6b5868; font-size: 0.88rem; }
+.yk-timer.is-over p { color: #b3202c; font-size: 2.4rem; animation: yk-ring 0.12s linear 14 alternate; }
+@keyframes yk-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes yk-ring { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+
+/* ---------- the mark ---------- */
+
+.yk-show { margin-block: auto; }
+.yk-show > span { font-size: 5rem; line-height: 1.1; }
+.yk-mark { position: relative; width: max-content; margin: 10px auto 18px; }
+.yk-mark .tr-shot { width: 236px; }
+.yk-mark > b { position: absolute; right: -34px; bottom: -14px; display: grid; place-items: center; width: 92px; height: 92px; border: 4px solid #c8242b; border-radius: 50%; background: #fdf4df; color: #c8242b; font: 700 3.2rem/1 Caveat, "Segoe Print", cursive; transform: rotate(9deg); animation: yk-stamp 0.35s cubic-bezier(0.3, 0, 0.2, 1) 0.5s backwards; }
+@keyframes yk-stamp { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } }
+.tr-body .yk-grade { font-size: 1.12rem; }
+
+/* ---------- the thief's note on the board ---------- */
+
+.ev-note { position: relative; display: block; box-sizing: border-box; width: calc(var(--u) * 25); padding: calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 3); background: repeating-linear-gradient(transparent 0 calc(var(--u) * 3.4), #b9cfe0 calc(var(--u) * 3.4) calc(var(--u) * 3.6)), #fbf8ee; color: #2c3444; font: 700 calc(var(--u) * 6.4) / 1.05 Caveat, "Segoe Print", cursive; text-align: left; clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 100%, 84% 95%, 74% 99%, 62% 95%, 50% 100%, 38% 96%, 24% 100%, 12% 95%, 0 99%); }
+.ev-note span { display: block; white-space: nowrap; }
+/* letters jump a little: written on the knee */
+.ev-note i { display: inline-block; font-style: normal; }
+.ev-note i:nth-child(3n) { transform: translateY(5%) rotate(-5deg); }
+.ev-note i:nth-child(4n + 1) { transform: translateY(-6%) rotate(4deg); }
+.ev-note i:nth-child(5n) { transform: translateY(4%) scale(1.08); }
+.ev-note span + span { padding-left: 22%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-instead, .yk-step, .yk-timer p, .yk-mark > b { animation: none; }
+  .yk-night { transition: none; }
+}

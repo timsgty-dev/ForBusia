@@ -69,10 +69,18 @@ const fullBox: View = {
   h: wroclawMap.height,
 };
 
-export function QuestMapScreen() {
+/** This close the pin of one task is shown: its streets around it. */
+const FOCUS_SHARE = 0.12;
+
+type Props = {
+  /** The task she came for: its card is open and the map shows this place. */
+  focusId?: string;
+};
+
+export function QuestMapScreen({ focusId }: Props) {
   const [done, setDone] = useState<string[]>(readQuestDone);
   const [city] = useState(cityPoints);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(focusId ?? null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const nowMs = useTicker(15_000);
@@ -113,6 +121,13 @@ export function QuestMapScreen() {
     };
   }, [pins]);
 
+  const firstBox = useMemo<View>(() => {
+    const pin = pins.find(({ point }) => point.id === focusId);
+    if (!pin) return pinsBox;
+    const side = wroclawMap.width * FOCUS_SHARE;
+    return { x: pin.x - side / 2, y: pin.y - side / 2, w: side, h: side };
+  }, [pins, pinsBox, focusId]);
+
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -129,7 +144,7 @@ export function QuestMapScreen() {
       if (next.w < 10 || next.h < 10) return;
       setSize(next);
       setView((prev) => {
-        if (!prev) return fitView(next, pinsBox);
+        if (!prev) return fitView(next, firstBox);
         // same zoom, same center (e.g. when the phone is rotated)
         const h = prev.w * (next.h / next.w);
         return { ...prev, y: prev.y + (prev.h - h) / 2, h };
@@ -137,7 +152,7 @@ export function QuestMapScreen() {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pinsBox]);
+  }, [firstBox]);
 
   const minW = wroclawMap.width / MAX_ZOOM;
   const maxW = useMemo(

@@ -31,6 +31,7 @@ import {
   type RinkMusic,
   type TenseMusic,
 } from "../lib/sfx";
+import { readCase, writeCase } from "../storage/questCase";
 import voice1 from "../assets/quest/voice/line1.mp3";
 import voice2 from "../assets/quest/voice/line2.mp3";
 import voice3 from "../assets/quest/voice/line3.mp3";
@@ -179,7 +180,7 @@ export function QuestIntroScreen({ from, onDone }: Props) {
     const s = sound.current;
     const timers: number[] = [];
     const at = (ms: number, play: () => void) => timers.push(window.setTimeout(play, ms));
-    // the rink music must not play on after a skip
+    // the rink music must not play on in the city
     if (scene !== "rink" && scene !== "lightsOut") {
       pending.current.rink?.();
       s.rink?.stop();
@@ -328,6 +329,8 @@ export function QuestIntroScreen({ from, onDone }: Props) {
 
   const open = () => {
     sfxTap();
+    // only now the prologue is over: left earlier, it starts again
+    if (!onDone) writeCase({ ...readCase(), opened: true });
     setOpening(true);
   };
   const words = textOf(scene);
@@ -383,11 +386,6 @@ export function QuestIntroScreen({ from, onDone }: Props) {
         <a href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
-        {scene === "case" ? null : (
-          <button type="button" onClick={() => setScene("case")}>
-            {questIntro.skipLabel}
-          </button>
-        )}
       </nav>
 
       {scene === "case" ? (

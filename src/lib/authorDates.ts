@@ -1,6 +1,7 @@
 import { appConfig } from "../config/app";
 import { plannedEvents } from "../config/events";
 import { questPaper } from "../config/questPaper";
+import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
 import { getBusiDays } from "../time/busiDays";
 import { wallStringToUtcMs } from "../time/warsaw";
@@ -83,6 +84,24 @@ function appDates(): AuthorDate[] {
       needs: "paperSent",
     });
   }
+  const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true };
+  dates.push(
+    {
+      ...tram,
+      id: "tram-last",
+      at: at(questTram.until) - 12 * 3_600_000,
+      title: questTram.title,
+      note: "Последний день, чтобы сесть в трамвай.",
+    },
+    {
+      ...tram,
+      id: "tram-gone",
+      at: at(questTram.until),
+      title: "Рейс ушёл",
+      note: "Кто не успел, остался без билета.",
+      hash: hash({ name: "questTram" }),
+    },
+  );
   return dates;
 }
 
@@ -95,7 +114,6 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 });
 
 export const storyDates = (): AuthorDate[] => [
-  story("2026-12-31", "Случайный трамвай", { note: "Последний день для поездки.", side: true }),
   story("2027-01-04", "Глава 3: Кино", { draft: true }),
   story("2027-01-05", "Гоша, лицей № 14", { side: true }),
   story("2027-01-11", "Даник, лицей № 14", { side: true }),
@@ -109,7 +127,6 @@ export const storyDates = (): AuthorDate[] => [
 
 /** Side quests of the plot that have no day of their own. */
 export const undatedSideQuests = [
-  { title: "Секретный ингредиент", note: "Из объявления Ядвиги в газете." },
   { title: "Его любимый фильм", note: "Киновечер и сцена после титров." },
 ];
 

@@ -1254,3 +1254,44 @@ export function playVoice(url: string): () => void {
     }
   };
 }
+
+/** The bell of a tram: «дзынь-дзынь». */
+export function sfxTramBell(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  for (const gap of [0, 0.24]) {
+    const at = r.now + delayS + gap;
+    tone(at, 1245, { peak: 0.16, attack: 0.002, length: 0.9 });
+    tone(at, 2960, { peak: 0.07, attack: 0.002, length: 0.5 });
+    tone(at, 4410, { peak: 0.03, attack: 0.002, length: 0.25 });
+  }
+}
+
+/** One card of an old departure board falls over. */
+export function sfxFlap() {
+  const r = ready();
+  if (!r) return;
+  hiss(r.now, { from: 1800 + Math.random() * 900, q: 2, peak: 0.09, length: 0.035 });
+}
+
+/** The punch bites through a ticket. */
+export function sfxPunch(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { from: 2600, q: 3, peak: 0.25, length: 0.04 });
+  tone(at + 0.05, 190, { peak: 0.25, length: 0.16, slideTo: 80 });
+}
+
+/** The kitchen timer: three short bursts of a small bell. */
+export function sfxKitchenTimer() {
+  const r = ready();
+  if (!r) return;
+  for (let burst = 0; burst < 3; burst += 1) {
+    for (let hit = 0; hit < 6; hit += 1) {
+      const at = r.now + burst * 0.85 + hit * 0.07;
+      tone(at, 2090, { peak: 0.14, attack: 0.002, length: 0.16 });
+      tone(at, 3520, { peak: 0.06, attack: 0.002, length: 0.1 });
+    }
+  }
+}

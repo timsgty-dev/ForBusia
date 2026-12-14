@@ -6,10 +6,17 @@ import { interrogation, marketPlaces, type MarketPlaceId } from "../config/quest
 import { rubrics, sampleHeadline, sampleTexts } from "../config/questPaper";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import { readCase, writeCase } from "../storage/questCase";
-import { clearChat } from "../storage/questChat";
+import { clearChat, readChat, writeChat } from "../storage/questChat";
 import { readGnome, resetGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket, writeMarket, type MarketState } from "../storage/questMarket";
 import { readPaper, writePaper, type PaperState } from "../storage/questPaper";
+import { readTram, resetTram, type TramState } from "../storage/questTram";
+import { driver, DRIVER_ID, questTram, tramFinds } from "../config/questTram";
+import { bakingSteps, traces, yadviga, YADVIGA_ID } from "../config/questYadviga";
+import { readYadviga, resetYadviga, type YadvigaState } from "../storage/questYadviga";
+import { greetFrom, type AdTalk } from "./adTalk";
+import { drawLine, greet, isTramMissed } from "./questTram";
+import { isBaked } from "./questYadviga";
 import { isMarketDone } from "./questMarket";
 import { isMysteryOpen } from "./upcomingEvents";
 import { isPaperOpen, isPaperReady, isRubricReady, keepPaperDate, openPaperEarly } from "./questPaper";
@@ -25,7 +32,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1"];
 
 export type Moment = {
   id: string;
@@ -124,7 +131,7 @@ export const moments: Moment[] = [
     title: "Глава пройдена, гномы на карте",
     hash: "/quest",
     apply: () => {
-      change({ decoded: true });
+      change({ compared: true, decoded: true });
     },
     reached: () => isMarketDone(readMarket()),
   },
@@ -162,7 +169,7 @@ export const moments: Moment[] = [
     chapter: "Глава 2",
     title: "Газета с правками",
     hash: "/quest/paper",
-    apply: () => changePaper({ sent: true, received: true }),
+    apply: () => changePaper({ sent: true, filmSeen: true, received: true }),
     reached: () => readPaper().received,
   },
   {
@@ -258,6 +265,156 @@ async function moveGnomes(ids: string[], index: number) {
   reopen(gnomeStages[index].opens === "map" ? "/quest/map" : chat);
 }
 
+/* ---------- the side quest: the tram ---------- */
+
+export type TramStage = {
+  title: string;
+  hash: string;
+  /** Adds to what the stages before it have done. */
+  progress: (photo: PhotoFor) => Partial<TramState>;
+};
+
+const tramHash = "/quest/tram";
+const driverHash = `/quest/chat/${DRIVER_ID}`;
+
+export const tramStages: TramStage[] = [
+  { title: "Автомат, билета ещё нет", hash: tramHash, progress: () => ({}) },
+  {
+    title: "Билет есть, ждём трамвай",
+    hash: tramHash,
+    progress: () => ({ ...drawLine(), agreed: true }),
+  },
+  {
+    title: "Едем",
+    hash: tramHash,
+    progress: (photo) => ({ tram: photo("tram-start", "Трамвай"), boardedAt: Date.now() }),
+  },
+  {
+    title: "Вышли, осталось одно фото",
+    hash: tramHash,
+    progress: () => ({
+      out: true,
+      finds: tramFinds.slice(0, questTram.needed).map(({ id }) => id),
+    }),
+  },
+  {
+    title: "Приехали, пишет водитель",
+    hash: driverHash,
+    progress: (photo) => ({ place: photo("tram-end", "Приехали"), endedAt: Date.now() }),
+  },
+  { title: "Водитель отдал билет", hash: driverHash, progress: () => ({ read: true, given: true }) },
+  { title: "Билет висит на доске", hash: "/quest", progress: () => ({ pinned: true }) },
+];
+
+/** How far she has got: an index in tramStages, or null when the tram has gone. */
+export function tramStage(): number | null {
+  const tram = readTram();
+  if (isTramMissed(tram)) return null;
+  if (tram.pinned) return 6;
+  if (tram.given) return 5;
+  if (tram.endedAt) return 4;
+  if (tram.out) return 3;
+  if (tram.boardedAt) return 2;
+  return tram.agreed ? 1 : 0;
+}
+
+/** Without the finished newspaper there are no ads. */
+function openAds(photo: PhotoFor) {
+  openQuestDay();
+  if (!isMarketDone(readMarket())) finishChapter1(photo);
+  openPaperEarly();
+  const paper = readPaper();
+  if (!paper.received || !paper.filmSeen) {
+    changePaper({ started: true, items: filledItems(paper, photo), sent: true, filmSeen: true, received: true });
+  }
+}
+
+/** The chat must remember the talk that the clue was given for. */
+function seedTalk(id: string, { talk }: AdTalk, start: number) {
+  writeChat(id, [
+    ...readChat(id),
+    ...talk.flatMap(({ ask, reply }, i) => {
+      const at = start + 1000 + i * 10;
+      return [
+        { id: `m-${at}`, from: "me" as const, text: ask, at, seen: true },
+        ...reply.map((text, k) => ({
+          id: `t-${at + k + 1}`,
+          from: "them" as const,
+          text,
+          at: at + k + 1,
+        })),
+      ];
+    }),
+  ]);
+}
+
+async function moveTram(index: number) {
+  await saveMoment("undo");
+  const photo = photoSource();
+  openAds(photo);
+  const tram: Partial<TramState> = {};
+  for (const stage of tramStages.slice(0, index + 1)) Object.assign(tram, stage.progress(photo));
+  resetTram(tram);
+  clearChat(DRIVER_ID);
+  if (tram.endedAt) greet(tram.endedAt);
+  if (tram.given) seedTalk(DRIVER_ID, driver, tram.endedAt!);
+  reopen(tramStages[index].hash);
+}
+
+/* ---------- the side quest: Yadviga ---------- */
+
+export type YadvigaStage = {
+  title: string;
+  hash: string;
+  /** Adds to what the stages before it have done. */
+  progress: (photo: PhotoFor) => Partial<YadvigaState>;
+};
+
+const kitchenHash = "/quest/yadviga";
+const yadvigaChat = `/quest/chat/${YADVIGA_ID}`;
+
+export const yadvigaStages: YadvigaStage[] = [
+  { title: "Тёмная кухня", hash: kitchenHash, progress: () => ({}) },
+  {
+    title: "Рецепт, выбор замены",
+    hash: kitchenHash,
+    progress: () => ({ found: traces.map(({ id }) => id), looked: true }),
+  },
+  { title: "Печём, первый шаг", hash: kitchenHash, progress: () => ({ swap: "chocolate", baking: true }) },
+  { title: "Испекли, нужно фото", hash: kitchenHash, progress: () => ({ step: bakingSteps.length }) },
+  {
+    title: "Оценка Ядвиги",
+    hash: kitchenHash,
+    progress: (photo) => ({ photo: photo("cookies", "Печенье"), bakedAt: Date.now() }),
+  },
+  { title: "Ядвига отдала записку", hash: yadvigaChat, progress: () => ({ read: true, given: true }) },
+  { title: "Записка висит на доске", hash: "/quest", progress: () => ({ pinned: true }) },
+];
+
+/** How far she has got: an index in yadvigaStages. */
+export function yadvigaStage(): number {
+  const state = readYadviga();
+  if (state.pinned) return 6;
+  if (state.given) return 5;
+  if (state.bakedAt) return 4;
+  if (isBaked(state)) return 3;
+  if (state.baking) return 2;
+  return state.looked ? 1 : 0;
+}
+
+async function moveYadviga(index: number) {
+  await saveMoment("undo");
+  const photo = photoSource();
+  openAds(photo);
+  const state: Partial<YadvigaState> = {};
+  for (const stage of yadvigaStages.slice(0, index + 1)) Object.assign(state, stage.progress(photo));
+  resetYadviga(state);
+  clearChat(YADVIGA_ID);
+  if (state.bakedAt) greetFrom(YADVIGA_ID, yadviga.hello, state.bakedAt);
+  if (state.given) seedTalk(YADVIGA_ID, yadviga, state.bakedAt!);
+  reopen(yadvigaStages[index].hash);
+}
+
 function drawPhoto(label: string): string {
   const canvas = document.createElement("canvas");
   canvas.width = 320;
@@ -297,7 +454,7 @@ function photoSource(): PhotoFor {
 export function sampleMarket(): MarketState {
   const photo = photoSource();
   const photos = Object.fromEntries(marketPlaces.map(({ id, title }) => [id, photo(id, title)]));
-  return { photos, scene: null, asked: [], told: false, decoded: false };
+  return { photos, scene: null, asked: [], told: false, compared: false, decoded: false };
 }
 
 export function samplePaper(): PaperState {
@@ -347,6 +504,8 @@ async function once(run: () => Promise<unknown>) {
 
 export const jumpTo = (index: number) => once(() => jump(index));
 export const setGnomes = (ids: string[], stage: number) => once(() => moveGnomes(ids, stage));
+export const setTram = (stage: number) => once(() => moveTram(stage));
+export const setYadviga = (stage: number) => once(() => moveYadviga(stage));
 export const resetQuest = () => once(reset);
 export const travelTo = (date: AuthorDate) => once(() => travel(date));
 export const returnToToday = () => once(comeBack);
@@ -396,7 +555,7 @@ function catchUp(needs: AuthorDate["needs"]) {
   if (needs !== "paperSent" || paper.sent || paper.received) return;
   const items = filledItems(paper, photo);
   // long ago enough to be back by any morning
-  changePaper({ started: true, items, sent: true, sentAt: realNow() - 2 * 86_400_000 });
+  changePaper({ started: true, items, sent: true, filmSeen: true, sentAt: realNow() - 2 * 86_400_000 });
 }
 
 /**

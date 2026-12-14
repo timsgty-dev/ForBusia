@@ -4,10 +4,13 @@ import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { gnomeTexts } from "../config/questGnomes";
-import { hrefFor } from "../hooks/useRoute";
+import { hrefFor, navigate } from "../hooks/useRoute";
+import { asAdContact } from "../lib/adContacts";
+import { adHearts, adReply, adSuggestions } from "../lib/adTalk";
 import { awayUntil, goodbyeTo } from "../lib/chatPause";
 import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
 import { finishErrand, wantsErrand } from "../lib/gnomeTrust";
+import { sfxRustle } from "../lib/sfx";
 import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readGnome, writeGnome } from "../storage/questGnomes";
@@ -20,6 +23,12 @@ const MAX_HEARTS = 5;
 /** Answers to one new message; an empty list means it is only read. */
 function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): string[] {
   if (contact.id === "tim") return timReply(history, text);
+  const ad = asAdContact(contact.id);
+  if (ad) {
+    const { reply, last } = adReply(ad.talk, history, text);
+    if (last) ad.mark({ given: true });
+    return reply;
+  }
   const gnome = asGnome(contact);
   if (gnome) return gnomeReply(gnome, history, text);
   if (contact.replies.length === 0) return [];
@@ -52,6 +61,7 @@ export function QuestChatScreen({ id }: Props) {
 
   useEffect(() => {
     if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
+    asAdContact(id)?.mark({ read: true });
   }, [id]);
 
   // One step at a time: read the message, then type and send each answer.
@@ -127,7 +137,6 @@ export function QuestChatScreen({ id }: Props) {
   };
 
   const errandPhoto = gnome ? readGnome(gnome.id).errand : undefined;
-  const hearts = gnome ? progress.hearts : contact.hearts;
   const sendErrand = () => {
     if (!gnome) return;
     finishErrand(gnome.id);
@@ -150,7 +159,15 @@ export function QuestChatScreen({ id }: Props) {
   const firstWaiting = messages.findIndex(isWaiting);
   const busy = firstWaiting >= 0;
   const answered = busy ? messages.slice(0, firstWaiting) : messages;
-  const suggestions = gnome
+  const ad = asAdContact(contact.id);
+  const hearts = gnome
+    ? progress.hearts
+    : ad
+      ? adHearts(ad.talk, answered)
+      : contact.hearts;
+  const suggestions = ad
+    ? adSuggestions(ad.talk, answered)
+    : gnome
     ? gnomeSuggestions(gnome, answered, progress)
     : contact.id === "tim"
       ? timSuggestions(answered)
@@ -243,6 +260,23 @@ export function QuestChatScreen({ id }: Props) {
       <div className="tg-compose">
         {gnome && wantsErrand(progress) && !errandPhoto ? (
           <GnomeErrandCard gnome={gnome} busy={busy} onSent={sendErrand} />
+        ) : null}
+        {ad?.clue.given && !ad.clue.pinned && !busy ? (
+          <div className="gm-errand">
+            <span>
+              <strong>{ad.clue.title}</strong>
+              {ad.clue.text}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                sfxRustle();
+                if (ad.mark({ pinned: true })) navigate({ name: "quest" });
+              }}
+            >
+              {ad.clue.pin}
+            </button>
+          </div>
         ) : null}
         {gnome && hearts <= 0 ? (
           <p className="tg-note" role="status">

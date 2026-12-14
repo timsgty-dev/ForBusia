@@ -8,6 +8,12 @@ import {
   rubrics,
   type RubricId,
 } from "../../config/questPaper";
+import { questTram } from "../../config/questTram";
+import { questYadviga } from "../../config/questYadviga";
+import { hrefFor } from "../../hooks/useRoute";
+import { isTramMissed } from "../../lib/questTram";
+import { readTram } from "../../storage/questTram";
+import { readYadviga } from "../../storage/questYadviga";
 import { usePaperPhoto } from "../../lib/paperPhotos";
 import { paperPages } from "../../lib/questPaper";
 import type { PaperItem, PaperState } from "../../storage/questPaper";
@@ -92,6 +98,17 @@ function Article({ item, label, emoji, remark, onClick }: ArticleProps) {
     </button>
   ) : (
     <section className="np-rubric">{content}</section>
+  );
+}
+
+/** Under the ad of the trams: the way to the ticket. */
+function TramAd() {
+  const tram = readTram();
+  if (isTramMissed(tram)) return <span className="np-ad-gone">{questTram.gone}</span>;
+  return (
+    <a className="np-ad-go" href={hrefFor({ name: "questTram" })}>
+      {tram.line ? questTram.fromPaperAgain : questTram.fromPaper}
+    </a>
   );
 }
 
@@ -226,6 +243,12 @@ export function Newspaper({
                     <strong>{ad.title}</strong>
                     <p>{ad.text}</p>
                     <small>{ad.sign}</small>
+                    {ad.id === "tram" ? <TramAd /> : null}
+                    {ad.id === "yadviga" ? (
+                      <a className="np-ad-go" href={hrefFor({ name: "questYadviga" })}>
+                        {readYadviga().looked ? questYadviga.fromPaperAgain : questYadviga.fromPaper}
+                      </a>
+                    ) : null}
                   </div>
                 ))
               ) : (

@@ -12,6 +12,8 @@ import { QuestMapScreen } from "./QuestMapScreen";
 import { QuestMarketScreen } from "./QuestMarketScreen";
 import { QuestPaperScreen } from "./QuestPaperScreen";
 import { QuestTasksScreen } from "./QuestTasksScreen";
+import { QuestTramScreen } from "./QuestTramScreen";
+import { QuestYadvigaScreen } from "./QuestYadvigaScreen";
 
 /** All quest screens (dev-only; App loads this module lazily). */
 export function QuestRoutes({ route }: { route: Route }) {
@@ -23,11 +25,15 @@ export function QuestRoutes({ route }: { route: Route }) {
     case "questIntro":
       return <QuestIntroScreen />;
     case "questMap":
-      return <QuestMapScreen />;
+      return <QuestMapScreen key={route.id} focusId={route.id} />;
     case "questMarket":
       return <QuestMarketScreen />;
     case "questPaper":
       return <QuestPaperScreen />;
+    case "questYadviga":
+      return <QuestYadvigaScreen />;
+    case "questTram":
+      return <QuestTramScreen />;
     case "questTasks":
       return <QuestTasksScreen />;
     case "questChats":

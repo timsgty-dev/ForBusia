@@ -42,6 +42,8 @@ const MAX_PIXEL_RATIO = 2;
 /** Frames slower than this, several in a row, make the picture less sharp. */
 const SLOW_FRAME_MS = 30;
 const SLOW_FRAMES = 15;
+/** Music that stands still longer than this is dropped, the film goes on without it. */
+const STUCK_MS = 2000;
 
 const wait = (ms: number) => new Promise<null>((resolve) => window.setTimeout(resolve, ms, null));
 /** Null if the work takes too long or fails. */
@@ -59,8 +61,13 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const c = canvas?.getContext("2d", { alpha: false });
-    if (!canvas || !c) return;
     const { end, lines } = film;
+    // a film that cannot be shown must not stop the story: its last button comes at once
+    const giveUp = () => setSecond(end);
+    if (!canvas || !c) {
+      giveUp();
+      return;
+    }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let alive = true;
     let frame = 0;
@@ -84,6 +91,9 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       canvas.height = Math.round(canvas.clientHeight * sharpness);
     };
     const position = () => (music ? music.position() : at + (performance.now() - since) / 1000);
+    /** Where the music stands still, and since when: a phone call may silence it for good. */
+    let stuckAt = -1;
+    let stuckSince = 0;
     const isWanted = () => alive && !document.hidden;
     const under = (levels: Levels, depth: number) =>
       makeRoom(levels, lines.map(({ from }) => from), voices, depth);
@@ -138,6 +148,15 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
         // the picture follows the music; without it, the usual clock
         const current = Math.min(position(), end);
         const frameAt = performance.now();
+        if (current !== stuckAt) {
+          stuckAt = current;
+          stuckSince = frameAt;
+        } else if (music && frameAt - stuckSince > STUCK_MS) {
+          music.stop(0.1);
+          music = null;
+          at = current;
+          since = frameAt;
+        }
         slow = frameAt - drawnAt > SLOW_FRAME_MS ? slow + 1 : 0;
         drawnAt = frameAt;
         if (slow >= SLOW_FRAMES && sharpness > 1) {
@@ -145,7 +164,12 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           slow = 0;
           fit();
         }
-        picture.draw(c, current, canvas.width, canvas.height);
+        try {
+          picture.draw(c, current, canvas.width, canvas.height);
+        } catch {
+          giveUp();
+          return;
+        }
         speak(current);
         // the words change rarely, the picture all the time
         const tenth = Math.floor(current * 10);
@@ -185,7 +209,9 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       tick();
     };
     let stopListening = () => {};
-    void run();
+    run().catch(() => {
+      if (alive) giveUp();
+    });
 
     return () => {
       alive = false;

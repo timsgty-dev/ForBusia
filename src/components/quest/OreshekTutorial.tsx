@@ -2,13 +2,18 @@ import { useEffect, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
 import { questMarket } from "../../config/questMarket";
 import { questPaper } from "../../config/questPaper";
+import { questTram } from "../../config/questTram";
+import { questYadviga } from "../../config/questYadviga";
 import { navigate } from "../../hooks/useRoute";
 import { useTicker } from "../../hooks/useTicker";
 import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
 import { isPaperOpen } from "../../lib/questPaper";
+import { isTramMissed } from "../../lib/questTram";
 import type { CaseStep } from "../../storage/questCase";
 import { readMarket } from "../../storage/questMarket";
 import { readPaper } from "../../storage/questPaper";
+import { readTram } from "../../storage/questTram";
+import { readYadviga } from "../../storage/questYadviga";
 import { Frame, Message, type Answer } from "./Oreshek";
 
 const t = questCase.tutorial;
@@ -25,9 +30,24 @@ type Trail = { text: string; answer?: Answer; quiet?: boolean };
 
 /** A new trail opens by itself; a quiet reminder waits for a poke. */
 function paperTrail(): Trail {
-  const { started, sent, received, pinned } = readPaper();
+  const { started, sent, filmSeen, received, pinned } = readPaper();
   const go = (text: string): Answer => ({ text, onClick: () => navigate({ name: "questPaper" }) });
-  if (pinned) return { text: questPaper.finished };
+  if (pinned) {
+    const go = (text: string, name: "questTram" | "questYadviga"): Answer => ({
+      text,
+      onClick: () => navigate({ name }),
+    });
+    // the tram comes first: it is the only one with a last day
+    const tram = readTram();
+    if (!tram.endedAt && !isTramMissed(tram)) {
+      return { text: questTram.nut, answer: go(questTram.nutAnswer, "questTram"), quiet: true };
+    }
+    if (!readYadviga().bakedAt) {
+      return { text: questYadviga.nut, answer: go(questYadviga.nutAnswer, "questYadviga"), quiet: true };
+    }
+    return { text: questPaper.finished };
+  }
+  if (sent && !filmSeen) return { text: questPaper.peekNut, answer: go(questPaper.peekAnswer) };
   if (received) return { text: questPaper.back, answer: go(questPaper.backAnswer) };
   if (sent) return { text: questPaper.waiting, quiet: true };
   if (started) {

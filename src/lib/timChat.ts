@@ -1,4 +1,12 @@
-import { timAgain, timHearts, timOwnText, timTopics, type TimTopic } from "../config/questTim";
+import {
+  timAboutWords,
+  timAgain,
+  timHearts,
+  timOther,
+  timOwnText,
+  timTopics,
+  type TimTopic,
+} from "../config/questTim";
 import type { ChatMessage } from "../storage/questChat";
 
 const VISIBLE = 3;
@@ -66,6 +74,12 @@ function plain(text: string) {
     .trim();
 }
 
+/** The line he has not used for the longest time, so that he never repeats himself in a row. */
+function leastUsed(lines: string[], history: ChatMessage[]): string {
+  const lastAt = (line: string) => history.map((m) => m.text).lastIndexOf(line);
+  return lines.reduce((best, line) => (lastAt(line) < lastAt(best) ? line : best));
+}
+
 /** What Tim writes back, bubble by bubble. Empty: he has read it and says nothing. */
 export function timReply(history: ChatMessage[], text: string): string[] {
   const { asked, shown } = replay(history);
@@ -83,7 +97,11 @@ export function timReply(history: ChatMessage[], text: string): string[] {
   }
 
   const topic = timTopics.find((t) => plain(t.ask) === words);
-  if (!topic) return [];
+  if (!topic) {
+    const about = timAboutWords.find((o) => o.match.test(words));
+    if (about) return [leastUsed(about.replies, history)];
+    return [leastUsed(text.trim().endsWith("?") ? timOther.questions : timOther.words, history)];
+  }
   if (!asked.has(topic.id) || !topic.ask.endsWith("?")) return topic.reply;
   const fresh = timAgain.find((line) => !history.some((m) => m.text === line));
   return fresh ? [fresh] : [];

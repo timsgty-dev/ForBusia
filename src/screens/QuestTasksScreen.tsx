@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { MainTaskBanner } from "../components/quest/MainTaskBanner";
 import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
@@ -7,16 +7,22 @@ import { questCase } from "../config/questCase";
 import { questPoints } from "../config/quest";
 import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
 import { marketPlaces, questMarket } from "../config/questMarket";
-import { markerMeta } from "../config/questMarkers";
-import { ads, adSoon, questPaper, rubrics } from "../config/questPaper";
+import { markerMeta, type MarkerKind } from "../config/questMarkers";
+import { questPaper, rubrics } from "../config/questPaper";
+import { DRIVER_ID, questTram } from "../config/questTram";
+import { bakingSteps, questYadviga, YADVIGA_ID } from "../config/questYadviga";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
 import { isMarketOpen } from "../lib/questMarket";
-import { isPaperOpen, isPaperReady, isRubricReady } from "../lib/questPaper";
+import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
+import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
+import { isBaked } from "../lib/questYadviga";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readCase } from "../storage/questCase";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
+import { readTram } from "../storage/questTram";
+import { readYadviga } from "../storage/questYadviga";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import "../styles/quest-tasks.css";
 
@@ -29,6 +35,8 @@ type CaseTask = {
   locked?: boolean;
   /** Done, but she can still come back to it. */
   again?: boolean;
+  /** How much time is left: the task is red, whatever its section. */
+  msLeft?: number | null;
   go: { text: string; href: string };
 };
 
@@ -42,12 +50,14 @@ function marketTasks(): CaseTask[] {
     id: place.id,
     emoji: place.emoji,
     title: place.title,
-    text: market.photos[place.id]
+    text: market.photos[place.id] || (place.id === "gnome" ? market.told : market.decoded)
       ? "Снимок есть."
       : place.id === "gnome"
         ? "Найди гнома Репортёра и сфотографируй его."
         : place.task,
-    done: Boolean(market.photos[place.id]),
+    // after a restored copy without pictures the photos may be missing
+    done:
+      Boolean(market.photos[place.id]) || (place.id === "gnome" ? market.told : market.decoded),
     go: toMarket,
   }));
   return [
@@ -70,7 +80,13 @@ function marketTasks(): CaseTask[] {
       id: "decode",
       emoji: "🔎",
       title: questMarket.decode,
-      text: market.decoded ? "Улика висит на доске." : "Нужны все три снимка.",
+      text: market.decoded
+        ? "Улика висит на доске."
+        : market.compared
+          ? "Следы найдены. Осталось сопоставить информацию."
+          : views.every((view) => view.done)
+            ? "Три снимка есть. Пора посмотреть поближе."
+            : "Нужны все три снимка.",
       done: market.decoded,
       locked: views.some((view) => !view.done),
       go: toMarket,
@@ -95,12 +111,16 @@ function paperTasks(): CaseTask[] {
   }
   return [
     ...rubrics.map((rubric) => {
-      const done = isRubricReady(rubric, paper);
+      const done = paper.sent || isRubricReady(rubric, paper);
       return {
         id: `rubric-${rubric.id}`,
         emoji: rubric.emoji,
         title: rubric.title,
-        text: done ? "Рубрика готова." : rubric.ask,
+        text: done
+          ? "Рубрика готова."
+          : paper.items[rubric.id]
+            ? `${questPaper.missing} ${rubricGaps(rubric, paper).join(", ")}.`
+            : rubric.ask,
         done,
         go: toPaper,
       };
@@ -108,19 +128,27 @@ function paperTasks(): CaseTask[] {
     {
       id: "send",
       emoji: "📰",
-      title: paper.sent && !paper.received ? "Газета в редакции" : questPaper.send,
-      text: paper.received
+      title:
+        paper.sent && !(paper.received && paper.filmSeen) ? "Газета в редакции" : questPaper.send,
+      text: paper.sent && !paper.filmSeen
+        ? "В редакции горит свет. Загляни."
+        : paper.received
         ? "Газета вернулась. Вся в красных пометках."
         : paper.sent
-          ? "Придёт утром. Можно подсмотреть, как её правят."
+          ? "Придёт утром. Пока можно перечитать."
           : isPaperReady(paper)
             ? "Все рубрики готовы."
             : "Нужны все рубрики.",
-      done: paper.received,
-      locked: !isPaperReady(paper),
-      go: paper.sent && !paper.received ? { ...toPaper, text: "Заглянуть" } : toPaper,
+      done: paper.received && paper.filmSeen,
+      locked: !paper.sent && !isPaperReady(paper),
+      go:
+        paper.sent && !paper.filmSeen
+          ? { ...toPaper, text: "Заглянуть" }
+          : paper.sent && !paper.received
+            ? { ...toPaper, text: "Перечитать" }
+            : toPaper,
     },
-    ...(paper.received
+    ...(paper.received && paper.filmSeen
       ? [
           {
             id: "pin",
@@ -136,7 +164,78 @@ function paperTasks(): CaseTask[] {
   ];
 }
 
-/** What can be done besides the chapters: the gnomes, then the ads of the newspaper. */
+/** The ad of the trams. After the last day the task is gone, like the tram. */
+function tramTasks(): CaseTask[] {
+  const tram = readTram();
+  if (!areAdsOpen() || isTramMissed(tram)) return [];
+  const t = questTram.task;
+  const text = tram.pinned
+    ? t.done
+    : tram.given
+      ? t.pin
+      : tram.endedAt
+        ? t.chat
+        : tram.out
+          ? t.finish
+          : tram.boardedAt
+            ? t.riding
+            : tram.agreed
+              ? t.drawn
+              : t.fresh;
+  return [
+    {
+      id: "ad-tram",
+      emoji: "🚋",
+      title: t.title,
+      text: withNumber(text, tram),
+      done: tram.pinned,
+      again: true,
+      msLeft: tramTimeLeft(tram),
+      go:
+        tram.endedAt && !tram.pinned
+          ? { text: t.toChat, href: hrefFor({ name: "questChat", id: DRIVER_ID }) }
+          : { text: t.toTicket, href: hrefFor({ name: "questTram" }) },
+    },
+  ];
+}
+
+/** Yadviga's ad: no last day, so it waits among the side tasks. */
+function yadvigaTasks(): CaseTask[] {
+  if (!areAdsOpen()) return [];
+  const state = readYadviga();
+  const t = questYadviga.task;
+  const text = state.pinned
+    ? t.done
+    : state.given
+      ? t.pin
+      : state.bakedAt
+        ? t.chat
+        : isBaked(state)
+          ? t.photo
+          : state.baking
+            ? t.baking
+                .replace("{step}", String(state.step + 1))
+                .replace("{total}", String(bakingSteps.length))
+            : state.looked
+              ? t.recipe
+              : t.fresh;
+  return [
+    {
+      id: "ad-yadviga",
+      emoji: "🍪",
+      title: t.title,
+      text,
+      done: state.pinned,
+      again: true,
+      go:
+        state.bakedAt && !state.pinned
+          ? { text: t.toChat, href: hrefFor({ name: "questChat", id: YADVIGA_ID }) }
+          : { text: t.go, href: hrefFor({ name: "questYadviga" }) },
+    },
+  ];
+}
+
+/** What can be done besides the chapters: the ads of the newspaper, then the gnomes. */
 function sideTasks(): CaseTask[] {
   const found = readQuestDone();
   const gnomes = readMarket().told
@@ -153,29 +252,19 @@ function sideTasks(): CaseTask[] {
           again: true,
           go: done
             ? { text: "В чат", href: hrefFor({ name: "questChat", id: friend.id }) }
-            : { text: "На карту", href: hrefFor({ name: "questMap" }) },
+            : { text: "На карту", href: hrefFor({ name: "questMap", id: friend.id }) },
         };
       })
     : [];
-  const fromPaper =
-    isPaperOpen() && readPaper().received
-      ? ads.map((ad) => ({
-          id: `ad-${ad.id}`,
-          emoji: ad.emoji,
-          title: ad.task,
-          text: adSoon,
-          done: false,
-          locked: true,
-          go: toPaper,
-        }))
-      : [];
-  return [...gnomes, ...fromPaper];
+  return [...tramTasks(), ...yadvigaTasks(), ...gnomes];
 }
 
-function TaskRows({ tasks, side }: { tasks: CaseTask[]; side?: boolean }) {
+/** The colours of importance are the same as on the map: see config/questMarkers. */
+function TaskRows({ tasks, kind }: { tasks: CaseTask[]; kind: MarkerKind }) {
   return (
-    <ul className={`task-rows${side ? " is-side" : ""}`}>
+    <ul className="task-rows">
       {tasks.map((task) => {
+        const marker = markerMeta[task.locked ? "locked" : kind];
         const opens = task.done ? task.again : !task.locked;
         const row = (
           <>
@@ -183,12 +272,21 @@ function TaskRows({ tasks, side }: { tasks: CaseTask[]; side?: boolean }) {
             <span>
               <strong>{task.title}</strong>
               {task.text}
+              {kind === "urgent" && task.msLeft ? (
+                <em>
+                  {marker.badge} Осталось {formatLeft(task.msLeft)}
+                </em>
+              ) : null}
             </span>
             {opens ? <b aria-hidden="true">›</b> : null}
           </>
         );
         return (
-          <li key={task.id} className={task.done ? "is-done" : task.locked ? "is-locked" : undefined}>
+          <li
+            key={task.id}
+            className={task.done ? "is-done" : task.locked ? "is-locked" : undefined}
+            style={{ "--kind": marker.color } as CSSProperties}
+          >
             {opens ? (
               <a className="task-row" href={task.go.href}>
                 {row}
@@ -207,13 +305,13 @@ function TaskRows({ tasks, side }: { tasks: CaseTask[]; side?: boolean }) {
 function PrologueTasks() {
   // a chapter opens by the clock, also on an open screen
   useTicker(15_000);
-  const { photos } = readCase();
+  const { photos, step } = readCase();
   const shots = questCase.shots.map((shot): CaseTask => ({
     id: shot.id,
     emoji: "📷",
     title: shot.title,
-    text: photos[shot.id] ? "Снимок лежит в деле." : shot.task,
-    done: Boolean(photos[shot.id]),
+    text: photos[shot.id] || step === "done" ? "Снимок лежит в деле." : shot.task,
+    done: Boolean(photos[shot.id]) || step === "done",
     go: { text: "К доске", href: hrefFor({ name: "quest" }) },
   }));
   const chapters = [
@@ -227,7 +325,8 @@ function PrologueTasks() {
     chapters.find(({ tasks }) => current && tasks.includes(current)) ?? chapters[chapters.length - 1];
   const next = main.filter((task) => !task.done && task !== current);
   const side = sideTasks();
-  const sideLeft = side.filter((task) => !task.done);
+  const urgent = side.filter((task) => !task.done && task.msLeft);
+  const sideLeft = side.filter((task) => !task.done && !task.msLeft);
   const sideDone = side.filter((task) => task.done);
   const done = [...main.filter((task) => task.done).reverse(), ...sideDone];
 
@@ -254,10 +353,16 @@ function PrologueTasks() {
       />
 
       <div className="task-scroll">
+        {urgent.length ? (
+          <>
+            <h2>Ограничено по времени</h2>
+            <TaskRows tasks={urgent} kind="urgent" />
+          </>
+        ) : null}
         {next.length ? (
           <>
             <h2>Дальше</h2>
-            <TaskRows tasks={next} />
+            <TaskRows tasks={next} kind="main" />
           </>
         ) : null}
         {sideLeft.length ? (
@@ -265,18 +370,18 @@ function PrologueTasks() {
             <h2>
               {gnomeTexts.tasksTitle}
               <span>
-                {sideDone.length} из {side.length}
+                {sideDone.length} из {side.length - urgent.length}
               </span>
             </h2>
-            <TaskRows tasks={sideLeft} side />
+            <TaskRows tasks={sideLeft} kind="side" />
           </>
         ) : null}
         {done.length ? (
-          <details open={!next.length && !sideLeft.length}>
+          <details open={!next.length && !sideLeft.length && !urgent.length}>
             <summary>
               Выполнено<span>{done.length}</span>
             </summary>
-            <TaskRows tasks={done} />
+            <TaskRows tasks={done} kind="archive" />
           </details>
         ) : null}
       </div>

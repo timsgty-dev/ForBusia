@@ -5,8 +5,10 @@ import { Interrogation } from "../components/quest/Interrogation";
 import { MarketMap } from "../components/quest/MarketMap";
 import { OreshekHints } from "../components/quest/Oreshek";
 import { MusicToggle } from "../components/quest/MusicToggle";
+import { NoteIcon } from "../components/quest/NoteIcon";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import {
+  decoding,
   marketPlaces,
   questMarket as t,
   tracePlaces,
@@ -95,7 +97,7 @@ export function QuestMarketScreen() {
   return (
     <section className="quest-page" aria-labelledby="market-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">
+        <a className="tg-icon-btn" href={hrefFor({ name: "questMap" })} aria-label="К карте">
           ←
         </a>
         <h1 id="market-title" className="tg-header-title">
@@ -125,8 +127,18 @@ export function QuestMarketScreen() {
         </ul>
         {canAsk ? askButton : null}
         {canDecode ? (
-          <button type="button" className="market-button" onClick={() => setScene("lab")}>
-            {t.decode}
+          <button
+            type="button"
+            className="market-button"
+            onClick={() => setScene(market.compared ? "film" : "lab")}
+          >
+            {market.compared ? (
+              <span className="has-note">
+                {decoding.compare} <NoteIcon />
+              </span>
+            ) : (
+              t.decode
+            )}
           </button>
         ) : null}
         {isMarketDone(market) ? (
@@ -178,7 +190,7 @@ export function QuestMarketScreen() {
             {error ? <p role="alert">{error}</p> : null}
             {active.id === "gnome" && canAsk ? askButton : null}
             {/* deciphered photos are evidence, they stay as they are */}
-            {active.trace && market.decoded ? null : (
+            {active.trace && (market.compared || market.decoded) ? null : (
               <button
                 type="button"
                 className={photo ? "quest-sheet-close market-retake" : "market-button"}
@@ -205,14 +217,21 @@ export function QuestMarketScreen() {
           photos={market.photos}
           onClose={() => setScene(null)}
           onCompare={() => {
-            // deciphered photos do not go to the lab again, so the film is shown once
-            save({ decoded: true });
+            // the lab is done; the clue comes only after the film
+            save({ compared: true });
             setScene("film");
           }}
         />
       ) : null}
       {scene === "film" ? (
-        <FlashFilm photos={market.photos} onFinish={() => navigate({ name: "quest" })} />
+        <FlashFilm
+          photos={market.photos}
+          onFinish={() => {
+            save({ decoded: true });
+            navigate({ name: "quest" });
+          }}
+          onClose={() => setScene(null)}
+        />
       ) : null}
     </section>
   );

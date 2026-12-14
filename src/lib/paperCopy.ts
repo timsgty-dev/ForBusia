@@ -1,14 +1,50 @@
 import { questPaper, safe } from "../config/questPaper";
-import { readPaper, writePaper, type PaperItem, type PaperState } from "../storage/questPaper";
+import { readCase, writeCase } from "../storage/questCase";
+import { readMarket, writeMarket } from "../storage/questMarket";
+import {
+  PAPER_KEY,
+  readPaper,
+  writePaper,
+  type PaperItem,
+  type PaperState,
+} from "../storage/questPaper";
 import { hasPhoto, isPhotoRef, readPhoto, storePhoto } from "./paperPhotos";
 
 /*
  * The second copy of the newspaper: a text file with everything in it, photos
- * included. The clipboard gets the same without the photos, they are too big for it.
+ * included, and the rest of the quest. The clipboard gets the same without the photos,
+ * they are too big for it.
  */
 const MARK = "kotik-paper";
 
-type Copy = { kind: typeof MARK; paper: PaperState; photos: Record<string, string> };
+type Copy = {
+  kind: typeof MARK;
+  paper: PaperState;
+  photos: Record<string, string>;
+  /** Everything else of the quest by its storage key; copies made earlier do not have it. */
+  progress?: Record<string, unknown>;
+};
+
+const PREFIX = "kotik.quest.";
+/** Settings of this phone, not progress. */
+const NOT_PROGRESS = ["kotik.quest.music.off.v1", "kotik.quest.early.v1"];
+
+const isProgress = (key: string) =>
+  key.startsWith(PREFIX) && key !== PAPER_KEY && !NOT_PROGRESS.includes(key);
+
+const progressKeys = () => Object.keys(window.localStorage).filter(isProgress);
+
+const readProgress = () =>
+  Object.fromEntries(progressKeys().map((key) => [key, window.localStorage.getItem(key) ?? ""]));
+
+/** The same without the pictures. */
+const wordsOf = (progress: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(progress).map(([key, value]) => [
+      key,
+      value.replace(/data:image\/[^"]*/g, ""),
+    ]),
+  );
 
 const articles = (paper: PaperState): PaperItem[] => [
   ...Object.values(paper.items).filter((item) => item !== undefined),
@@ -45,10 +81,12 @@ function download(file: File) {
 /** One tap: the words go to the clipboard, everything goes to a file. */
 export async function saveCopy(): Promise<{ saved: boolean; copied: boolean }> {
   const paper = readPaper();
+  const progress = readProgress();
   const words = withPhotos(paper, (photo) => (isPhotoRef(photo) ? photo : undefined));
+  const wordsCopy: Copy = { kind: MARK, paper: words, photos: {}, progress: wordsOf(progress) };
   // not awaited before the file: both need the tap that has just happened
   const copying = Promise.resolve()
-    .then(() => navigator.clipboard.writeText(toText({ kind: MARK, paper: words, photos: {} })))
+    .then(() => navigator.clipboard.writeText(toText(wordsCopy)))
     .then(
       () => true,
       () => false,
@@ -61,7 +99,7 @@ export async function saveCopy(): Promise<{ saved: boolean; copied: boolean }> {
     if (picture) photos[photo] = picture;
   }
   const day = new Date().toLocaleDateString("ru-RU").replaceAll(".", "-");
-  const file = new File([toText({ kind: MARK, paper, photos })], `${questPaper.name} ${day}.txt`, {
+  const file = new File([toText({ kind: MARK, paper, photos, progress })], `${questPaper.name} ${day}.txt`, {
     type: "text/plain",
   });
 
@@ -104,7 +142,38 @@ export type Restored = "ok" | "bad" | "full";
 /** Puts the copy in place of the newspaper on this phone. */
 export async function restoreCopy(text: string): Promise<Restored> {
   const copy = parseCopy(text);
+  return copy ? putPaper(copy) : "bad";
+}
+
+/** The phone has lost everything: the whole quest becomes as it was in the copy. */
+export async function restoreQuest(text: string): Promise<Restored> {
+  const copy = parseCopy(text);
   if (!copy) return "bad";
+  const keys = () => [...progressKeys(), PAPER_KEY];
+  const before = keys().map((key) => [key, window.localStorage.getItem(key)] as const);
+  const clear = () => keys().forEach((key) => window.localStorage.removeItem(key));
+  const put = async (): Promise<Restored> => {
+    clear();
+    for (const [key, value] of Object.entries(copy.progress ?? {})) {
+      if (isProgress(key) && typeof value === "string") window.localStorage.setItem(key, value);
+    }
+    // the newspaper comes after chapter 1: an old copy knows nothing else about it
+    const isKept =
+      writeCase({ ...readCase(), opened: true, step: "done" }) &&
+      writeMarket({ ...readMarket(), told: true, compared: true, decoded: true });
+    return isKept ? putPaper(copy) : "full";
+  };
+  const result = await put().catch((): Restored => "full");
+  if (result !== "ok") {
+    clear();
+    for (const [key, value] of before) {
+      if (value !== null) window.localStorage.setItem(key, value);
+    }
+  }
+  return result;
+}
+
+async function putPaper(copy: Copy): Promise<Restored> {
   try {
     for (const [ref, picture] of Object.entries(copy.photos)) {
       if (isPhotoRef(ref) && picture.startsWith("data:image/")) await storePhoto(ref, picture);
@@ -116,7 +185,7 @@ export async function restoreCopy(text: string): Promise<Restored> {
     }
     const paper = withPhotos(copy.paper, (photo) => (here.has(photo) ? photo : undefined));
     // an old copy does not bring the film back
-    const filmSeen = readPaper().filmSeen || paper.sent || Boolean(paper.filmSeen);
+    const filmSeen = readPaper().filmSeen || Boolean(paper.filmSeen);
     return writePaper({ ...paper, filmSeen }) ? "ok" : "full";
   } catch {
     return "full";
