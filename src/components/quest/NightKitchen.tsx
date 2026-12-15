@@ -20,7 +20,7 @@ function Jar({ x, color, label, empty }: { x: number; color: string; label: stri
       {empty ? null : <path d="M-15 12h30v25a5 5 0 0 1-5 5h-20a5 5 0 0 1-5-5z" fill={color} />}
       <rect x="-17" y="-7" width="34" height="9" rx="3" fill="#b4533c" />
       <rect x="-13" y="17" width="26" height="12" fill="#fbf3dd" />
-      <text y="26" textAnchor="middle" fontSize="7" fontWeight="800" fill="#3a2a20">
+      <text y="26" textAnchor="middle" fontSize={label.length > 6 ? 6 : 7} fontWeight="800" fill="#3a2a20" {...(label.length > 6 ? { textLength: 24, lengthAdjust: "spacingAndGlyphs" } : {})}>
         {label}
       </text>
     </g>
@@ -76,7 +76,7 @@ const KitchenArt = memo(function KitchenArt() {
       <Jar x={38} color="#f7f1e2" label="Мука" />
       <Jar x={76} color="#ffffff" label="Сахар" />
       <Jar x={114} color="#7b4a2a" label="Чай" />
-      <Jar x={150} color="#fff" label="?" empty />
+      <Jar x={150} color="#fff" label="не трогать!" empty />
       {/* fir twigs and a garland */}
       <path d="M12 34c40 26 120 26 180 0" fill="none" stroke="#2f6b4d" strokeWidth="5" />
       {[34, 66, 102, 138, 170].map((x, i) => (
@@ -219,6 +219,12 @@ export function NightKitchen({ found, onFind, onNext }: Props) {
         {lastTrace ? (
           <>
             <strong>{lastTrace.title}.</strong> {lastTrace.text}
+            {all ? (
+              <>
+                <br />
+                {t.all}
+              </>
+            ) : null}
           </>
         ) : all ? (
           t.all

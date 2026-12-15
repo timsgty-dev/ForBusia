@@ -14,7 +14,7 @@ import { questTram } from "../../config/questTram";
 import { questYadviga } from "../../config/questYadviga";
 import { hrefFor } from "../../hooks/useRoute";
 import { isTramMissed } from "../../lib/questTram";
-import { editPaper, proofread } from "../../lib/paperEdits";
+import { editPaper, proofread, type Piece } from "../../lib/paperEdits";
 import { marketPlaces } from "../../config/questMarket";
 import { readMarket } from "../../storage/questMarket";
 import { readTram } from "../../storage/questTram";
@@ -43,23 +43,8 @@ type Props = {
   single?: boolean;
 };
 
-/** Her own text with the longest word circled in red, as if he had picked on it. */
-function Corrected({ text }: { text: string }) {
-  const words = text.split(/(\s+)/);
-  const longest = words.reduce((best, word, i) => (word.length > words[best].length ? i : best), 0);
-  return (
-    <>
-      {words.slice(0, longest).join("")}
-      <span className="np-circled">{words[longest]}</span>
-      {words.slice(longest + 1).join("")}
-    </>
-  );
-}
-
-/** Her own text under his pen: crossed out with his word above, or one word circled. */
-function Proofread({ text }: { text: string }) {
-  const pieces = proofread(text);
-  if (pieces.every((piece) => typeof piece === "string")) return <Corrected text={text} />;
+/** Her own text under his pen: crossed out with his word above. A clean text he leaves alone. */
+function Proofread({ pieces }: { pieces: Piece[] }) {
   return (
     <>
       {pieces.map((piece, i) =>
@@ -114,6 +99,9 @@ function Article({ item, label, emoji, remark, onClick }: ArticleProps) {
   const photo = usePaperPhoto(item.photo);
   const isEmpty = !item.text && !item.photo && !item.headline;
   const length = item.text?.length ?? 0;
+  const pieces = remark && item.text ? proofread(item.text) : null;
+  // the big first letter would sit on his correction or on an opening quote
+  const dropCap = !(pieces && typeof pieces[0] !== "string") && !/^\s*["«„“'(]/.test(item.text ?? "");
   const content = (
     <>
       {label ? <span className="np-rubric-name">{label}</span> : null}
@@ -132,8 +120,10 @@ function Article({ item, label, emoji, remark, onClick }: ArticleProps) {
       ) : null}
       {item.text ? (
         // very long columns would mean scrolling back up
-        <span className={`np-text${length > 160 && length < 600 ? " is-columns" : ""}`}>
-          {remark ? <Proofread text={item.text} /> : item.text}
+        <span
+          className={`np-text${length > 160 && length < 600 ? " is-columns" : ""}${dropCap ? "" : " no-drop"}`}
+        >
+          {pieces ? <Proofread pieces={pieces} /> : item.text}
         </span>
       ) : null}
       {isEmpty && onClick ? <span className="np-empty">{t.empty}</span> : null}
@@ -217,7 +207,7 @@ export function Newspaper({
             <Article
               key={rubric.id}
               item={paper.items[rubric.id] ?? {}}
-              label={rubric.title}
+              label={rubric.title === page.title ? undefined : rubric.title}
               emoji={rubric.photo ? rubric.emoji : undefined}
               remark={edits ? (edits.remarks[rubric.id] ?? rubric.remark) : undefined}
               onClick={onEdit ? () => onEdit({ kind: "rubric", id: rubric.id }) : undefined}
@@ -292,13 +282,10 @@ export function Newspaper({
                     note.text
                   )}
                 </p>
+                {corrected && note.title === filmFix.note ? <p className="np-red np-film">{filmRemark}</p> : null}
               </section>
             ))}
           </div>
-        ) : null}
-
-        {corrected && page.id === "culture" ? (
-          <p className="np-red np-film">{filmRemark}</p>
         ) : null}
 
         {isLast ? (

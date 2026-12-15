@@ -1139,6 +1139,8 @@ export function makeFilm(cookies: Photo | null, words: NoteWords, compare: Compa
     c.translate(0, -40 + (1 - show) * 80 - up * 110);
     c.rotate(-0.05 + (1 - open2) * 0.08);
     c.scale(0.5 + open2 * 0.5, 0.5 + open1 * 0.5);
+    // where the note really is: the rings on its letters use the same turn and shift
+    const noteMatrix = c.getTransform();
     c.shadowColor = "rgba(0,0,0,.5)";
     c.shadowBlur = 34;
     c.shadowOffsetY = 14;
@@ -1178,10 +1180,14 @@ export function makeFilm(cookies: Photo | null, words: NoteWords, compare: Compa
     // the pairs of letters, one by one: a ring on each and a red line between them
     c.font = `700 128px ${hand}`;
     const noteAt = compare.pairs.map(([i]) => [c.measureText(words[0].slice(0, i)).width, c.measureText(words[0][i] ?? "").width]);
+    // from the note's own space to the space of the rings (the canvas transform of this shot)
+    const toRings = c.getTransform().invertSelf().multiply(noteMatrix);
     const noteLetter = (k: number) => {
       const [from, w] = noteAt[k];
-      // the note is drawn at half size, 110 higher than it opened, with its baseline at 125 of 170
-      return { x: -140 + (20 + from + w / 2) * 0.5, y: -40 - 110 - 70 + (125 - 36) * 0.5 + 22 };
+      // the word is drawn at half size from (-140, -70); its baseline is at 125 of 170,
+      // the middle of a small letter about 36 above it
+      const p = toRings.transformPoint(new DOMPoint(-140 + (20 + from + w / 2) * 0.5, -70 + (125 - 36) * 0.5));
+      return { x: p.x, y: p.y };
     };
     c.font = `700 ${redSize}px ${hand}`;
     const redLetter = (i: number) => {

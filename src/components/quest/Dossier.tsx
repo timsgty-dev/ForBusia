@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Evidence } from "../../config/questIdeas";
+import { questCase } from "../../config/questCase";
 import { EvidenceFace } from "./Evidence";
 import { OreshekWalker } from "./Oreshek";
 
@@ -17,9 +18,10 @@ type Props = {
 export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const isStranger = item.look === "unknown";
-  const number = isStranger
-    ? "??"
-    : String(evidence.indexOf(item) + 1).padStart(2, "0");
+  /** The stranger's card is the case itself; every other card is one piece of evidence in it. */
+  const label = isStranger
+    ? questCase.fileLabel
+    : `Улика № ${String(evidence.indexOf(item) + 1).padStart(2, "0")}`;
 
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true });
@@ -40,7 +42,7 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
         style={{ "--dx": `${from.x}px`, "--dy": `${from.y}px` } as React.CSSProperties}
         onClick={(event) => event.stopPropagation()}
       >
-        <span className="dossier-tab">Дело № {number}</span>
+        <span className="dossier-tab">{label}</span>
         <div className="dossier-folder">
           <div className="dossier-paper">
             <div className="dossier-top">
@@ -84,7 +86,7 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
           </div>
 
           <div className="dossier-cover" aria-hidden="true">
-            <span>Дело № {number}</span>
+            <span>{label}</span>
             <b>Секретно</b>
           </div>
         </div>

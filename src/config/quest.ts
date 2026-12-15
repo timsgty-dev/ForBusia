@@ -37,7 +37,7 @@ export type QuestPoint = {
 
 export const questConfig = {
   title: "Квест по Вроцлаву",
-  subtitle: "Нажми на метку, чтобы открыть задание",
+  subtitle: "Нажми на метку",
   doneLabel: "Выполнено ✓",
   undoLabel: "Вернуть задание",
   closeLabel: "Закрыть",

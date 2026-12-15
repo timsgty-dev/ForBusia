@@ -36,7 +36,8 @@
 .yk-swaps button { display: grid; justify-items: center; gap: 2px; min-height: 84px; padding: 10px 4px; border: 0; border-radius: 12px; background: #16333a; color: #f4ead5; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
 .yk-swaps button:hover { background: #1c4048; }
 .yk-swaps i { font-size: 1.9rem; font-style: normal; line-height: 1.2; }
-.yk-swaps [aria-pressed="true"] { background: #fdf4df; color: #2f2430; }
+.yk-swaps button[aria-pressed="true"],
+.yk-swaps button[aria-pressed="true"]:hover { background: #fdf4df; color: #2f2430; box-shadow: 0 0 0 3px #ffd27a; }
 
 /* ---------- baking ---------- */
 

@@ -62,6 +62,7 @@ button.np-rubric:focus-visible { outline: 3px solid #b91822; outline-offset: 4px
 .np-slot { display: grid; place-items: center; width: 100%; max-height: 24dvh; aspect-ratio: 4 / 3; box-sizing: border-box; border: 2px dashed #a6977a; font-size: 2.2rem; }
 .np-text { display: block; font-size: 0.95rem; line-height: 1.42; text-align: justify; hyphens: auto; white-space: pre-line; }
 .np-text::first-letter { float: left; padding: 2px 5px 0 0; font: 700 2.7em/0.85 "Old Standard TT", Georgia, serif; }
+.np-text.no-drop::first-letter { float: none; padding: 0; font: inherit; }
 .np-text.is-columns { columns: 2; column-gap: 14px; column-rule: 1px solid rgba(34, 29, 23, 0.4); text-align: left; }
 .np-empty { color: #7d6f55; font-size: 0.9rem; font-style: italic; text-align: center; }
 
@@ -95,8 +96,6 @@ button.np-rubric:focus-visible { outline: 3px solid #b91822; outline-offset: 4px
 
 .np-red { color: #c8242b; font: 700 1.35rem/1.1 Caveat, "Segoe Print", cursive; }
 em.np-red { transform: rotate(-2deg); }
-.np-circled { position: relative; white-space: nowrap; }
-.np-circled::after { content: ""; position: absolute; inset: -3px -6px; border: 2px solid #c8242b; border-radius: 50% 46% 54% 48%; transform: rotate(-2deg); }
 /* a word crossed out in red, his word written above it */
 .is-corrected .np-text { line-height: 1.95; }
 .np-fix { position: relative; white-space: nowrap; }

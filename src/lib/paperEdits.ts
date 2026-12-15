@@ -9,13 +9,14 @@ export type Piece = string | { wrong: string; right: string };
 
 type Found = { at: number; length: number; right: string };
 
-const MAX_FIXES = 3;
+/** Enough to catch every slip in a usual text, not so many that the page turns all red. */
+const MAX_FIXES = 8;
 
 const keepCase = (word: string, right: string) =>
   word[0] === word[0].toUpperCase() ? right[0].toUpperCase() + right.slice(1) : right;
 
-/** The proofreader's corrections in one text, at most three, in their order. */
-export function proofread(text: string): Piece[] {
+/** Every correction he would make in one text, in their order, none overlapping. */
+function findFixes(text: string): Found[] {
   const found: Found[] = [];
   // е instead of ё
   const yo = new RegExp(`(?<![\\p{L}])(${Object.keys(pen.yo).join("|")})(?![\\p{L}])`, "giu");
@@ -29,7 +30,8 @@ export function proofread(text: string): Piece[] {
   for (const m of text.matchAll(/"([^"\n]{1,60})"/g)) found.push({ at: m.index!, length: m[0].length, right: `«${m[1]}»` });
   // the same word twice in a row
   for (const m of text.matchAll(/(?<![\p{L}])(\p{L}{2,})(\s+)\1(?![\p{L}])/giu)) {
-    found.push({ at: m.index! + m[1].length + m[2].length, length: m[1].length, right: "" });
+    // the space before the repeat goes too, or a gap is left behind
+    found.push({ at: m.index! + m[1].length, length: m[2].length + m[1].length, right: "" });
   }
   // a small letter at the start, no full stop at the end
   const first = text.search(/\p{L}/u);
@@ -46,6 +48,23 @@ export function proofread(text: string): Piece[] {
     if (last && f.at < last.at + last.length) continue;
     chosen.push(f);
   }
+  return chosen;
+}
+
+/** Her text with all his corrections made: what he would print. */
+export function fixedText(text: string): string {
+  let out = "";
+  let from = 0;
+  for (const f of findFixes(text)) {
+    out += text.slice(from, f.at) + f.right;
+    from = f.at + f.length;
+  }
+  return (out + text.slice(from)).replace(/ {2,}/g, " ");
+}
+
+/** The proofreader's corrections in one text, at most MAX_FIXES, in their order. */
+export function proofread(text: string): Piece[] {
+  const chosen = findFixes(text);
   // when there are many, the end of the text keeps its full stop: it is the funniest
   const picked = chosen.length > MAX_FIXES ? [...chosen.slice(0, MAX_FIXES - 1), chosen[chosen.length - 1]] : chosen;
   const pieces: Piece[] = [];
@@ -62,13 +81,16 @@ export function proofread(text: string): Piece[] {
 /** His word in the margin about one text: what it is about, else how long, else the photo. */
 function reaction(item: PaperItem, used: Set<string>, fallback: string): string {
   const text = ` ${(item.text ?? "").toLowerCase()} `;
-  const has = (word: string) => new RegExp(`(?<![\p{L}])${word}`, "u").test(text);
+  const has = (word: string) => new RegExp(`(?<![\\p{L}])${word}`, "u").test(text);
   const fresh = (lines: readonly string[]) => lines.find((line) => !used.has(line));
-  for (const theme of pen.themes) {
-    if (theme.words.some(has)) {
-      const line = fresh(theme.say);
-      if (line) return line;
-    }
+  // the theme the text says most about; on a tie, the one higher in the list
+  const ranked = pen.themes
+    .map((theme, order) => ({ theme, order, hits: theme.words.filter(has).length }))
+    .filter((r) => r.hits > 0)
+    .sort((a, b) => b.hits - a.hits || a.order - b.order);
+  for (const { theme } of ranked) {
+    const line = fresh(theme.say);
+    if (line) return line;
   }
   const length = item.text?.trim().length ?? 0;
   const byShape =
@@ -84,10 +106,10 @@ function bestLine(paper: PaperState): string | undefined {
   let score = -Infinity;
   for (const text of texts) {
     if (!text) continue;
-    for (const raw of text.split(/(?<=[.!?…])\s+|\n+/)) {
+    for (const raw of fixedText(text).split(/(?<=[.!?…])\s+|\n+/)) {
       const line = raw.trim();
       if (line.length < 18 || line.length > 140) continue;
-      const lower = line.toLowerCase();
+      const lower = ` ${line.toLowerCase()} `;
       const warm = pen.warmWords.filter((word) => lower.includes(word)).length;
       const s = warm * 3 + (line.length > 30 && line.length < 100 ? 2 : 0) - Math.abs(line.length - 65) / 40;
       if (s > score) {
@@ -101,23 +123,29 @@ function bestLine(paper: PaperState): string | undefined {
 
 const MONTHS = [
   ["январ", "январь"], ["феврал", "февраль"], ["март", "март"], ["апрел", "апрель"],
-  ["ма[йяе]", "май"], ["июн", "июнь"], ["июл", "июль"], ["август", "август"],
+  ["ма[йяе](?![\\p{L}])", "май"], ["июн", "июнь"], ["июл", "июль"], ["август", "август"],
   ["сентябр", "сентябрь"], ["октябр", "октябрь"], ["ноябр", "ноябрь"], ["декабр", "декабрь"],
 ] as const;
 
-/** The month of one date as they wrote it: «март», «14 февраля», «05.07»; −1 if none. */
-function monthOf(date: string): number {
-  const lower = date.toLowerCase();
-  const named = MONTHS.findIndex(([stem]) => new RegExp(`(?<![\\p{L}])${stem}`, "u").test(lower));
-  if (named >= 0) return named;
-  const digits = lower.match(/\b\d{1,2}[./](\d{1,2})\b/);
-  const n = digits ? Number(digits[1]) : 0;
-  return n >= 1 && n <= 12 ? n - 1 : -1;
+/** Every month named in a date or a text: «март», «14 февраля», «05.07». */
+function monthsIn(words: string): number[] {
+  const lower = words.toLowerCase();
+  const found = MONTHS.flatMap(([stem], m) => (new RegExp(`(?<![\\p{L}])${stem}`, "u").test(lower) ? [m] : []));
+  for (const digits of lower.matchAll(/(?<![\d.])\d{1,2}[./](\d{1,2})(?![\d])/g)) {
+    const n = Number(digits[1]);
+    if (n >= 1 && n <= 12) found.push(n - 1);
+  }
+  return found;
 }
 
 /** Which month is missing from their chronicle. */
 function gap(paper: PaperState): string {
-  const months = new Set(paper.stories.map((s) => monthOf(s.date ?? "")).filter((m) => m >= 0));
+  // the dates of the events, and any month they mention in their own words
+  const words = [
+    ...paper.stories.flatMap((s) => [s.date, s.text]),
+    ...Object.values(paper.items).map((item) => item?.text),
+  ];
+  const months = new Set(words.flatMap((w) => (w ? monthsIn(w) : [])));
   if (months.size === 0) return pen.noDates;
   if (months.size >= 11) return pen.fullYear;
   const sorted = [...months].sort((a, b) => a - b);

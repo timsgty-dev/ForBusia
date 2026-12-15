@@ -19,6 +19,7 @@ import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
 import { isBaked } from "../lib/questYadviga";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readCase } from "../storage/questCase";
+import { readGnome } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
 import { readTram } from "../storage/questTram";
@@ -240,17 +241,21 @@ function sideTasks(): CaseTask[] {
   const found = readQuestDone();
   const gnomes = readMarket().told
     ? gnomeFriends.map((friend) => {
-        const done = found.includes(friend.id);
+        const met = found.includes(friend.id);
+        // Найденный гном ждёт поручения: задача висит, пока фото не отправлено.
+        const done = met && Boolean(readGnome(friend.id).errand);
         return {
           id: friend.id,
           emoji: friend.emoji,
           title: friend.title,
           text: done
-            ? "Найден. Чат открыт."
-            : `${friend.district}, остановка ${friend.stop}. Гном ${friend.polish}.`,
+            ? "Поручение выполнено."
+            : met
+              ? "Найден. Поговори с ним в чате, у него есть просьба."
+              : `${friend.district}, остановка ${friend.stop}. Гном ${friend.polish}.`,
           done,
           again: true,
-          go: done
+          go: met
             ? { text: "В чат", href: hrefFor({ name: "questChat", id: friend.id }) }
             : { text: "На карту", href: hrefFor({ name: "questMap", id: friend.id }) },
         };

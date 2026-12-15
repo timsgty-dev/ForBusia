@@ -146,7 +146,11 @@ export function QuestMarketScreen() {
             {t.toBoard}
           </a>
         ) : !canAsk && !canDecode ? (
-          <p>{t.hintStart}</p>
+          <p>
+            {!market.photos.gnome
+              ? t.hintStart
+              : t.hintShots.replace("{n}", String(tracePlaces.length - tracesTaken(market)))}
+          </p>
         ) : null}
       </div>
 
@@ -156,7 +160,6 @@ export function QuestMarketScreen() {
         ref={inputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         hidden
         onChange={(event) => {
           const picked = event.target.files?.[0];
