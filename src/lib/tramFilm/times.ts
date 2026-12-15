@@ -1,25 +1,30 @@
 /*
- * The film «Последний рейс» is cut to 28 seconds of its song at 91 beats a
- * minute: the ride, a sudden silence, a build without bass and the drop at
- * HIT. The music, the things and the picture all take their seconds from here.
+ * The film «Последний рейс» is cut to its song (0:55.4–1:25.4, then the last hit
+ * of the drop at 2:02.7 and the quiet end after it). The song has no even grid of
+ * beats that the eye could follow, so the moments are taken from its hits as they
+ * are. The music, the things and the picture all take their seconds from here.
  */
 
-export const BEAT = 60 / 91;
-/** The drop after the silence: the machine punches the ticket. */
-export const HIT = 16 * BEAT;
-
 /** Where every shot begins. */
-export const INSIDE = 4 * BEAT;
-export const BRAKE = 8 * BEAT;
-/** The music breaks off: all the lights go out. */
-export const DARK = 5.86;
-/** Six beats of the build: a street lamp passes the mirror on each of them. */
-export const MIRROR = HIT - 6 * BEAT;
-export const FLIGHT = HIT + 2 * BEAT;
-export const CAB = HIT + 8 * BEAT;
-export const STOP = HIT + 16 * BEAT;
-/** The last strong hit of the cut: the ticket lands in front of her. */
-export const LAST = 26.69;
+export const INSIDE = 4.01;
+export const MIRROR = 7.1;
+/** The quick cuts: the glove, the machine, the sign, the hat. */
+export const CUTS = [12.2, 13.07, 13.64, 14.27] as const;
+/** The music breaks off: all the lights of the car go out. */
+export const DARK = 15.4;
+/** The music starts to climb back. */
+export const RISE = 16.9;
+/** The drop: the tram rushes past him at the stop. */
+export const HIT = 18.52;
+/** The hits of the drop: a window of the tram flashes on each. */
+export const PASS_HITS = [18.52, 19.15, 19.63, 20.02, 20.61, 21.34, 21.76, 22.32, 23.08, 23.52] as const;
+export const WALK = 24.3;
+export const SEAT = 27.51;
+/** The last hit of the drop; after it the music is quiet. */
+export const LAST = 29.98;
+export const QUIET = 30.48;
+/** The stamp comes down on the ticket. */
+export const STAMP = 31.3;
 
 /** After this second nothing moves any more. */
-export const FILM_END = LAST + 2;
+export const FILM_END = 36.2;

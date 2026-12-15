@@ -3,8 +3,8 @@ import { thiefNote, yadvigaFilm as t } from "../../config/questYadviga";
 import { loadImages } from "../../lib/film/images";
 import { isPhotoRef, readPhoto } from "../../lib/paperPhotos";
 import { makeFilm } from "../../lib/yadvigaFilm/film";
-import { noVoice, playYadvigaTheme, yadvigaSounds } from "../../lib/yadvigaFilm/sounds";
-import { BURST, DAWN, DROP, FILM_END, JAR, LID, NOTE, ROOFS } from "../../lib/yadvigaFilm/times";
+import { playYadvigaTheme, prepareYadvigaVoice, yadvigaSounds } from "../../lib/yadvigaFilm/sounds";
+import { BURST, COMPARE, DROP, FILM_END, JAR, LID, NOTE, REACH, ROOFS, STILL } from "../../lib/yadvigaFilm/times";
 import { readYadviga } from "../../storage/questYadviga";
 import { FilmScreen, inTime, type FilmSpec } from "./FilmScreen";
 import "../../styles/quest-paper.css";
@@ -35,12 +35,13 @@ const film: () => FilmSpec = () => ({
   finishAt: t.finishAt,
   finish: t.finish,
   endsOnPaper: true,
+  words: "ink",
   picture: async () => {
     const [[cookies]] = await Promise.all([inTime(loadImages([cookiesUrl()])).then((x) => x ?? [null]), inTime(loadHand())]);
-    return makeFilm(cookies ?? null, [thiefNote[0], thiefNote[1]]);
+    return makeFilm(cookies ?? null, [thiefNote[0], thiefNote[1]], t.compare);
   },
-  rehearse: [1, 3, 6, LID + 1, NOTE + 1, DROP + 0.3, BURST + 0.3, ROOFS + 1, DAWN + 1, JAR + 1.5].map((from) => from + 0.1),
-  voices: noVoice,
+  rehearse: [1, 3, 6, LID + 1, NOTE + 1, REACH + 1, DROP + 0.3, BURST + 0.3, ROOFS + 1, STILL + 1, JAR + 1.5, COMPARE + 1.5].map((from) => from + 0.1),
+  voices: prepareYadvigaVoice,
   sounds: yadvigaSounds,
   playMusic: playYadvigaTheme,
 });

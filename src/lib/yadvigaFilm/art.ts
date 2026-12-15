@@ -1,5 +1,5 @@
-import { drawHat, lerp, seeded, sprite, type C, type Sprite } from "../editorFilm/art";
-import { drawMan } from "../flashFilm/art";
+import { lerp, seeded, sprite, type C, type Sprite } from "../editorFilm/art";
+import { drawStranger } from "../film/stranger";
 
 /*
  * Drawings for the film «Одолжил» (Yadviga's kitchen). What never changes is
@@ -397,7 +397,7 @@ export function shadowSprite(arm: number): Sprite {
   const sharp = sprite(400, 480, (c) => {
     c.translate(200, 460);
     c.scale(1.4, 1.4);
-    drawMan(c, arm, 0.15, 0);
+    drawStranger(c, true, { rim: 0, arm, wind: 0.15 });
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = "source-in";
     c.fillStyle = "#03050c";
@@ -520,79 +520,6 @@ export function drawGlove(c: C, grip: number, rim: number, rimColor = COLD, slee
   c.lineTo(-54, 120);
   c.stroke();
   c.globalAlpha = 1;
-}
-
-/** Him running, 300 tall, the feet at 0,0, sideways to us, against the moon. */
-export function drawRunner(c: C, stride: number, air: number, rim: number) {
-  const dark = "#020309";
-  c.lineCap = "round";
-  c.lineJoin = "round";
-  const limb = (from: [number, number], swing: number, upper: number, lower: number, bend: number, width: number) => {
-    const knee: [number, number] = [from[0] + Math.sin(swing) * upper, from[1] + Math.cos(swing) * upper];
-    const foot: [number, number] = [knee[0] + Math.sin(swing - bend) * lower, knee[1] + Math.cos(swing - bend) * lower];
-    c.strokeStyle = dark;
-    c.lineWidth = width;
-    c.beginPath();
-    c.moveTo(...from);
-    c.lineTo(...knee);
-    c.lineTo(...foot);
-    c.stroke();
-    return foot;
-  };
-  const leg = (phase: number) => {
-    const s = Math.sin(stride + phase);
-    const swing = air > 0.3 ? (phase === 0 ? 0.9 : -0.6) : s * 0.75;
-    const bend = air > 0.3 ? (phase === 0 ? 1.4 : 0.2) : Math.max(0, -Math.cos(stride + phase)) * 1.5 + 0.1;
-    const foot = limb([0, -128], swing, 66, 64, bend, 22);
-    c.fillStyle = dark;
-    c.beginPath();
-    c.ellipse(foot[0] + 8, foot[1], 14, 6, 0, 0, 7);
-    c.fill();
-  };
-  leg(Math.PI);
-  c.save();
-  c.translate(0, -128);
-  c.rotate(0.22);
-  // the coat, its tails flying behind
-  const flap = Math.sin(stride * 2) * 10;
-  c.fillStyle = dark;
-  c.beginPath();
-  c.moveTo(-22, -130);
-  c.lineTo(24, -130);
-  c.quadraticCurveTo(34, -60, 30, 6);
-  c.lineTo(-40, 22 + flap * 0.3);
-  c.quadraticCurveTo(-74 - flap, 24, -96 - flap * 1.5, 10 + flap);
-  c.quadraticCurveTo(-50, -20, -30, -60);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = COLD;
-  c.globalAlpha = rim;
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(24, -130);
-  c.quadraticCurveTo(34, -60, 30, 6);
-  c.stroke();
-  c.globalAlpha = 1;
-  // the collar up, the head down
-  c.fillStyle = dark;
-  c.beginPath();
-  c.ellipse(4, -146, 17, 21, 0, 0, 7);
-  c.fill();
-  c.beginPath();
-  c.moveTo(-20, -128);
-  c.lineTo(-16, -162);
-  c.lineTo(26, -150);
-  c.lineTo(24, -126);
-  c.fill();
-  drawHat(c, 6, -160, 0.78, rim);
-  c.restore();
-  leg(0);
-  // the arms swing
-  const arm = (phase: number) => limb([16, -230], Math.PI + Math.sin(stride + phase) * 0.9 - 0.4, 52, 48, -0.9, 17);
-  arm(0);
-  arm(Math.PI);
-  c.lineCap = "butt";
-  c.lineJoin = "miter";
 }
 
 /* ---------- the roofs ---------- */

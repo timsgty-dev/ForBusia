@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { playRecording, type Playback, type Recording } from "../../lib/film/recording";
 import { makeRoom, playLine, type FilmLine, type Levels } from "../../lib/film/voice";
 import { silenceQuestMusic } from "../../lib/questMusic";
@@ -16,6 +16,11 @@ export type FilmSpec = {
   finish: string;
   /** The last picture is light paper: the red words on it are darker. */
   endsOnPaper?: boolean;
+  /**
+   * How the words look. ticket — warm words that come one by one over a red rule, the red
+   * line is stamped; ink — the words are written in from the left, the red line in a hand.
+   */
+  words?: "ticket" | "ink";
   picture: () => Promise<{
     draw: (c: CanvasRenderingContext2D, t: number, width: number, height: number) => void;
   }>;
@@ -226,12 +231,19 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
   const line = film.lines.find(({ from, to }) => second >= from && second < to);
 
   return (
-    <div className={`pe-screen${film.endsOnPaper ? " is-on-paper" : ""}`} role="dialog" aria-modal="true" aria-label={film.label}>
+    <div
+      className={`pe-screen${film.endsOnPaper ? " is-on-paper" : ""}${film.words ? ` pe-look-${film.words}` : ""}`} role="dialog" aria-modal="true" aria-label={film.label}>
       <canvas ref={canvasRef} className="pe-film" aria-hidden="true" />
       <div className="pe-words" aria-live="polite">
         {line ? (
           <p key={line.text} className={line.red ? "is-red" : undefined}>
-            {line.text}
+            {film.words
+              ? line.text.split(" ").map((word, i) => (
+                  <span key={i} style={{ "--i": i } as CSSProperties}>
+                    {word}{" "}
+                  </span>
+                ))
+              : line.text}
           </p>
         ) : null}
       </div>

@@ -1,15 +1,17 @@
 import {
-  clamp, dialSprite, drawBust, drawDial, drawGlow, drawManBack, drawTower, easeIn, easeOut, glowSprite,
-  grainSprite, lerp, part, roofsSprite, seeded, smooth, type C, type Photo, type Sprite,
+  clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, roofsSprite, seeded,
+  smooth, type C, type Photo, type Sprite,
 } from "../editorFilm/art";
-import { drawLamp, drawPalm, drawThread } from "../flashFilm/art";
-import { BEAT, BRAKE, CAB, DARK, FILM_END, FLIGHT, HIT, INSIDE, LAST, MIRROR, STOP } from "./times";
+import { drawLamp, drawPalm } from "../flashFilm/art";
+import { drawShell, drawStranger, drawStrangerHat, drawWitness, pixelate } from "../film/stranger";
+import { CUTS, DARK, FILM_END, HIT, INSIDE, LAST, MIRROR, PASS_HITS, QUIET, RISE, SEAT, STAMP, WALK } from "./times";
 
 /*
- * «Последний рейс»: the tram of her number at night, the stranger at the window,
- * and the ticket he left behind. His face is never seen. Every shot is a function
- * of the second of the film. The screen is always 800 high, 0,0 is its middle and
- * `hw` is half of its width.
+ * «Последний рейс»: the tram of her number at night, a hat over the last seat at
+ * the window, and the ticket he left behind. His face is never seen, and she is
+ * not in the film: it is his ride. Every shot is a function of the second of the
+ * film. The screen is always 800 high, 0,0 is its middle and `hw` is half of its
+ * width.
  */
 
 export type Film = { draw: (c: C, t: number, width: number, height: number) => void };
@@ -20,16 +22,25 @@ export type TramFilmText = {
   /** Small words on the ticket. */
   kind: string;
   carrier: string;
+  /** The stamp that comes down on the ticket at the end. */
+  stamp: string;
+  /** The sign in the car before his stop. */
+  next: string;
 };
 
-const PAPER = "#f8efd9";
 const RED = "#b02f2a";
 const HOLE = "#1d2140";
 const LED = "#ffb547";
 const FONT = "Fredoka, Nunito, sans-serif";
 const HORIZON = 10;
+/** The lamps that pass the driver's mirror: hits of the music. */
+const LAMPS = [7.39, 8.1, 8.65, 10.18, 10.76, 11.24, 11.71];
 
 type Shot = (c: C, hw: number, t: number) => void;
+
+/** How long ago the last of these moments was, or a long time. */
+const since = (t: number, moments: readonly number[]) =>
+  moments.reduce((best, m) => (t >= m ? Math.min(best, t - m) : best), 99);
 
 export function makeFilm(text: TramFilmText, place: Photo | null): Film {
   const grain = grainSprite();
@@ -39,10 +50,10 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
   const red = glowSprite("255,46,34");
   const green = glowSprite("70,255,150");
   const blue = glowSprite("120,170,255");
-  const dial = dialSprite();
   const farRoofs = roofsSprite(31, "#141c34", 0.16);
   const nearRoofs = roofsSprite(57, "#0b1020", 0.22);
   const ticket = ticketSprite(text);
+  const stamp = stampSprite(text.stamp);
   const tramFace = tramFaceSprite(text.line);
 
   const random = seeded(9157);
@@ -59,19 +70,15 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
   const bokeh = Array.from({ length: 34 }, () => ({
     x: between(-1, 1), y: between(-1, 0.5), r: between(14, 54), warm: random() > 0.3, phase: random() * 7,
   }));
-  /** The little round bits the punch cuts out. */
-  const chads = Array.from({ length: 46 }, () => ({
-    angle: between(-Math.PI, 0), speed: between(160, 620), spin: between(-12, 12), size: between(4, 9),
-  }));
-  /** Sparks of light thrown out by the drop. */
-  const burst = Array.from({ length: 110 }, () => ({
-    angle: random() * Math.PI * 2, speed: between(160, 900), size: between(1.5, 5),
+  /** Sparks off the wire when the tram rushes past. */
+  const sparks = Array.from({ length: 60 }, () => ({
+    angle: between(-Math.PI, 0), speed: between(120, 520), size: between(1.2, 3.2), at: between(0, 3),
   }));
   const streaks = Array.from({ length: 40 }, () => ({
     angle: random() * Math.PI * 2, shift: random(), speed: between(1.2, 2.4),
   }));
-  /** His steps from the stop into the dark. */
-  const prints = Array.from({ length: 12 }, (_, i) => ({ i, side: i % 2 ? 1 : -1 }));
+  /** His steps from the stop into the dark: small and close together. */
+  const prints = Array.from({ length: 22 }, (_, i) => ({ i, side: i % 2 ? 1 : -1 }));
 
   /* ---------- tools ---------- */
 
@@ -140,14 +147,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     for (let x = from - w; x < hw + 60; x += w) {
       if (x + w > -hw - 60) c.drawImage(image, x, y, w + 1, 420 * k);
     }
-  };
-  /** The town hall far off, its dial lit. */
-  const tower = (c: C, x: number, y: number, k: number) => {
-    at(c, x, y, k, () => {
-      drawTower(c);
-      drawDial(c, dial, 0, 0, 50, 7, false, 0.9);
-    });
-    drawGlow(c, warm, x, y, 110 * k, 0.45);
   };
   /** Wet stones that mirror every light; rails go to the point at the horizon. */
   const street = (c: C, hw: number, run: number, rails = true) => {
@@ -339,6 +338,57 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     if (lamp !== "off") flare(c, lamp === "green" ? green : red, 0, 66, 70 + power * 90, 0.5 + power * 0.7);
   };
 
+  /** The stamp on the ticket, as it comes down: 0 — not yet, 1 — pressed in. */
+  const drawStamp = (c: C, press: number) => {
+    if (press <= 0) return;
+    const k = lerp(2.4, 1, easeIn(clamp(press * 1.6)));
+    c.save();
+    c.translate(-8, 22);
+    c.rotate(-0.16);
+    c.scale(k, k);
+    c.globalAlpha = clamp(press * 2.2) * 0.92;
+    c.drawImage(stamp, -92, -22, 184, 44);
+    c.restore();
+  };
+
+  /** A street seen through glass that runs past: trails of light, melting snow. */
+  const nightGlass = (c: C, hw: number, x: number, y: number, w: number, h: number, t: number, speed: number) => {
+    c.save();
+    round(c, x, y, w, h, 18);
+    c.clip();
+    const outside = c.createLinearGradient(0, y, 0, y + h);
+    outside.addColorStop(0, "#050816");
+    outside.addColorStop(1, "#141c3c");
+    c.fillStyle = outside;
+    c.fillRect(x, y, w, h);
+    roofRow(c, hw, nearRoofs, t * 420 * speed + 300, y + h * 0.25, 0.5);
+    c.globalCompositeOperation = "lighter";
+    const loop = w + 600;
+    for (const tr of trails) {
+      const len = tr.length * (0.3 + speed);
+      const tx = ((((tr.shift * loop - t * 900 * tr.speed * speed) % loop) + loop) % loop) + x - 300;
+      const ty = y + h * (0.55 + tr.y * 0.38);
+      const g = c.createLinearGradient(tx, 0, tx + len, 0);
+      g.addColorStop(0, `rgba(${tr.color},0)`);
+      g.addColorStop(1, `rgba(${tr.color},.9)`);
+      c.strokeStyle = g;
+      c.lineWidth = tr.size;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(tx, ty);
+      c.lineTo(tx + len, ty);
+      c.stroke();
+    }
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = "rgba(220,230,255,.25)";
+    for (const f of flakes.slice(0, 50)) {
+      c.beginPath();
+      c.arc(x + f.x * w, y + f.y * h + ((t * 8 * f.z) % 20), f.z * 3, 0, 7);
+      c.fill();
+    }
+    c.restore();
+  };
+
   /* ---------- the shots ---------- */
 
   /** 0: out of the snow and the fog, the tram of her number comes at us. */
@@ -347,11 +397,9 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     const near = easeIn(p) * 0.7 + p * 0.3;
     sky(c, hw);
     roofRow(c, hw, farRoofs, 300 + t * 6, -110, 0.78);
-    tower(c, -Math.min(hw * 0.55, 150), -120, 0.85);
     roofRow(c, hw, nearRoofs, 900 + t * 10, -40, 0.6);
     wires(c, hw, -300, near);
     street(c, hw, t * 0.4);
-    // fog over the stones
     const fog = c.createLinearGradient(0, HORIZON - 160, 0, HORIZON + 120);
     fog.addColorStop(0, "rgba(110,124,170,0)");
     fog.addColorStop(0.55, `rgba(110,124,170,${0.4 - near * 0.2})`);
@@ -359,7 +407,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     fill(c, hw, fog);
     const k = lerp(0.2, 1.5, near);
     const y = lerp(HORIZON + 30, 330, near);
-    // the beams of the lamps in the snow
     c.save();
     c.globalCompositeOperation = "lighter";
     for (const side of [-1, 1]) {
@@ -377,7 +424,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
       c.fill();
     }
     c.restore();
-    // pantograph and its spark on the wire
     const spark = Math.sin(t * 23) > 0.86 ? 1 : 0;
     c.strokeStyle = "#0b0d16";
     c.lineWidth = 3 * k;
@@ -386,461 +432,482 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     c.lineTo(0, y - 540 * k);
     c.lineTo(40 * k, y - 466 * k);
     c.stroke();
-    at(c, 0, y, k, () => {
-      c.drawImage(tramFace, -170, -470, 340, 480);
-      // he sits at the side window, his face turned away
-      c.save();
-      c.beginPath();
-      c.rect(-140, -380, 280, 240);
-      c.clip();
-      at(c, 70, -150, 0.95, () => drawBust(c, 0.2, 1, 0.4));
-      c.restore();
-    });
+    at(c, 0, y, k, () => c.drawImage(tramFace, -170, -470, 340, 480));
     flare(c, blue, 0, y - 540 * k, 20 + 50 * spark * k, 0.25 + spark * 0.8);
     for (const side of [-1, 1]) mirrored(c, white, side * 112 * k, y - 40 * k, 40 + 90 * k, 0.55 + near * 0.6);
     drawGlow(c, sodium, 0, y - 416 * k, 60 * k + 10, 0.45);
     snow(c, hw, t, 0.95, -20);
     finish(c, hw, t, 0.75);
-    fill(c, hw, "#000", 1 - smooth(part(t, 0, 0.7)));
+    fill(c, hw, "#000", 1 - smooth(part(t, 0, 0.9)));
     fill(c, hw, "#fff8ec", easeIn(part(t, INSIDE - 0.25, INSIDE)) * 0.8);
   };
 
-  /** 2.6: over his shoulder. The warm car, his back, the night running past the glass. */
-  const passenger: Shot = (c, hw, t) => {
+  /** 4.0: the empty car, down the aisle to the back. Then the lamps blink, and over the last seat there is a hat. */
+  const car: Shot = (c, hw, t) => {
     const s = t - INSIDE;
-    const braking = smooth(part(t, BRAKE - 0.4, BRAKE));
-    const speed = 1 - braking * 0.8;
+    const cz = lerp(0, 560, smooth(part(t, INSIDE, 6.3))) + 440 * easeIn(part(t, 6.3, MIRROR));
+    const F = 260;
+    const BACK = 1500;
+    const P = (x: number, y: number, z: number): [number, number] => {
+      const k = F / Math.max(30, z - cz);
+      return [x * k, y * k - 20];
+    };
+    const quad = (pts: [number, number][], style: string | CanvasGradient) => {
+      c.fillStyle = style;
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (const p of pts.slice(1)) c.lineTo(p[0], p[1]);
+      c.closePath();
+      c.fill();
+    };
     c.save();
     c.rotate(Math.sin(t * 2.1) * 0.006);
-    c.translate(Math.sin(t * 3.3) * 2, Math.cos(t * 2.7) * 2 + braking * 8);
-    const wall = c.createLinearGradient(0, -420, 0, 420);
-    wall.addColorStop(0, "#5a3a20");
-    wall.addColorStop(0.5, "#2a1a10");
-    wall.addColorStop(1, "#120b07");
-    fill(c, hw, wall);
-    // the big window
-    const wx = -hw - 20;
-    const ww = hw * 2 + 40;
-    const wy = -250;
-    const wh = 330;
-    c.save();
-    round(c, wx, wy, ww, wh, 28);
-    c.clip();
-    const outside = c.createLinearGradient(0, wy, 0, wy + wh);
-    outside.addColorStop(0, "#050816");
-    outside.addColorStop(1, "#141c3c");
-    c.fillStyle = outside;
-    c.fillRect(wx, wy, ww, wh);
-    tower(c, hw * 0.5 - s * 40, wy + 120, 0.6);
-    roofRow(c, hw, nearRoofs, s * 420 * speed + 300, wy + 90, 0.6);
-    c.save();
-    c.globalCompositeOperation = "lighter";
-    const loop = hw * 2 + 600;
-    for (const tr of trails) {
-      const len = tr.length * (0.3 + speed);
-      const x = ((((tr.shift * loop - s * 900 * tr.speed * speed) % loop) + loop) % loop) - hw - 300;
-      const y = wy + wh * (0.55 + tr.y * 0.38);
-      const g = c.createLinearGradient(x, 0, x + len, 0);
-      g.addColorStop(0, `rgba(${tr.color},0)`);
-      g.addColorStop(1, `rgba(${tr.color},.9)`);
-      c.strokeStyle = g;
-      c.lineWidth = tr.size;
-      c.lineCap = "round";
+    c.translate(Math.sin(t * 3.3) * 2, Math.cos(t * 2.7) * 2);
+    fill(c, hw, "#140c07");
+    // the blink of the lamps when the hat appears
+    const blink = t > 6.25 && t < 6.6 ? (Math.sin(t * 90) > 0 ? 0.25 : 1) : 1;
+    const near = cz + 40;
+    const W = 175;
+    const FLOOR = 175;
+    const CEIL = -200;
+    // the walls, the ceiling and the floor
+    const wall = (side: number) => {
+      const g = c.createLinearGradient(0, -400, 0, 400);
+      g.addColorStop(0, "#5a3a20");
+      g.addColorStop(1, "#1a0f08");
+      quad([P(side * W, CEIL, near), P(side * W, CEIL, BACK), P(side * W, FLOOR, BACK), P(side * W, FLOOR, near)], g);
+      // the long window along it, the night running past
+      quad([P(side * W, -140, near), P(side * W, -140, BACK), P(side * W, 30, BACK), P(side * W, 30, near)], "#0a1028");
+      c.save();
       c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + len, y);
-      c.stroke();
+      const a = P(side * W, -140, near);
+      const b = P(side * W, -140, BACK);
+      const d = P(side * W, 30, BACK);
+      const e = P(side * W, 30, near);
+      c.moveTo(a[0], a[1]);
+      c.lineTo(b[0], b[1]);
+      c.lineTo(d[0], d[1]);
+      c.lineTo(e[0], e[1]);
+      c.clip();
+      c.globalCompositeOperation = "lighter";
+      for (const tr of trails) {
+        const z = BACK - (((tr.shift * 1600 + s * 700 * tr.speed) % 1600) + 1600) % 1600;
+        if (z < near + 20) continue;
+        const [x, y] = P(side * W, lerp(-120, 10, (tr.y + 1) / 2), z);
+        drawGlow(c, tr.color === "255,70,60" ? red : warm, x, y, 900 / (z - cz + 60) * tr.size * 3, 0.5);
+      }
+      c.restore();
+    };
+    wall(-1);
+    wall(1);
+    const ceil = c.createLinearGradient(0, -400, 0, 0);
+    ceil.addColorStop(0, "#3a2414");
+    ceil.addColorStop(1, "#24160c");
+    quad([P(-W, CEIL, near), P(W, CEIL, near), P(W, CEIL, BACK), P(-W, CEIL, BACK)], ceil);
+    const floor = c.createLinearGradient(0, 0, 0, 400);
+    floor.addColorStop(0, "#2a1a10");
+    floor.addColorStop(1, "#0c0705");
+    quad([P(-W, FLOOR, near), P(W, FLOOR, near), P(W, FLOOR, BACK), P(-W, FLOOR, BACK)], floor);
+    // the back wall with its window
+    quad([P(-W, CEIL, BACK), P(W, CEIL, BACK), P(W, FLOOR, BACK), P(-W, FLOOR, BACK)], "#2a1a10");
+    quad([P(-130, -140, BACK), P(130, -140, BACK), P(130, 30, BACK), P(-130, 30, BACK)], "#0b122c");
+    // the seats, from the back to us, and the lamps over them
+    for (let z = BACK - 120; z > cz + 230; z -= 190) {
+      const last = z === BACK - 120;
+      for (const side of [-1, 1]) {
+        const g = c.createLinearGradient(0, P(0, 30, z)[1], 0, P(0, 150, z)[1]);
+        g.addColorStop(0, `rgba(${Math.round(150 * blink)},${Math.round(40 * blink)},36,1)`);
+        g.addColorStop(1, "#3a0e0e");
+        const [x0, y0] = P(side * 50, 30, z);
+        const [x1, y1] = P(side * 160, 170, z);
+        c.fillStyle = g;
+        round(c, Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0, 10 * F / (z - cz));
+        c.fill();
+        if (last && side === 1 && t > 6.25) {
+          // the hat, just over the back of the seat: whoever wears it takes almost no room
+          const [hx, hy] = P(105, 28, z + 30);
+          const hk = (F / (z + 30 - cz)) * 0.8;
+          drawStrangerHat(c, hx, hy, hk, 0.9 * blink, 0, "#ffcf84");
+          flare(c, red, hx, hy - 8 * hk, 40 * hk + 10, 0.55 * blink);
+          drawGlow(c, warm, hx, hy - 40 * hk, 160 * hk + 30, 0.35 * blink);
+        }
+      }
+      const [lx, ly] = P(0, CEIL + 8, z);
+      drawGlow(c, warm, lx, ly, 2600 / (z - cz), 0.75 * blink);
+      // the straps sway with the car
+      for (const side of [-1, 1]) {
+        const sway = Math.sin(t * 2.2 + z * 0.01 + side) * 10;
+        const [ax, ay] = P(side * 120, CEIL, z);
+        const [bx, by] = P(side * 120 + sway, CEIL + 52, z);
+        const k = F / (z - cz);
+        c.strokeStyle = `rgba(30,18,10,${0.9})`;
+        c.lineWidth = Math.max(1, 5 * k);
+        c.beginPath();
+        c.moveTo(ax, ay);
+        c.lineTo(bx, by);
+        c.stroke();
+        c.strokeStyle = `rgba(255,214,150,${0.35 + 0.4 * blink})`;
+        c.lineWidth = Math.max(1, 3.5 * k);
+        c.beginPath();
+        c.arc(bx, by + 9 * k, 9 * k, 0, 7);
+        c.stroke();
+      }
     }
     c.restore();
-    // melting snow on the glass
-    c.fillStyle = "rgba(220,230,255,.25)";
-    for (const f of flakes.slice(0, 60)) {
-      c.beginPath();
-      c.arc(wx + f.x * ww, wy + f.y * wh + ((t * 8 * f.z) % 20), f.z * 3.2, 0, 7);
-      c.fill();
-    }
-    c.restore();
-    // the frame of the window with a warm rim
-    c.strokeStyle = "#1a110a";
-    c.lineWidth = 16;
-    round(c, wx, wy, ww, wh, 28);
-    c.stroke();
-    c.strokeStyle = "rgba(255,207,132,.5)";
-    c.lineWidth = 2;
-    round(c, wx + 8, wy + 8, ww - 16, wh - 16, 22);
-    c.stroke();
-    // the lamp above and the yellow pole
-    flare(c, warm, -hw * 0.2, -390, 240, 0.75 + Math.sin(t * 31) * 0.04);
-    const px = hw * 0.62;
-    const pole = c.createLinearGradient(px - 12, 0, px + 12, 0);
-    pole.addColorStop(0, "#7d5a10");
-    pole.addColorStop(0.4, "#ffd257");
-    pole.addColorStop(1, "#6a4a0a");
-    c.fillStyle = pole;
-    c.fillRect(px - 12, -460, 24, 920);
-    // him, from behind, big, with the warm light on the edge of his coat
-    at(c, -hw * 0.12, 250, 2.25, () => drawBust(c, 0, 1, 1));
-    // the back of a red seat in front of us
-    const seat = c.createLinearGradient(0, 300, 0, 420);
-    seat.addColorStop(0, "#8c2a2a");
-    seat.addColorStop(1, "#3a0e0e");
-    c.fillStyle = seat;
-    round(c, -hw - 40, 310, hw * 2 + 80, 200, 40);
-    c.fill();
-    c.fillStyle = "rgba(255,200,150,.2)";
-    c.fillRect(-hw - 40, 312, hw * 2 + 80, 5);
-    c.restore();
-    finish(c, hw, t, 0.6);
+    finish(c, hw, t, 0.65);
+    fill(c, hw, "#000", 0.55 * (1 - blink));
     fill(c, hw, "#fff8ec", 0.8 * Math.exp(-s * 5));
   };
 
-  /** 5.3: the brakes; the machine beeps red. */
-  const brake: Shot = (c, hw, t) => {
-    const s = t - BRAKE;
-    const g = c.createRadialGradient(0, 0, 40, 0, 0, 600);
-    g.addColorStop(0, "#3a2414");
-    g.addColorStop(1, "#0c0806");
-    fill(c, hw, g);
-    for (const b of bokeh.slice(0, 18)) {
-      drawGlow(c, b.warm ? warm : white, b.x * hw * 1.2, b.y * 380, b.r * 2.2, 0.35);
-    }
-    const beep = s > 0.2;
-    at(c, 0, 30 + Math.exp(-s * 6) * 30, Math.min(1.45, hw / 130), () =>
-      validator(c, beep ? "red" : "off", beep ? Math.exp(-(s - 0.2) * 3) : 0, "23:58"),
-    );
-    finish(c, hw, t, 0.7);
-  };
-
-  /** 5.9: silence, dark. Then on every beat a lamp of the street passes the driver's mirror. */
+  /** 7.1: the driver's mirror. In it the last seat, the hat, and on the wall behind it a shadow much taller than the hat. */
   const mirror: Shot = (c, hw, t) => {
-    fill(c, hw, "#000");
-    const pulse = 0.5 + 0.5 * Math.sin(t * 5);
-    const sx = Math.min(hw - 50, 130);
-    flare(c, red, sx, -330, 60, 0.3 + pulse * 0.2);
-    c.fillStyle = "#ff4134";
-    c.font = `700 15px ${FONT}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.globalAlpha = 0.7;
-    c.fillText("STOP", sx, -330);
-    c.globalAlpha = 1;
-    if (t < MIRROR - 0.3) {
-      finish(c, hw, t, 0.8);
-      return;
-    }
-    const beat = clamp(Math.floor((t - MIRROR) / BEAT + 1e-6), 0, 5);
-    const since = Math.max(0, t - MIRROR - beat * BEAT);
-    const run = part(since, 0, BEAT);
-    const light = t < MIRROR ? part(t, MIRROR - 0.3, MIRROR) * 0.25 : 0.12 + Math.exp(-since * 2.2) * 0.9;
-
-    if (beat < 4) {
-      const R = Math.min(hw * 0.86, 190);
-      const cy = -30;
-      // the arm of the mirror
-      c.strokeStyle = `rgba(150,160,185,${0.2 + light * 0.6})`;
-      c.lineWidth = 12;
-      c.beginPath();
-      c.moveTo(R * 0.6, cy - R * 0.6);
-      c.lineTo(hw + 60, -420);
-      c.stroke();
-      c.save();
-      c.beginPath();
-      c.ellipse(0, cy, R, R * 0.82, 0, 0, 7);
-      c.clip();
-      // in the mirror: the car behind the driver
-      const v = (a: number, b: number) => Math.round(a + light * b);
-      const g = c.createLinearGradient(0, cy - R, 0, cy + R);
-      g.addColorStop(0, `rgb(${v(30, 120)},${v(20, 70)},${v(14, 30)})`);
-      g.addColorStop(1, `rgb(${v(10, 40)},${v(6, 20)},${v(6, 10)})`);
-      c.fillStyle = g;
-      c.fillRect(-R, cy - R, R * 2, R * 2);
-      // the window behind with a passing lamp
-      c.fillStyle = "rgba(14,20,46,.92)";
-      c.fillRect(-R, cy - R * 0.7, R * 2, R * 0.75);
-      drawGlow(c, sodium, lerp(R * 1.5, -R * 1.5, run), cy - R * 0.35, 90, light);
-      // the seat
-      const seat = c.createLinearGradient(0, cy, 0, cy + R);
-      seat.addColorStop(0, `rgba(160,46,40,${0.35 + light * 0.65})`);
-      seat.addColorStop(1, `rgba(60,14,12,${0.35 + light * 0.65})`);
-      c.fillStyle = seat;
-      round(c, -R * 0.45, cy + R * 0.02, R * 0.9, R, 18);
-      c.fill();
-      if (beat < 2) {
-        // he is there, his face away from us
-        at(c, 0, cy + R * 0.4, R / 120, () => drawBust(c, 0.15, light, 1));
-      } else {
-        // he is gone; the ticket lies on the seat and catches the light
-        at(c, 0, cy + R * 0.42, R / 330, () => drawTicket(c, 0, -0.2, 1, run));
-        flare(c, white, R * 0.12, cy + R * 0.38, 40, light * 0.8);
-      }
-      // the bend of the glass
-      const glass = c.createRadialGradient(-R * 0.3, cy - R * 0.4, 0, 0, cy, R);
-      glass.addColorStop(0, "rgba(255,255,255,.16)");
-      glass.addColorStop(0.5, "rgba(255,255,255,0)");
-      glass.addColorStop(1, "rgba(0,0,0,.55)");
-      c.fillStyle = glass;
-      c.fillRect(-R, cy - R, R * 2, R * 2);
-      c.restore();
-      // chrome rim
-      const rim = c.createLinearGradient(-R, cy - R, R, cy + R);
-      rim.addColorStop(0, `rgba(240,245,255,${0.3 + light * 0.7})`);
-      rim.addColorStop(0.5, "rgba(60,64,80,.9)");
-      rim.addColorStop(1, `rgba(220,230,255,${0.2 + light * 0.6})`);
-      c.strokeStyle = rim;
-      c.lineWidth = 11;
-      c.beginPath();
-      c.ellipse(0, cy, R, R * 0.82, 0, 0, 7);
-      c.stroke();
-    } else {
-      // the machine waits; on the last beat its lamp turns green
-      at(c, 0, 30, Math.min(1.7, hw / 115), () =>
-        validator(c, beat === 5 ? "green" : "red", beat === 5 ? 0.5 + light : light * 0.8, "23:59"),
-      );
-    }
+    const s = t - MIRROR;
+    fill(c, hw, "#050306");
+    const ago = since(t, LAMPS);
+    const passing = ago < 1 ? part(ago, 0, 0.9) : 1;
+    const light = 0.18 + Math.exp(-ago * 2.4) * 0.85;
+    const R = Math.min(hw * 0.92, 205);
+    const cy = -20;
+    c.strokeStyle = `rgba(150,160,185,${0.2 + light * 0.6})`;
+    c.lineWidth = 12;
+    c.beginPath();
+    c.moveTo(R * 0.6, cy - R * 0.6);
+    c.lineTo(hw + 60, -420);
+    c.stroke();
+    c.save();
+    c.beginPath();
+    c.ellipse(0, cy, R, R * 0.82, 0, 0, 7);
+    c.clip();
+    const v = (a: number, b: number) => Math.round(a + light * b);
+    const g = c.createLinearGradient(0, cy - R, 0, cy + R);
+    g.addColorStop(0, `rgb(${v(30, 120)},${v(20, 70)},${v(14, 30)})`);
+    g.addColorStop(1, `rgb(${v(10, 40)},${v(6, 20)},${v(6, 10)})`);
+    c.fillStyle = g;
+    c.fillRect(-R, cy - R, R * 2, R * 2);
+    // the lamp outside throws his shadow up the back wall: as it passes, the shadow sweeps and grows
+    const sweep = lerp(-0.6, 0.6, passing);
+    c.save();
+    c.translate(sweep * R * 0.5, cy + R * 0.25);
+    c.transform(1, 0, -sweep * 0.8, 1, 0, 0);
+    c.scale(R / 300 * 1.05, (R / 300) * lerp(1.25, 1.6, Math.exp(-ago * 2)));
+    c.globalAlpha = 0.45 + light * 0.45;
+    c.filter = "brightness(0)";
+    drawStranger(c, false, { rim: 0, t });
+    c.filter = "none";
+    c.restore();
+    // the window behind, and the lamp passing it
+    c.fillStyle = "rgba(14,20,46,.75)";
+    c.fillRect(-R, cy - R * 0.72, R * 2, R * 0.5);
+    drawGlow(c, sodium, lerp(R * 1.5, -R * 1.5, passing), cy - R * 0.5, 90, light);
+    // the seat, and over its back only the hat
+    const seat = c.createLinearGradient(0, cy, 0, cy + R);
+    seat.addColorStop(0, `rgba(160,46,40,${0.4 + light * 0.6})`);
+    seat.addColorStop(1, `rgba(60,14,12,${0.4 + light * 0.6})`);
+    c.fillStyle = seat;
+    round(c, -R * 0.42, cy + R * 0.18, R * 0.84, R, 18);
+    c.fill();
+    drawStrangerHat(c, R * 0.04, cy + R * 0.2, R / 150, light, 0, "#ffcf84");
+    // the red band answers every lamp
+    flare(c, red, R * 0.04, cy + R * 0.2 - 8 * (R / 150), 30 + light * 36, Math.exp(-ago * 3) * 0.8);
+    // for a blink the reflection breaks into squares, like a picture on a screen
+    if (t > 10.2 && t < 10.29) pixelate(c, -R, cy - R, R * 2, R * 2, t < 10.24 ? 16 : 8);
+    const glass = c.createRadialGradient(-R * 0.3, cy - R * 0.4, 0, 0, cy, R);
+    glass.addColorStop(0, "rgba(255,255,255,.16)");
+    glass.addColorStop(0.5, "rgba(255,255,255,0)");
+    glass.addColorStop(1, "rgba(0,0,0,.55)");
+    c.fillStyle = glass;
+    c.fillRect(-R, cy - R, R * 2, R * 2);
+    c.restore();
+    const rim = c.createLinearGradient(-R, cy - R, R, cy + R);
+    rim.addColorStop(0, `rgba(240,245,255,${0.3 + light * 0.7})`);
+    rim.addColorStop(0.5, "rgba(60,64,80,.9)");
+    rim.addColorStop(1, `rgba(220,230,255,${0.2 + light * 0.6})`);
+    c.strokeStyle = rim;
+    c.lineWidth = 11;
+    c.beginPath();
+    c.ellipse(0, cy, R, R * 0.82, 0, 0, 7);
+    c.stroke();
     // the band of the passing lamp over everything
     c.save();
     c.globalCompositeOperation = "lighter";
     c.rotate(-0.3);
-    const x = lerp(-hw - 420, hw + 420, run);
+    const x = lerp(-hw - 420, hw + 420, passing);
     const band = c.createLinearGradient(x - 180, 0, x + 180, 0);
     band.addColorStop(0, "rgba(255,160,70,0)");
-    band.addColorStop(0.5, `rgba(255,160,70,${0.45 * light})`);
+    band.addColorStop(0.5, `rgba(255,160,70,${0.4 * light})`);
     band.addColorStop(1, "rgba(255,160,70,0)");
     c.fillStyle = band;
     c.fillRect(-hw - 600, -800, hw * 2 + 1200, 1600);
     c.restore();
-    fill(c, hw, "#000", 0.55 * (1 - light));
     finish(c, hw, t, 0.8);
+    fill(c, hw, "#000", 1 - smooth(part(s, 0, 0.3)));
   };
 
-  /** 10.5: the drop. The punch, the little round bits fly, every lamp of the car goes on. */
-  const punch: Shot = (c, hw, t) => {
+  /** 12.2: four quick cuts, one on each hit: the glove, the machine, the sign, the hat. */
+  const cuts: Shot = (c, hw, t) => {
+    const index = CUTS.reduce((last, from, i) => (t >= from ? i : last), 0);
+    const s = t - CUTS[index];
+    if (index === 0) {
+      // the glove takes the ticket out
+      const g = c.createRadialGradient(0, 0, 30, 0, 0, 600);
+      g.addColorStop(0, "#2c1c12");
+      g.addColorStop(1, "#070405");
+      fill(c, hw, g);
+      for (const b of bokeh.slice(0, 14)) drawGlow(c, b.warm ? warm : blue, b.x * hw * 1.2, b.y * 380, b.r * 2, 0.3);
+      const lift = easeOut(part(s, 0, 0.7));
+      at(c, 10, lerp(260, 120, lift), 1.15, () => {
+        c.rotate(-0.25);
+        drawPalm(c);
+      });
+      at(c, -10, lerp(140, -20, lift), Math.min(1.5, hw / 140), () => drawTicket(c, 0, -0.3 + lift * 0.15, 1, part(s, 0.2, 0.9)));
+    } else if (index === 1) {
+      // into the machine: red, one minute to midnight
+      const g = c.createRadialGradient(0, 0, 40, 0, 0, 600);
+      g.addColorStop(0, "#3a1414");
+      g.addColorStop(1, "#0c0606");
+      fill(c, hw, g);
+      const k = Math.min(1.7, hw / 115);
+      at(c, 0, 60, k, () => validator(c, "red", 0.5 + Math.exp(-s * 4), "23:59"));
+      const into = easeIn(part(s, 0, 0.35));
+      c.save();
+      c.beginPath();
+      c.rect(-hw - 60, -460, hw * 2 + 120, 460 + 60 - 122 * k);
+      c.clip();
+      at(c, 0, lerp(-300, 60 - 122 * k + 10, into), k * 0.6, () => drawTicket(c, 0, Math.PI / 2, 1, 0));
+      c.restore();
+    } else if (index === 2) {
+      // the sign: his stop is next
+      fill(c, hw, "#050407");
+      const w = Math.min(hw * 1.8, 420);
+      c.fillStyle = "#0b0a0c";
+      round(c, -w / 2, -110, w, 150, 16);
+      c.fill();
+      c.strokeStyle = "rgba(255,207,132,.35)";
+      c.lineWidth = 3;
+      c.stroke();
+      c.save();
+      round(c, -w / 2 + 12, -98, w - 24, 126, 10);
+      c.clip();
+      c.fillStyle = LED;
+      c.shadowColor = LED;
+      c.shadowBlur = 16;
+      c.textBaseline = "middle";
+      c.font = `700 30px ${FONT}`;
+      const words = text.next;
+      const run = c.measureText(words).width;
+      c.fillText(words, lerp(w / 2, -run / 2 - 10, easeOut(part(s, 0, 0.45))) - (s > 0.45 ? 0 : 0), -58);
+      c.font = `700 44px ${FONT}`;
+      c.textAlign = "center";
+      c.fillText(`▶ ${text.line}`, 0, 0);
+      c.restore();
+      c.textAlign = "start";
+      drawGlow(c, sodium, 0, -36, w * 0.7, 0.35);
+      // the red button for the stop, pressed
+      const press = s > 0.15 ? 1 : 0;
+      c.fillStyle = "#1b1a16";
+      c.beginPath();
+      c.arc(0, 170, 48, 0, 7);
+      c.fill();
+      c.fillStyle = press ? "#ff4134" : "#5a1d1a";
+      c.beginPath();
+      c.arc(0, 170, 38, 0, 7);
+      c.fill();
+      c.fillStyle = "#fff";
+      c.font = `700 18px ${FONT}`;
+      c.textAlign = "center";
+      c.fillText("STOP", 0, 172);
+      c.textAlign = "start";
+      if (press) flare(c, red, 0, 170, 120, 0.8 * Math.exp(-(s - 0.15) * 3) + 0.3);
+    } else {
+      // the hat rises over the seat against the running lights
+      nightGlass(c, hw, -hw - 30, -360, hw * 2 + 60, 560, t, 1.2);
+      const rise = easeOut(part(s, 0, 0.8));
+      at(c, 0, lerp(170, -30, rise), 4.2, () => drawStrangerHat(c, 0, 0, 1, 0.8, 0, "#ffcf84"));
+      flare(c, red, 0, lerp(170, -30, rise) - 34, 90, 0.5 * Math.exp(-s * 2) + 0.2);
+      const seat = c.createLinearGradient(0, 120, 0, 420);
+      seat.addColorStop(0, "#8c2a2a");
+      seat.addColorStop(1, "#2a0a0a");
+      c.fillStyle = seat;
+      round(c, -hw - 40, 140, hw * 2 + 80, 320, 50);
+      c.fill();
+      c.fillStyle = "rgba(255,200,150,.25)";
+      c.fillRect(-hw - 40, 142, hw * 2 + 80, 5);
+    }
+    finish(c, hw, t, 0.7);
+    fill(c, hw, "#fff6e6", 0.5 * Math.exp(-s * 9));
+  };
+
+  /** 15.4: the music breaks off, every lamp of the car goes out. The door opens; he steps out into the snow. */
+  const dark: Shot = (c, hw, t) => {
+    const s = t - DARK;
+    fill(c, hw, "#000");
+    // the machine keeps one small green eye
+    flare(c, green, -Math.min(hw * 0.6, 140), -120, 30, 0.45 + Math.sin(t * 6) * 0.1);
+    // the door: two halves part and a cold street is behind them
+    const open = smooth(part(s, 0.4, 1.1)) * (1 - smooth(part(s, 2.3, 2.9)));
+    const dw = 150 * open;
+    if (open > 0.01) {
+      const g = c.createLinearGradient(0, -260, 0, 260);
+      g.addColorStop(0, "#1a2a5c");
+      g.addColorStop(1, "#6a7cb0");
+      c.fillStyle = g;
+      c.fillRect(-dw, -260, dw * 2, 520);
+      c.save();
+      c.beginPath();
+      c.rect(-dw, -260, dw * 2, 520);
+      c.clip();
+      snow(c, hw, t, 0.9, 40);
+      // he goes down the steps and away
+      const away = smooth(part(s, 0.9, 2.4));
+      at(c, lerp(10, 30, away), lerp(300, 200, away), lerp(1.05, 0.55, away), () => {
+        c.filter = "brightness(0.2)";
+        drawStranger(c, false, { rim: 0.6, wind: 0.3, t, step: s * 6 });
+        c.filter = "none";
+      });
+      c.restore();
+      drawGlow(c, blue, 0, 0, 260 * open + 40, 0.35 * open);
+    }
+    // the climb back: the cold light grows on the floor
+    const climb = part(t, RISE, HIT);
+    if (climb > 0) {
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 40; i += 1) {
+        const a = streaks[i].angle;
+        const r0 = 80 + ((streaks[i].shift + t * streaks[i].speed * (1 + climb * 3)) % 1) * 520;
+        c.strokeStyle = `rgba(200,215,255,${0.25 * climb})`;
+        c.lineWidth = 1 + climb * 2;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        c.lineTo(Math.cos(a) * (r0 + 40 + climb * 120), Math.sin(a) * (r0 + 40 + climb * 120));
+        c.stroke();
+      }
+      c.restore();
+    }
+    finish(c, hw, t, 0.85);
+    fill(c, hw, "#fffaf0", easeIn(part(t, HIT - 0.12, HIT)));
+  };
+
+  /** 18.5: the drop. Outside at the stop: the tram rushes past him, a window flashes on every hit. */
+  const pass: Shot = (c, hw, t) => {
     const s = t - HIT;
-    const g = c.createRadialGradient(0, -120, 40, 0, -120, 700);
-    g.addColorStop(0, "#ffcf84");
-    g.addColorStop(0.35, "#a5561c");
-    g.addColorStop(1, "#1c0d06");
-    fill(c, hw, g);
-    for (const b of bokeh) {
-      drawGlow(c, b.warm ? warm : white, b.x * hw * 1.3, b.y * 420, b.r * (1.6 + Math.sin(t * 2 + b.phase) * 0.2), 0.45);
-    }
-    // rays from behind the ticket
-    c.save();
-    c.globalCompositeOperation = "lighter";
-    c.translate(0, -120);
-    for (let i = 0; i < 14; i += 1) {
-      const a = (i / 14) * Math.PI * 2 + s * 0.3;
-      c.fillStyle = `rgba(255,220,160,${0.09 * Math.exp(-s * 0.6)})`;
+    const flash = Math.exp(-since(t, PASS_HITS) * 5);
+    sky(c, hw, 0.05 + flash * 0.1);
+    roofRow(c, hw, farRoofs, 1200 + s * 40, -150, 0.8);
+    roofRow(c, hw, nearRoofs, 1500 + s * 90, -80, 0.62);
+    wires(c, hw, -300, 0.7);
+    street(c, hw, 0, false);
+    // two rails across
+    c.strokeStyle = "rgba(255,225,180,.55)";
+    c.lineWidth = 3;
+    for (const y of [176, 200]) {
       c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(Math.cos(a - 0.06) * 900, Math.sin(a - 0.06) * 900);
-      c.lineTo(Math.cos(a + 0.06) * 900, Math.sin(a + 0.06) * 900);
+      c.moveTo(-hw - 60, y);
+      c.lineTo(hw + 60, y);
+      c.stroke();
+    }
+    // the tram: 1900 long, its nose goes from the left edge out over the right one
+    const LEN = 1900;
+    const nose = lerp(-hw - 40, hw + LEN + 120, 1 - (1 - part(s, 0, 5.4)) ** 1.25);
+    const tail = nose - LEN;
+    const body = c.createLinearGradient(0, -230, 0, 190);
+    body.addColorStop(0, "#d9dce4");
+    body.addColorStop(0.55, "#f2efe6");
+    body.addColorStop(0.56, "#1d3c8f");
+    body.addColorStop(0.7, "#1d3c8f");
+    body.addColorStop(0.71, "#c9ccd6");
+    body.addColorStop(1, "#4a5062");
+    c.fillStyle = body;
+    round(c, tail, -230, LEN, 410, 40);
+    c.fill();
+    // the windows: warm, the whole row flashes on every hit
+    for (let i = 0; i < 12; i += 1) {
+      const x = tail + 60 + i * 150;
+      if (x > hw + 60 || x + 120 < -hw - 60) continue;
+      const flicker = 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9);
+      const g = c.createLinearGradient(0, -190, 0, -20);
+      g.addColorStop(0, `rgba(255,${Math.round(196 + 40 * flash)},${Math.round(110 + 120 * flash)},1)`);
+      g.addColorStop(1, "rgba(150,80,30,1)");
+      c.fillStyle = g;
+      c.globalAlpha = clamp(0.55 + flash * 0.45 * flicker);
+      round(c, x, -190, 120, 170, 14);
       c.fill();
+      c.globalAlpha = 1;
+      if (i === 0) {
+        // the last window: the seat, and the ticket left on it
+        c.fillStyle = "#8c2a2a";
+        round(c, x + 14, -90, 92, 70, 10);
+        c.fill();
+        at(c, x + 60, -88, 0.32, () => drawTicket(c, 1, -0.2, 1, 0));
+      } else if (i % 3 === 1) {
+        c.fillStyle = "rgba(60,30,14,.55)";
+        round(c, x + 10, -80, 100, 60, 10);
+        c.fill();
+      }
+      drawGlow(c, warm, x + 60, -105, 120, 0.25 + flash * 0.5);
     }
-    c.restore();
-    const k = Math.min(1.9, hw / 100);
-    const mouth = 250 - 122 * k;
-    at(c, 0, 250, k, () => validator(c, "green", Math.exp(-s * 1.5), "00:00"));
-    // the ticket jumps out of the mouth, punched
-    const lift = easeOut(part(s, 0.02, 0.6));
-    at(c, 0, lerp(mouth, -130, lift), lerp(0.9, 1.6, lift) * Math.min(1, hw / 160), () =>
-      drawTicket(c, part(s, 0, 0.1), Math.sin(s * 4) * 0.08 * lift - 0.05, 1, part(s, 0.4, 1.4)),
-    );
-    // the bits it lost
-    c.fillStyle = PAPER;
-    for (const ch of chads) {
-      const r = ch.speed * easeOut(clamp(s / 1.4));
-      c.globalAlpha = clamp(1.6 - s);
+    // the tail lights, and the nose's headlight on the stones
+    flare(c, red, tail + 20, 120, 50, 0.9);
+    flare(c, white, nose - 20, 120, 70, 0.8);
+    // sparks off the wire over the pantograph
+    c.fillStyle = "#cfe0ff";
+    for (const sp of sparks) {
+      const a = since(t, PASS_HITS) + sp.at * 0.1;
+      if (a > 0.6) continue;
+      const r = sp.speed * a;
+      c.globalAlpha = clamp(1 - a / 0.6);
       c.beginPath();
-      c.ellipse(
-        Math.cos(ch.angle) * r, mouth + Math.sin(ch.angle) * r + s * s * 260,
-        ch.size, ch.size * Math.max(0.15, Math.abs(Math.cos(s * ch.spin))), 0, 0, 7,
-      );
-      c.fill();
-    }
-    c.fillStyle = "#fff6e6";
-    for (const b of burst) {
-      const r = b.speed * easeOut(clamp(s / 1.2));
-      c.globalAlpha = clamp(1 - s / 1.3) * 0.8;
-      c.beginPath();
-      c.arc(Math.cos(b.angle) * r, -120 + Math.sin(b.angle) * r * 0.8, b.size, 0, 7);
+      c.arc(clamp(nose - 300, -hw, hw) + Math.cos(sp.angle) * r, -300 + Math.sin(sp.angle) * r * 0.6 + a * a * 300, sp.size, 0, 7);
       c.fill();
     }
     c.globalAlpha = 1;
-    // the shock of the drop: two rings of light run out over the screen
+    // the light of the windows on the snow in front
+    const g = c.createLinearGradient(0, 190, 0, 420);
+    g.addColorStop(0, `rgba(255,200,130,${0.18 + flash * 0.25})`);
+    g.addColorStop(1, "rgba(255,200,130,0)");
+    c.fillStyle = g;
+    c.fillRect(-hw - 60, 190, hw * 2 + 120, 240);
+    // him, in front, the wind of the tram in his coat; his shadow thrown long over the snow
+    const mx = Math.min(hw * 0.42, 110);
     c.save();
-    c.globalCompositeOperation = "lighter";
-    for (const [delay, color] of [[0, "255,236,200"], [0.12, "255,150,80"]] as const) {
-      const r = easeOut(clamp((s - delay) / 0.9)) * 900;
-      if (s < delay || r <= 0) continue;
-      c.strokeStyle = `rgba(${color},${0.7 * (1 - r / 900)})`;
-      c.lineWidth = 26 * (1 - r / 900) + 2;
-      c.beginPath();
-      c.arc(0, -120, r, 0, 7);
-      c.stroke();
-    }
+    c.translate(mx, 392);
+    c.transform(1, 0, -1.6, 0.22, 0, 0);
+    c.globalAlpha = 0.55;
+    c.filter = "brightness(0)";
+    drawStranger(c, true, { rim: 0, t });
+    c.filter = "none";
     c.restore();
-    finish(c, hw, t, 0.5);
+    at(c, mx, 400, 1.25, () =>
+      drawStranger(c, true, { rim: 0.5 + flash * 0.5, wind: (0.6 + Math.sin(s * 7) * 0.4) * (1 - part(s, 4, 5.5)), t, snow: 0.6, breath: 1 }),
+    );
+    if (t > PASS_HITS[6] && t < PASS_HITS[6] + 0.08) pixelate(c, mx - 120, 0, 240, 410, 12);
+    snow(c, hw, t, 1, 600 * (1 - part(s, 3.5, 5.5)), 30 * (1 - part(s, 3.5, 5.5)));
+    speedLines(c, t, 0.4 * flash);
+    finish(c, hw, t, 0.7);
     fill(c, hw, "#fffaf0", 0.95 * Math.exp(-s * 6));
   };
 
-  /** 11.9: out of the door into the night; the wind takes the ticket, a lamp on every beat. */
-  const flight: Shot = (c, hw, t) => {
-    const s = t - FLIGHT;
-    const beatAt = (s % BEAT) / BEAT;
-    const beat = Math.floor(s / BEAT);
-    sky(c, hw, 0.1);
-    roofRow(c, hw, farRoofs, 900 + s * 120, -120, 0.8);
-    tower(c, Math.min(hw * 0.45, 130) - s * 30, -130, 0.95);
-    roofRow(c, hw, nearRoofs, 1300 + s * 420, -40, 0.62);
-    wires(c, hw, -330, 0.6);
-    street(c, hw, s * 1.6);
-    // the tram goes on beside us: a long band of warm windows
-    c.save();
-    c.globalCompositeOperation = "lighter";
-    const band = c.createLinearGradient(-hw - 60, 0, hw + 60, 0);
-    band.addColorStop(0, "rgba(255,190,100,0)");
-    band.addColorStop(0.5, "rgba(255,190,100,.45)");
-    band.addColorStop(1, "rgba(255,190,100,0)");
-    c.fillStyle = band;
-    c.fillRect(-hw - 60, 120, hw * 2 + 120, 26);
-    c.restore();
-    // a street lamp rushes past on every beat, by turns left and right
-    const side = beat % 2 ? 1 : -1;
-    const p = easeIn(beatAt);
-    const lx = side * lerp(40, hw + 260, p);
-    const ly = lerp(HORIZON + 20, 520, p);
-    const lk = lerp(0.12, 2.4, p);
-    at(c, lx, ly, lk, () => drawLamp(c, true));
-    flare(c, sodium, lx, ly - 266 * lk, 70 * lk + 20, 0.9);
-    // the ticket turns in the wind
-    const tx = Math.sin(s * 1.6) * Math.min(hw * 0.32, 90);
-    const ty = -50 + Math.sin(s * 2.7) * 60;
-    c.save();
-    c.translate(tx, ty);
-    const turn = Math.cos(s * 3.6);
-    c.scale(Math.abs(turn) * 0.8 + 0.2, 1);
-    drawTicket(c, 1, Math.sin(s * 2.1) * 0.45, Math.min(1.25, hw / 150), turn > 0 ? turn : 0);
-    c.restore();
-    snow(c, hw, t, 0.9, -1100, 34);
-    speedLines(c, t, 0.5 + 0.5 * Math.exp(-beatAt * 4));
-    finish(c, hw, t, 0.7);
-    fill(c, hw, "#fff3e0", 0.22 * Math.exp(-beatAt * 12));
-  };
-
-  /** 15.8: the cab. The wipers go on the beat; an open glove takes the ticket out of the air. */
-  const cab: Shot = (c, hw, t) => {
-    const s = t - CAB;
-    sky(c, hw, 0.05);
-    roofRow(c, hw, farRoofs, 1500 + s * 30, -110, 0.8);
-    tower(c, -Math.min(hw * 0.4, 110), -120, 0.8);
-    street(c, hw, s * 0.6);
-    // the city ahead, out of focus
-    for (const b of bokeh) {
-      drawGlow(c, b.warm ? warm : blue, b.x * hw, HORIZON - 30 + b.y * 90, b.r * 0.9, 0.35 + Math.sin(t + b.phase) * 0.08);
-    }
-    snow(c, hw, t, 0.7, -40);
-    // the glass: wet snow, wiped where the blades have gone
-    const wiped = Math.abs(Math.sin((s / (2 * BEAT)) * Math.PI));
-    c.fillStyle = "rgba(220,232,255,.32)";
-    for (const f of flakes) {
-      const x = (f.x * 2 - 1) * (hw + 20);
-      const y = (f.y * 2 - 1) * 330;
-      if (Math.atan2(y - 330, x) > -Math.PI + wiped * Math.PI * 0.9 && y < 300) continue;
-      c.beginPath();
-      c.arc(x, y, f.z * 4, 0, 7);
-      c.fill();
-    }
-    for (const base of [-Math.min(hw * 0.55, 140), Math.min(hw * 0.4, 100)]) {
-      c.save();
-      c.translate(base, 340);
-      c.rotate(-1.35 + wiped * 1.6);
-      c.strokeStyle = "#06070b";
-      c.lineCap = "round";
-      c.lineWidth = 10;
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(0, -360);
-      c.stroke();
-      c.strokeStyle = "rgba(255,207,132,.35)";
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(4, -20);
-      c.lineTo(4, -350);
-      c.stroke();
-      c.restore();
-    }
-    // the ticket comes in from above; the glove opens and takes it
-    const catchAt = 2 * BEAT;
-    const fly = easeOut(part(s, 0, catchAt));
-    const lift = smooth(part(s, catchAt + 0.8, catchAt + 2.6));
-    const hand = { x: Math.min(hw * 0.25, 60), y: lerp(330, 170, smooth(part(s, 0, catchAt))) - lift * 70 };
-    at(c, hand.x, hand.y, 0.7, () => drawPalm(c));
-    flare(c, warm, hand.x, hand.y - 60, 160, 0.2 + lift * 0.35);
-    const tk = { x: lerp(hw + 150, hand.x - 6, fly), y: lerp(-420, hand.y - 30, fly) };
-    at(c, tk.x, tk.y, Math.min(1, hw / 170), () =>
-      drawTicket(c, 1, s < catchAt ? Math.sin(s * 7) * 0.6 : -0.12, 1, part(s, catchAt + 0.6, catchAt + 2.2)),
-    );
-    // the dashboard: dials and lamps
-    const dash = c.createLinearGradient(0, 270, 0, 420);
-    dash.addColorStop(0, "#1c1e28");
-    dash.addColorStop(1, "#050608");
-    c.fillStyle = dash;
-    c.beginPath();
-    c.moveTo(-hw - 60, 320);
-    c.quadraticCurveTo(0, 280, hw + 60, 320);
-    c.lineTo(hw + 60, 460);
-    c.lineTo(-hw - 60, 460);
-    c.fill();
-    c.strokeStyle = "rgba(255,207,132,.45)";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(-hw - 60, 320);
-    c.quadraticCurveTo(0, 280, hw + 60, 320);
-    c.stroke();
-    for (const [x, glow] of [[-hw * 0.6, warm], [-hw * 0.2, green], [hw * 0.2, warm], [hw * 0.6, blue]] as const) {
-      const a = -2.4 + Math.sin(t + x) * 0.3;
-      c.strokeStyle = "rgba(255,220,170,.6)";
-      c.lineWidth = 2;
-      c.beginPath();
-      c.arc(x, 370, 22, Math.PI, 0);
-      c.stroke();
-      c.beginPath();
-      c.moveTo(x, 370);
-      c.lineTo(x + Math.cos(a) * 18, 370 + Math.sin(a) * 18);
-      c.stroke();
-      drawGlow(c, glow, x, 362, 40, 0.45);
-    }
-    finish(c, hw, t, 0.75);
-    if (s >= catchAt) fill(c, hw, "#fff", 0.45 * Math.exp(-(s - catchAt) * 8));
-  };
-
-  /** 21.1: the stop. The tram goes; somebody in a hat walks off into the snow, and the snow fills his steps. */
-  const stop: Shot = (c, hw, t) => {
-    const s = t - STOP;
+  /** 24.3: the tram is gone. He walks off along the rails; the snow fills his steps. */
+  const walk: Shot = (c, hw, t) => {
+    const s = t - WALK;
     sky(c, hw, 0);
     roofRow(c, hw, farRoofs, 2100, -120, 0.8);
-    tower(c, Math.min(hw * 0.5, 140), -130, 0.9);
     roofRow(c, hw, nearRoofs, 2600, -40, 0.62);
-    // snow on the ground
     const g = c.createLinearGradient(0, HORIZON, 0, 420);
     g.addColorStop(0, "#2a3358");
     g.addColorStop(1, "#7f8ab2");
     c.fillStyle = g;
     c.fillRect(-hw - 60, HORIZON + 40, hw * 2 + 120, 460);
-    // the tram leaves: a band of warm windows slides out of the picture, red lamps last
-    const away = easeIn(part(s, 0, 2.6));
-    const tx = lerp(hw * 0.2, hw + 520, away);
-    c.fillStyle = "#0a0d18";
-    round(c, tx - 460, -10, 460, 200, 30);
-    c.fill();
-    c.fillStyle = "rgba(255,196,110,.9)";
-    for (let i = 0; i < 5; i += 1) {
-      round(c, tx - 440 + i * 86, 20, 70, 64, 10);
-      c.fill();
+    // the rails into the dark, and the red lights of the tram far down them
+    for (const side of [-1, 1]) {
+      c.strokeStyle = "rgba(255,225,180,.45)";
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(side * 6, HORIZON + 40);
+      c.quadraticCurveTo(side * 30, 220, side * 110, 430);
+      c.stroke();
     }
-    flare(c, red, tx - 14, 160, 46, 0.9);
-    // the old lamp over the stop
+    flare(c, red, -4, HORIZON + 50, lerp(30, 12, part(s, 0, 3)), 0.8 * (1 - part(s, 2, 3.2)));
     const lampX = -Math.min(hw * 0.62, 150);
     at(c, lampX, 330, 1.25, () => drawLamp(c, true));
     const lampY = 330 - 266 * 1.25;
@@ -858,55 +925,168 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     c.fill();
     c.restore();
     flare(c, sodium, lampX, lampY, 90, 0.9);
-    // the shelter and its lit poster: the place where she got off
+    // the stop, empty: glass, a roof with snow on it, a bench, the sign with her number
     const sx = lampX + 40;
+    c.fillStyle = "rgba(150,180,240,.13)";
+    c.fillRect(sx + 8, 102, 154, 200);
+    c.strokeStyle = "rgba(205,222,255,.38)";
+    c.lineWidth = 2;
+    c.strokeRect(sx + 8, 102, 154, 200);
+    c.beginPath();
+    c.moveTo(sx + 85, 102);
+    c.lineTo(sx + 85, 302);
+    c.stroke();
+    // the lamp's light slides over the glass
+    c.save();
+    c.beginPath();
+    c.rect(sx + 8, 102, 154, 200);
+    c.clip();
+    c.globalCompositeOperation = "lighter";
+    const sheen = c.createLinearGradient(sx, 102, sx + 120, 302);
+    sheen.addColorStop(0, "rgba(255,200,120,.22)");
+    sheen.addColorStop(0.5, "rgba(255,200,120,0)");
+    c.fillStyle = sheen;
+    c.fillRect(sx + 8, 102, 154, 200);
+    c.restore();
     c.fillStyle = "#070a14";
-    c.fillRect(sx, 90, 170, 10);
-    c.fillRect(sx + 4, 90, 6, 250);
-    c.fillStyle = "#eef3ff";
-    c.fillRect(sx + 18, 114, 84, 120);
-    if (place) {
-      const want = 76 / 112;
-      const sw = Math.min(place.width, place.height * want);
-      const sh = sw / want;
-      c.drawImage(place, (place.width - sw) / 2, (place.height - sh) / 2, sw, sh, sx + 22, 118, 76, 112);
-    } else {
-      const poster = c.createLinearGradient(0, 118, 0, 230);
-      poster.addColorStop(0, "#5978c9");
-      poster.addColorStop(1, "#f1b46b");
-      c.fillStyle = poster;
-      c.fillRect(sx + 22, 118, 76, 112);
-    }
-    drawGlow(c, white, sx + 60, 174, 120, 0.4);
-    // him: from behind, walking off along the snow, smaller and smaller
-    const walk = smooth(part(s, 0.4, 5.4));
-    const fromX = lampX + 150;
-    const mx = lerp(fromX, Math.min(hw * 0.3, 80), walk);
-    const my = lerp(330, 150, walk);
-    // his steps; the snow fills the first ones
+    c.fillRect(sx + 4, 96, 6, 244);
+    c.fillRect(sx + 160, 96, 6, 244);
+    // the roof, a little slanted, its front edge lit
+    c.beginPath();
+    c.moveTo(sx - 16, 98);
+    c.lineTo(sx + 186, 88);
+    c.lineTo(sx + 186, 100);
+    c.lineTo(sx - 16, 108);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(255,207,132,.55)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(sx - 16, 108);
+    c.lineTo(sx + 186, 100);
+    c.stroke();
+    c.fillStyle = "#dfe7fb";
+    c.beginPath();
+    c.moveTo(sx - 18, 99);
+    c.quadraticCurveTo(sx + 80, 78, sx + 188, 89);
+    c.lineTo(sx + 186, 92);
+    c.lineTo(sx - 16, 101);
+    c.fill();
+    // the bench
+    c.fillStyle = "#0b0f1c";
+    c.fillRect(sx + 26, 268, 118, 9);
+    c.fillRect(sx + 34, 277, 5, 40);
+    c.fillRect(sx + 131, 277, 5, 40);
+    c.fillStyle = "rgba(223,231,251,.8)";
+    c.fillRect(sx + 26, 266, 118, 3);
+    // the sign on its pole: the tram and her number
+    const px = sx + 196;
+    c.fillStyle = "#070a14";
+    c.fillRect(px - 2.5, 40, 5, 300);
+    c.fillStyle = "#1d3c8f";
+    round(c, px - 22, 18, 44, 52, 6);
+    c.fill();
+    c.strokeStyle = "rgba(255,255,255,.75)";
+    c.lineWidth = 2;
+    round(c, px - 19, 21, 38, 46, 4);
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = `700 11px ${FONT}`;
+    c.fillText("TRAM", px, 32);
+    c.font = `700 22px ${FONT}`;
+    c.fillText(text.line, px, 52);
+    c.textAlign = "start";
+    c.textBaseline = "alphabetic";
+    drawGlow(c, warm, px, 44, 50, 0.25);
+    // a bronze dwarf by the lamp saw him go; his eyes follow
+    drawWitness(c, lampX - 46, 344, 1.5, clamp(0.4 + part(s, 0.2, 3.2) * 0.6, -1, 1), t, 1);
+    // his steps: small, close together; the snow fills the first ones
+    const walkP = smooth(part(s, 0.2, 3.2));
+    const fromX = Math.min(hw * 0.62, 140);
+    const toX = 30;
     for (const pr of prints) {
       const p = (pr.i + 0.5) / prints.length;
-      if (p > walk) continue;
-      const px = lerp(fromX, Math.min(hw * 0.3, 80), p) + pr.side * 8 * (1 - p);
-      const py = lerp(345, 155, p);
-      const filled = smooth(part(s, 1.2 + pr.i * 0.35, 3 + pr.i * 0.35));
+      if (p > walkP) continue;
+      const px = lerp(fromX, toX, p) + pr.side * 5 * (1 - p);
+      const py = lerp(380, 120, p);
+      const filled = smooth(part(s, 0.8 + pr.i * 0.12, 2.4 + pr.i * 0.12));
       c.fillStyle = `rgba(30,38,72,${0.6 * (1 - filled)})`;
       c.beginPath();
-      c.ellipse(px, py, 8 * (1 - p * 0.5), 4 * (1 - p * 0.5), 0, 0, 7);
+      c.ellipse(px, py, 5 * (1 - p * 0.6), 2.6 * (1 - p * 0.6), 0, 0, 7);
       c.fill();
     }
-    c.globalAlpha = 1 - smooth(part(s, 4, 5.4));
-    at(c, mx, my, lerp(0.75, 0.3, walk), () => drawManBack(c, 0, Math.sin(s * 5) * 0.4, 0.9));
+    c.globalAlpha = 1 - smooth(part(s, 2.4, 3.2));
+    at(c, lerp(fromX, toX, walkP), lerp(390, 120, walkP), lerp(0.8, 0.22, walkP), () =>
+      drawStranger(c, false, { rim: 0.9, rimColor: "#ffcf84", wind: -0.25, t, snow: 0.7, step: s * 7.5 }),
+    );
     c.globalAlpha = 1;
     snow(c, hw, t, 1, 30);
     finish(c, hw, t, 0.75);
     fill(c, hw, "#000", 0.6 * Math.exp(-s * 4));
   };
 
-  /** 26.7: the last hit. The ticket in the light, on its red thread. */
+  /** 27.5: the tram goes on without him. The ticket rocks on the empty seat; her place runs past the window. */
+  const seat: Shot = (c, hw, t) => {
+    const s = t - SEAT;
+    const wall = c.createLinearGradient(0, -420, 0, 420);
+    wall.addColorStop(0, "#5a3a20");
+    wall.addColorStop(1, "#120b07");
+    fill(c, hw, wall);
+    const wx = -hw - 20;
+    const ww = hw * 2 + 40;
+    const wy = -330;
+    const wh = 400;
+    if (place) {
+      c.save();
+      round(c, wx, wy, ww, wh, 28);
+      c.clip();
+      // her photo as the view, sliding by slower and slower: the tram comes to where she got off
+      const want = ww / wh;
+      const sw = Math.min(place.width, place.height * want);
+      const sh = sw / want;
+      const slide = (1 - easeOut(part(s, 0, LAST - SEAT))) * ww * 0.9;
+      c.drawImage(place, (place.width - sw) / 2, (place.height - sh) / 2, sw, sh, wx + slide, wy, ww * 1.05, wh * 1.05);
+      c.fillStyle = "rgba(10,16,48,.45)";
+      c.fillRect(wx, wy, ww, wh);
+      c.globalCompositeOperation = "lighter";
+      c.fillStyle = "rgba(255,190,105,.1)";
+      c.fillRect(wx, wy, ww, wh);
+      c.restore();
+    } else {
+      nightGlass(c, hw, wx, wy, ww, wh, t, 1 - part(s, 0, 2.4) * 0.8);
+    }
+    c.strokeStyle = "#1a110a";
+    c.lineWidth = 16;
+    round(c, wx, wy, ww, wh, 28);
+    c.stroke();
+    c.strokeStyle = "rgba(255,207,132,.5)";
+    c.lineWidth = 2;
+    round(c, wx + 8, wy + 8, ww - 16, wh - 16, 22);
+    c.stroke();
+    flare(c, warm, hw * 0.3, -400, 220, 0.6);
+    // the seat and the ticket on it
+    const seatG = c.createLinearGradient(0, 120, 0, 420);
+    seatG.addColorStop(0, "#9c3230");
+    seatG.addColorStop(1, "#3a0e0e");
+    c.fillStyle = seatG;
+    round(c, -hw - 40, 110, hw * 2 + 80, 360, 50);
+    c.fill();
+    c.fillStyle = "rgba(255,200,150,.25)";
+    c.fillRect(-hw - 40, 112, hw * 2 + 80, 5);
+    const rock = Math.sin(t * 7) * 0.025 * (1 - part(s, 1.5, 2.4));
+    at(c, 0, 230, Math.min(1.35, hw / 150), () => drawTicket(c, 1, -0.12 + rock, 1, part(s, 0.6, 1.8)));
+    // where he sat: half a nutshell
+    drawShell(c, Math.min(hw * 0.55, 140), 318, 2.4, 0.3 + rock * 4);
+    finish(c, hw, t, 0.65);
+    fill(c, hw, "#000", 0.7 * Math.exp(-s * 4));
+  };
+
+  /** 30.0: the last hit, then quiet. The ticket in the light; the stamp says whose it is. */
   const card: Shot = (c, hw, t) => {
     const s = t - LAST;
-    const g = c.createRadialGradient(0, -110, 30, 0, -110, 620);
+    const g = c.createRadialGradient(0, -60, 30, 0, -60, 620);
     g.addColorStop(0, "#3a2b2a");
     g.addColorStop(0.6, "#140f16");
     g.addColorStop(1, "#06050a");
@@ -925,57 +1105,64 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     c.lineTo(-260, 260);
     c.fill();
     c.restore();
-    const land = easeOut(part(s, 0, 0.7));
-    const k = lerp(2.2, 1.45, land) * Math.min(1, (hw * 2 - 50) / 300);
-    const y = lerp(20, -30, land);
-    drawGlow(c, warm, 0, y + 40, 330, 0.28);
-    drawThread(c, [{ x: -hw - 40, y: -380 }, { x: -hw * 0.4, y: -260 + Math.sin(t * 2) * 6 }, { x: -60 * k, y: y - 50 * k }], 4, 0.6);
-    at(c, 0, y, k, () => drawTicket(c, 1, lerp(0.35, -0.07, land), 1, part(s, 0.5, 1.8)));
-    snow(c, hw, t, 0.35, 10);
+    const k = Math.min(1.9, hw / 108) * lerp(1.15, 1, easeOut(part(s, 0, 1.2)));
+    const press = part(t, STAMP, STAMP + 0.18);
+    at(c, 0, -40, k, () => {
+      drawTicket(c, 1, -0.06, 1, part(t, QUIET, QUIET + 1.4));
+      drawStamp(c, press);
+    });
+    if (t >= STAMP + 0.18) drawGlow(c, red, -8 * k, -40 + 22 * k, 160, 0.4 * Math.exp(-(t - STAMP - 0.18) * 3));
+    snow(c, hw, t, 0.25, 10);
     finish(c, hw, t, 0.7);
     fill(c, hw, "#fff6e6", 0.85 * Math.exp(-s * 6));
   };
 
   const shots: [number, Shot][] = [
     [0, arrival],
-    [INSIDE, passenger],
-    [BRAKE, brake],
-    [DARK, mirror],
-    [HIT, punch],
-    [FLIGHT, flight],
-    [CAB, cab],
-    [STOP, stop],
+    [INSIDE, car],
+    [MIRROR, mirror],
+    [CUTS[0], cuts],
+    [DARK, dark],
+    [HIT, pass],
+    [WALK, walk],
+    [SEAT, seat],
     [LAST, card],
   ];
   /** How the camera moves in each shot: creeping in, rolling, kicked at the start. */
   const cameras = [
     { push: 0.08, roll: 0, kick: 0 },
-    { push: 0.1, roll: 0.01, kick: 0.05 },
-    { push: 0.06, roll: 0, kick: 0.08 },
-    { push: 0.14, roll: 0, kick: 0 },
-    { push: 0.1, roll: 0.02, kick: 0.22 },
-    { push: 0.05, roll: 0.045, kick: 0.12 },
-    { push: 0.08, roll: 0.015, kick: 0.1 },
+    { push: 0.04, roll: 0.008, kick: 0.05 },
+    { push: 0.14, roll: 0, kick: 0.04 },
+    { push: 0.12, roll: 0.01, kick: 0.14 },
+    { push: 0.1, roll: 0, kick: 0 },
+    { push: 0.06, roll: 0.03, kick: 0.24 },
     { push: -0.06, roll: 0, kick: 0.06 },
-    { push: 0.1, roll: 0, kick: 0.12 },
+    { push: 0.08, roll: 0.01, kick: 0.06 },
+    { push: 0.06, roll: 0, kick: 0.12 },
   ];
   /** Cuts that rush at us, and how hard. */
-  const cuts: [number, number][] = [[INSIDE, 0.8], [HIT, 1.6], [FLIGHT, 1], [CAB, 0.8], [STOP, 0.6], [LAST, 1]];
-  /** Jolts of the picture: the brakes, the punch, the catch and the last hit. */
-  const jolts: [number, number][] = [[BRAKE + 0.1, 7], [HIT, 16], [CAB + 2 * BEAT, 6], [LAST, 8]];
+  const rushes: [number, number][] = [
+    [INSIDE, 0.8], [CUTS[0], 0.7], [CUTS[1], 0.7], [CUTS[2], 0.7], [CUTS[3], 0.7], [HIT, 1.8], [LAST, 1.1],
+  ];
+  /** Jolts of the picture: the cuts, the drop and its hits, the stamp. */
+  const jolts: [number, number][] = [
+    ...CUTS.map((at): [number, number] => [at, 5]),
+    ...PASS_HITS.map((at, i): [number, number] => [at, i ? 5 : 18]),
+    [LAST, 9],
+    [STAMP + 0.18, 11],
+  ];
 
   return {
     draw(c, t, width, height) {
       const time = Math.min(t, FILM_END);
       const k = height / 800;
       const hw = width / k / 2;
-      const jolt = jolts.reduce((sum, [from, power]) => sum + (time >= from ? Math.exp(-(time - from) * 5) * power : 0), 0);
+      const jolt = jolts.reduce((sum, [from, power]) => sum + (time >= from ? Math.exp(-(time - from) * 6) * power : 0), 0);
       const index = shots.reduce((last, [from], i) => (time >= from ? i : last), 0);
-      const [from, shot] = shots[Math.max(0, index)];
+      const [from, shot] = shots[index];
       const to = shots[index + 1]?.[0] ?? FILM_END;
       const into = time - from;
-      const camera = cameras[Math.max(0, index)];
-      // the camera creeps in through every shot and is kicked on the drop
+      const camera = cameras[index];
       const zoom = (1 + camera.push * smooth(part(time, from, to))) * (1 + camera.kick * Math.exp(-into * 4));
       const roll = camera.roll * Math.sin(time * 0.9) + camera.kick * 0.04 * Math.exp(-into * 5);
       const z = k * zoom;
@@ -993,10 +1180,9 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
       c.restore();
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalCompositeOperation = "source-over";
-      // the cuts after the drop rush: the picture is smeared towards us for a moment
-      const rush = cuts.reduce((sum, [at, power]) => {
+      const rush = rushes.reduce((sum, [at, power]) => {
         const d = time - at;
-        return sum + (d >= -0.12 && d < 0.6 ? power * (d < 0 ? (d + 0.12) / 0.12 : Math.exp(-d * 7)) : 0);
+        return sum + (d >= -0.1 && d < 0.6 ? power * (d < 0 ? (d + 0.1) / 0.1 : Math.exp(-d * 7)) : 0);
       }, 0);
       if (rush > 0.02) {
         for (let i = 1; i <= 4; i += 1) {
@@ -1006,18 +1192,17 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
         }
         c.globalAlpha = 1;
       }
-      // a warm leak of light over the cut
-      const leak = cuts.reduce((sum, [at, power]) => sum + (time >= at ? power * Math.exp(-(time - at) * 3) : 0), 0);
+      const leak = rushes.reduce((sum, [at, power]) => sum + (time >= at ? power * Math.exp(-(time - at) * 3) : 0), 0);
       if (leak > 0.02) {
         c.globalCompositeOperation = "lighter";
         const g = c.createLinearGradient(0, 0, width, height * 0.4);
-        g.addColorStop(0, `rgba(255,120,40,${0.5 * Math.min(1, leak)})`);
+        g.addColorStop(0, `rgba(255,120,40,${0.45 * Math.min(1, leak)})`);
         g.addColorStop(0.5, "rgba(255,120,40,0)");
         c.fillStyle = g;
         c.fillRect(0, 0, width, height);
         c.globalCompositeOperation = "source-over";
       }
-      // the frame of the cinema: bars that the drop throws open
+      // the frame of the cinema: the drop throws it open, the quiet end closes it again
       const bars = time < HIT ? smooth(part(time, 0.2, 1.2)) : time < LAST ? 1 - easeOut(part(time, HIT, HIT + 0.35)) : smooth(part(time, LAST, LAST + 1));
       if (bars > 0) {
         c.fillStyle = "#000";
@@ -1027,6 +1212,34 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
       }
     },
   };
+}
+
+/** The rubber stamp, 368×88, the word in a frame of blue ink. */
+function stampSprite(word: string): Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 368;
+  canvas.height = 88;
+  const c = canvas.getContext("2d")!;
+  c.strokeStyle = "#1d3c8f";
+  c.fillStyle = "#1d3c8f";
+  c.lineWidth = 6;
+  c.beginPath();
+  c.roundRect(5, 5, 358, 78, 10);
+  c.stroke();
+  c.font = `700 46px ${FONT}`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(word, 184, 47, 330);
+  // ink that did not take: little gaps
+  c.globalCompositeOperation = "destination-out";
+  const random = seeded(311);
+  for (let i = 0; i < 140; i += 1) {
+    c.globalAlpha = 0.3 + random() * 0.6;
+    c.beginPath();
+    c.arc(random() * 368, random() * 88, 0.6 + random() * 2.2, 0, 7);
+    c.fill();
+  }
+  return canvas;
 }
 
 /** The tram from the front, drawn twice as sharp: 340×480 units, its bottom middle at 170,470. */
@@ -1174,5 +1387,3 @@ function ticketSprite(text: TramFilmText): Sprite {
   c.restore();
   return canvas;
 }
-
-export const filmTimes = { HIT, LAST, FILM_END };

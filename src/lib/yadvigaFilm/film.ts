@@ -1,18 +1,22 @@
 import {
-  clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, roofsSprite, seeded, smooth, sprite,
-  type C, type Photo, type Sprite,
+  clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, INK, lerp, part, roofsSprite, seeded, smooth,
+  sprite, type C, type Photo, type Sprite,
 } from "../editorFilm/art";
 import {
-  bricksSprite, COLD, drawClock, drawFolded, drawGlove, drawJar, drawRunner, grainOfWood, JAR_H,
+  bricksSprite, COLD, drawClock, drawFolded, drawGlove, drawJar, grainOfWood, JAR_H,
   mixRgb, noteSprite, pencilWords, rgb, roofSprite, shadowSprite, wallpaperSprite, type Rgb,
 } from "./art";
+import { drawStrangerHat, drawStrangerRun, drawWitness, pixelate } from "../film/stranger";
 import {
-  BOW, BURST, DARK, DAWN, DROP, HOLD, JAR, LID, NOTE, PAST, PLATE, REACH, ROOFS, SCREW, SHADOW,
+  BOW, BURST, COMPARE, DARK, DROP, FILM_END, HOLD, JAR, LID, NOTE, PAST, PLATE, REACH, ROOFS, SCREW, SHADOW, STILL,
 } from "./times";
 
 /*
  * «Одолжил»: a polite thief takes Yadviga's secret ingredient, leaves a note and
- * screws the lid back on. Nobody is seen, only his shadow. Every shot is a
+ * screws the lid back on. Nobody is seen, only his shadow and his glove. What was
+ * in the jar is never shown: only its gold light, which goes into his pocket. The
+ * film stays at night to the end and closes on his handwriting next to the red
+ * words of the newspaper. Every shot is a
  * function of the second of the film. The screen is always 800 high, 0,0 is its
  * middle and `hw` is half of its width.
  */
@@ -20,6 +24,8 @@ import {
 export type Film = { draw: (c: C, t: number, width: number, height: number) => void };
 /** What the thief writes, line by line. */
 export type NoteWords = readonly [string, string];
+/** The red words from the newspaper, and the pairs of letters that match: [index in the note's first line, index in the red words]. */
+export type Compare = { red: string; pairs: readonly (readonly [number, number])[] };
 
 /* ---------- the light of the kitchen: the lamp, the moon, the morning ---------- */
 
@@ -42,11 +48,6 @@ const MOON: Look = {
   skyTop: [8, 16, 42], skyLow: [40, 58, 108], cloth: [196, 214, 255], glass: [190, 210, 255], rim: [185, 204, 255],
   lamp: 0, moon: 1, sun: 0,
 };
-const MORNING: Look = {
-  wallTop: [190, 136, 146], wallLow: [120, 78, 92], wood: [112, 66, 64], table: [166, 112, 104],
-  skyTop: [130, 150, 210], skyLow: [255, 190, 160], cloth: [255, 232, 224], glass: [255, 220, 210], rim: [255, 214, 190],
-  lamp: 0, moon: 0, sun: 1,
-};
 const mixLook = (a: Look, b: Look, p: number): Look => ({
   wallTop: mixRgb(a.wallTop, b.wallTop, p), wallLow: mixRgb(a.wallLow, b.wallLow, p),
   wood: mixRgb(a.wood, b.wood, p), table: mixRgb(a.table, b.table, p),
@@ -65,11 +66,11 @@ const TABLE_Y = 150;
 const CLOCK = { x: 128, y: -300 };
 const LAMP_X = -10;
 
-export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
+export function makeFilm(cookies: Photo | null, words: NoteWords, compare: Compare): Film {
   const grain = grainSprite();
   const warm = glowSprite("255,190,110");
   const blue = glowSprite("160,190,255");
-  const pink = glowSprite("255,165,140");
+  const gold = glowSprite("255,196,90");
   const bricks = bricksSprite();
   const paper = wallpaperSprite();
   const wood = grainOfWood();
@@ -79,7 +80,7 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
   const moon = moonSprite();
   const shadowStill = shadowSprite(0);
   const shadowReach = shadowSprite(0.75);
-  const morningNote = noteSprite(true);
+  const nightNote = noteSprite(false);
   const written = [pencilWords(words[0]), pencilWords(words[1])];
   const neighbours = neighboursSprite();
 
@@ -144,10 +145,18 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
 
   /* ---------- the kitchen ---------- */
 
-  const lookAt = (t: number): Look => {
-    if (t < DAWN) return mixLook(WARM, MOON, smooth(part(t, DARK, DARK + 0.35)));
-    return mixLook(MOON, MORNING, smooth(part(t, DAWN, DAWN + 2.3)));
+  const lookAt = (t: number): Look => mixLook(WARM, MOON, smooth(part(t, DARK, DARK + 0.35)));
+  /** The light in the jar: no surface, no grains, only light. */
+  const lightInside = (amount: number) => (k: C) => {
+    const g = k.createRadialGradient(0, -JAR_H * 0.45, 2, 0, -JAR_H * 0.45, JAR_H * 0.75);
+    g.addColorStop(0, `rgba(255,246,214,${amount})`);
+    g.addColorStop(0.45, `rgba(255,200,96,${amount * 0.85})`);
+    g.addColorStop(1, `rgba(255,160,50,${amount * 0.25})`);
+    k.fillStyle = g;
+    k.fillRect(-40, -JAR_H, 80, JAR_H);
   };
+  /** How much gold light is still in the jar. */
+  const goldAt = (t: number) => 1 - smooth(part(t, REACH + 0.5, HOLD - 0.2));
   /** How far the window is open: ajar, then wide. */
   const openAt = (t: number) => (t < BURST ? 0 : easeOut(part(t, BURST, BURST + 0.35)));
   const curtainAt = (t: number) => {
@@ -166,13 +175,12 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.fillStyle = rgb(look.wood);
     c.fillRect(-hw - 80, 52, hw * 2 + 160, 10);
     drawGlow(c, warm, LAMP_X, -180, 460, look.lamp * 0.5);
-    drawGlow(c, pink, WIN.l + 40, -60, 560, look.sun * 0.45);
 
     windowPane(c, t, look);
     moonPatch(c, look);
     clockOnWall(c, t, look);
     shadow?.(c);
-    shelf(c, look, note, open);
+    shelf(c, look, note, open, goldAt(t));
     table(c, hw, t, look);
     lamp(c, look);
     // the light through the window, with dust in it
@@ -205,12 +213,8 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     sky.addColorStop(1, rgb(look.skyLow));
     c.fillStyle = sky;
     c.fillRect(l, top, w, b - top);
-    const dawn = part(t, DAWN, DAWN + 2.3);
-    c.globalAlpha = 1 - dawn;
     drawGlow(c, blue, l + 40, b - 70, 90, 0.5);
     c.drawImage(moon, l + 16, b - 96, 52, 52);
-    c.globalAlpha = 1;
-    drawGlow(c, pink, l + w * 0.55, b + 10, 170, smooth(dawn) * 0.9);
     c.drawImage(farRoofs, 300, 150, 500, 270, l - 10, b - 52, w + 20, 56);
     c.fillStyle = "#e6eeff";
     for (let i = 0; i < 30; i += 1) {
@@ -374,7 +378,7 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.restore();
   };
 
-  const shelf = (c: C, look: Look, note: boolean, open: boolean) => {
+  const shelf = (c: C, look: Look, note: boolean, open: boolean, inJar: number) => {
     const y = SHELF_Y;
     // brackets
     c.fillStyle = rgb(mixRgb(look.wood, [0, 0, 0], 0.25));
@@ -408,9 +412,13 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
       glass: look.glass,
       light: look.rim,
       rim: 0.4 + look.lamp * 0.3 + look.moon * 0.4,
-      inside: note ? (k) => { k.translate(0, -12); drawFolded(k, -0.18); } : undefined,
+      inside: note ? (k) => { k.translate(0, -12); drawFolded(k, -0.18); } : inJar > 0.01 ? lightInside(inJar) : undefined,
     });
     c.restore();
+    drawGlow(c, gold, JAR_X, y - JAR_H * 0.3, 70 + (open ? 50 : 0), inJar * (open ? 0.75 : 0.4));
+    if (open && inJar > 0.01) {
+      beam(c, [JAR_X - 22, y - JAR_H, JAR_X + 22, y - JAR_H], [JAR_X - 70, y - JAR_H - 220, JAR_X + 70, y - JAR_H - 220], "255,196,90", 0.35 * inJar);
+    }
     // the board
     const board = c.createLinearGradient(0, y, 0, y + 12);
     board.addColorStop(0, rgb(mixRgb(look.wood, look.rim, 0.25)));
@@ -612,6 +620,81 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.restore();
   };
 
+  /**
+   * Yadviga asleep in her armchair at the table, the front corner of the shot.
+   * awake — her eyes open behind the glasses; loud — the snore of the bow.
+   */
+  const granny = (c: C, hw: number, t: number, look: Look, awake = 0, loud = 0) => {
+    const x = -hw + 78;
+    const y = TABLE_Y + 70;
+    c.save();
+    c.translate(x, y);
+    c.scale(1.3, 1.3);
+    c.translate(-x, -y);
+    const nod = Math.sin(t * 1.6) * 3 * (1 - awake);
+    const dark = rgb(mixRgb(look.wallLow, [0, 0, 0], 0.7));
+    const rim = rgb(look.rim, 0.55);
+    // the back of the armchair
+    c.fillStyle = rgb(mixRgb([110, 40, 46], look.wallLow, 0.55));
+    c.beginPath();
+    c.roundRect(x - 92, y - 70, 184, 260, 46);
+    c.fill();
+    // the shawl over her shoulders
+    c.fillStyle = dark;
+    c.beginPath();
+    c.moveTo(x - 72, y + 120);
+    c.quadraticCurveTo(x - 70, y - 8, x, y - 22);
+    c.quadraticCurveTo(x + 70, y - 8, x + 72, y + 120);
+    c.fill();
+    c.strokeStyle = rim;
+    c.lineWidth = 1.5;
+    c.stroke();
+    // the head, nodding, and the bun
+    c.save();
+    c.translate(x + 6, y - 50 + nod);
+    c.rotate(0.22 * (1 - awake));
+    c.fillStyle = dark;
+    c.beginPath();
+    c.ellipse(0, 0, 30, 34, 0, 0, 7);
+    c.fill();
+    c.beginPath();
+    c.arc(-6, -36, 15, 0, 7);
+    c.fill();
+    c.strokeStyle = rim;
+    c.beginPath();
+    c.arc(0, 0, 31, -2.4, -0.6);
+    c.stroke();
+    // her glasses catch the moon; the eyes open behind them
+    c.strokeStyle = rgb(look.rim, 0.8);
+    c.lineWidth = 2;
+    for (const gx of [14, 34]) {
+      c.beginPath();
+      c.arc(gx - 8, 6, 8, 0, 7);
+      c.stroke();
+    }
+    if (awake > 0) {
+      c.fillStyle = `rgba(235,240,255,${awake})`;
+      for (const gx of [6, 26]) {
+        c.beginPath();
+        c.ellipse(gx, 6, 4, 4 * awake, 0, 0, 7);
+        c.fill();
+      }
+    }
+    c.restore();
+    // the snore: little z that float up and away
+    if (awake < 0.5) {
+      c.font = `700 ${26 + loud * 26}px ${'Caveat, "Segoe Print", cursive'}`;
+      c.fillStyle = rgb(look.rim, 1);
+      for (let i = 0; i < 3; i += 1) {
+        const p = ((t * 0.55 + i / 3) % 1);
+        c.globalAlpha = Math.sin(p * Math.PI) * (0.55 + loud * 0.45) * (1 - awake * 2);
+        c.fillText("z", x + 40 + p * 50 + i * 6, y - 90 - p * 90 - i * 4);
+      }
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  };
+
   /* ---------- shots ---------- */
 
   /** From outside: one warm window in a sleeping house. */
@@ -725,6 +808,7 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
       shadow = wallShadow(x, smooth(part(t, PAST + 0.6, LID)), 0.82 * clamp((t - SHADOW) / 0.5));
     }
     kitchen(c, hw, t, look, false, shadow);
+    granny(c, hw, t, look);
 
     // flakes come in through the gap of the window
     if (t >= DARK) {
@@ -820,15 +904,23 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.save();
     c.translate(0, bottom);
     c.scale(scale, scale);
+    const inJar = t < NOTE ? 1 : 0;
     drawJar(c, {
       lid: LID_RED, label: "не трогать!", turn, lift, glass: MOON.glass, light: MOON.rim, rim: 1,
-      inside: fall >= 1 ? (k) => {
+      inside: inJar ? lightInside(1) : fall >= 1 ? (k) => {
         const bounce = Math.max(0, Math.sin(part(t, DROP + 0.5, DROP + 0.8) * Math.PI)) * 4;
         k.translate(-2, -12 - bounce);
         drawFolded(k, -0.18);
       } : undefined,
     });
     c.restore();
+    if (inJar) {
+      // the light of it comes out as the lid goes up, and paints his glove
+      const open = Math.max(lift, smooth(part(turn, 2.5, 4)) * 0.3);
+      drawGlow(c, gold, 0, bottom - JAR_H * scale * 0.4, 260, 0.35 + open * 0.3);
+      beam(c, [-70, bottom - JAR_H * scale, 70, bottom - JAR_H * scale], [-260, -460, 260, -460], "255,196,90", 0.45 * open);
+      drawGlow(c, gold, 0, bottom - JAR_H * scale - 20, 200 + open * 220, open * 0.8);
+    }
     if (fall >= 0 && fall < 1) {
       // it falls through the open neck
       const p = easeIn(fall);
@@ -877,6 +969,17 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     // down and up, slowly, like at a ball
     const bow = Math.sin(part(t, BOW, REACH) * Math.PI) ** 2 * 0.32;
     kitchen(c, hw, t, MOON, false, wallShadow(x, smooth(part(t, REACH + 0.4, HOLD)), 0.82, bow), true);
+    // deep in the bow his shadow breaks into squares for a blink
+    const glitch = part(t, BOW, REACH);
+    if (glitch > 0.47 && glitch < 0.53) pixelate(c, x - 190, -190, 380, TABLE_Y - 34 + 190, glitch < 0.5 ? 18 : 10);
+    granny(c, hw, t, MOON, 0, Math.sin(part(t, BOW, REACH) * Math.PI));
+    const take = part(t, REACH + 0.5, HOLD - 0.1);
+    if (take > 0 && take < 1) {
+      const p = easeIn(take);
+      const gx = lerp(JAR_X, JAR_X - 260, p);
+      const gy = lerp(SHELF_Y - JAR_H * 0.5, SHELF_Y + 120, p) - Math.sin(p * Math.PI) * 60;
+      drawGlow(c, gold, gx, gy, 70 - p * 30, 0.9 * (1 - p * 0.6));
+    }
     // the lid he took off lies on the table
     c.save();
     c.translate(70, TABLE_Y - 10);
@@ -903,6 +1006,14 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.scale(zoom, zoom);
     c.translate(70, 40);
     kitchen(c, hw, t, MOON, true);
+    // in the open window, for a moment: only his hat
+    const seen = part(s, 0.12, 0.3) * (1 - part(s, 0.75, 1));
+    if (seen > 0) {
+      c.globalAlpha = seen;
+      drawStrangerHat(c, (WIN.l + WIN.r) / 2 + 6, WIN.b - 36 - part(s, 0.75, 1) * 40, 1.15, 0.9, 0.6);
+      c.globalAlpha = 1;
+    }
+    granny(c, hw, t, MOON, smooth(part(s, 0.3, 0.6)));
     c.restore();
     // the gust comes at us from the window
     const wx = ((WIN.l + WIN.r) / 2 + 70) * zoom;
@@ -957,50 +1068,83 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     const pan = s * 30;
     c.drawImage(roof, 400, 0, 800, 520, -hw - 120 - pan, ridge - 120, hw + 120 - gap, 520);
     c.drawImage(roof, 0, 0, 800, 520, gap - pan, ridge - 120, hw + 200, 520);
-    const run = part(t, ROOFS + 0.3, DAWN - 0.3);
-    const x = lerp(-hw - 140, hw + 140, run) - pan;
-    const jump = Math.max(0, 1 - ((x + pan * 0.0) / 170) ** 2);
+    const at = (time: number) => {
+      const p = part(time, ROOFS + 0.3, STILL - 0.3);
+      const px = lerp(-hw - 140, hw + 140, p) - (time - ROOFS) * 30;
+      const jumpAt = Math.max(0, 1 - (px / 170) ** 2);
+      return { x: px, y: ridge - 4 - jumpAt * 140, jump: jumpAt };
+    };
+    // the light of the jar leaks out of his pocket and hangs behind him
+    c.lineCap = "round";
+    for (let i = 30; i > 0; i -= 1) {
+      const a = at(t - i * 0.05);
+      const b = at(t - (i - 1) * 0.05);
+      c.strokeStyle = `rgba(255,176,50,${(1 - i / 31) * 0.9})`;
+      c.lineWidth = 7 * (1 - i / 31) + 1;
+      c.beginPath();
+      c.moveTo(a.x - 6, a.y - 130);
+      c.lineTo(b.x - 6, b.y - 130);
+      c.stroke();
+    }
+    const pocket = at(t);
+    drawGlow(c, gold, pocket.x - 6, pocket.y - 130, 40, 0.8);
+    const { x, jump } = at(t);
     c.save();
     c.translate(x, ridge - 4 - jump * 140);
-    drawRunner(c, t * 11, jump, 0.85);
+    drawStrangerRun(c, t * 11, jump, 0.85, t);
     c.restore();
+    // at the top of the jump, for a blink, he breaks into squares
+    if (jump > 0.985) pixelate(c, x - 150, ridge - 4 - jump * 140 - 330, 300, 350, 12);
+    // a bronze dwarf sits on the next roof and watches him go by
+    const wx = Math.min(hw - 46, 300) - pan;
+    drawWitness(c, wx, ridge + 2, 1.3, clamp((x - wx) / 160, -1, 1), t, 1);
     // smoke from a chimney far away
     snow(c, hw, t, 0.75, 0.09);
   };
 
-  /** Morning in the kitchen: the jar with the note, the cookies untouched. */
-  const morning = (c: C, hw: number, t: number) => {
-    const look = lookAt(t);
-    const push = smooth(part(t, DAWN + 0.8, JAR + 0.9));
+  /** The kitchen again, still night: the jar with the note, the cookies untouched, small steps on the sill. */
+  const still = (c: C, hw: number, t: number) => {
+    const push = smooth(part(t, STILL + 0.6, JAR + 0.9));
     const zoom = lerp(1.06, 4.4, easeIn(push));
     c.save();
     c.scale(zoom, zoom);
     c.translate(-lerp(0, JAR_X, push), -lerp(0, SHELF_Y - JAR_H / 2, push));
-    kitchen(c, hw, t, look, true);
+    kitchen(c, hw, t, MOON, true);
+    // the steps on the sill: small, close together, and the snow fills them
+    const filled = smooth(part(t, STILL + 0.2, JAR - 0.2));
+    c.fillStyle = `rgba(24,30,60,${0.85 * (1 - filled)})`;
+    for (let i = 0; i < 6; i += 1) {
+      c.beginPath();
+      c.ellipse(WIN.l + 18 + i * 20, WIN.b + 6 + (i % 2) * 4, 4.5, 2.2, 0.2, 0, 7);
+      c.fill();
+    }
+    granny(c, hw, t, MOON);
     c.restore();
   };
 
-  /** The note comes out of the jar and unfolds: «Одолжил. Верну». */
+  /** The note comes out of the jar and unfolds: «Одолжил. Верну». Then the red words come, and the same letters are found. */
   const unfold = (c: C, hw: number, t: number) => {
-    morning(c, hw, t);
+    still(c, hw, t);
     const show = smooth(part(t, JAR + 0.5, JAR + 0.9));
-    fill(c, hw, "rgba(46,22,36,1)", show * 0.6);
-    drawGlow(c, pink, 0, -60, 520, show * 0.4);
+    fill(c, hw, "rgba(6,9,22,1)", show * 0.72 + 0.16 * part(t, COMPARE - 0.3, COMPARE + 0.3));
+    drawGlow(c, blue, 0, -60, 520, show * 0.3);
     const open1 = easeOut(part(t, JAR + 0.6, JAR + 1.05));
     const open2 = easeOut(part(t, JAR + 1.05, JAR + 1.5));
     if (show <= 0) return;
+    // the note goes up to make room for the red words
+    const up = easeOut(part(t, COMPARE, COMPARE + 0.5));
+    const hand = 'Caveat, "Segoe Print", cursive';
     c.save();
     c.globalAlpha = show;
-    c.translate(0, -40 + (1 - show) * 80);
+    c.translate(0, -40 + (1 - show) * 80 - up * 110);
     c.rotate(-0.05 + (1 - open2) * 0.08);
     c.scale(0.5 + open2 * 0.5, 0.5 + open1 * 0.5);
     c.shadowColor = "rgba(0,0,0,.5)";
     c.shadowBlur = 34;
     c.shadowOffsetY = 14;
-    c.drawImage(morningNote, -170, -106, 340, 212);
+    c.drawImage(nightNote, -170, -106, 340, 212);
     c.shadowColor = "transparent";
-    // the creases stay on the paper
-    c.strokeStyle = "rgba(120,80,90,.28)";
+    c.strokeStyle = "rgba(80,80,110,.28)";
     c.lineWidth = 2;
     c.beginPath();
     c.moveTo(-170, 0);
@@ -1008,28 +1152,80 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
     c.moveTo(0, -100);
     c.lineTo(0, 106);
     c.stroke();
-    const lightOnPaper = c.createLinearGradient(-170, -106, 170, 106);
-    lightOnPaper.addColorStop(0, "rgba(255,190,160,.25)");
-    lightOnPaper.addColorStop(1, "rgba(255,190,160,0)");
-    c.fillStyle = lightOnPaper;
-    c.fillRect(-170, -106, 340, 212);
     c.globalAlpha = show * smooth(part(t, JAR + 1.15, JAR + 1.6));
     c.drawImage(written[0], -140, -70, written[0].width / 2, 85);
     c.drawImage(written[1], -84, 0, written[1].width / 2, 85);
+    c.restore();
+
+    // the red words, as the editor wrote them on the margin of the newspaper
+    const come = easeOut(part(t, COMPARE, COMPARE + 0.5));
+    if (come <= 0) return;
+    c.save();
+    c.font = `700 100px ${hand}`;
+    const redSize = Math.min(52, (100 * (hw * 2 - 80)) / c.measureText(compare.red).width);
+    c.globalAlpha = come;
+    c.font = `700 ${redSize}px ${hand}`;
+    const redWidth = c.measureText(compare.red).width;
+    const ry = 170 + (1 - come) * 60;
+    const rx = -redWidth / 2;
+    c.fillStyle = "rgba(244,236,220,.94)";
+    c.beginPath();
+    c.roundRect(rx - 22, ry - redSize * 1.05, redWidth + 44, redSize * 1.5, 4);
+    c.fill();
+    c.fillStyle = INK;
+    c.textBaseline = "alphabetic";
+    c.fillText(compare.red, rx, ry);
+    // the pairs of letters, one by one: a ring on each and a red line between them
+    c.font = `700 128px ${hand}`;
+    const noteAt = compare.pairs.map(([i]) => [c.measureText(words[0].slice(0, i)).width, c.measureText(words[0][i] ?? "").width]);
+    const noteLetter = (k: number) => {
+      const [from, w] = noteAt[k];
+      // the note is drawn at half size, 110 higher than it opened, with its baseline at 125 of 170
+      return { x: -140 + (20 + from + w / 2) * 0.5, y: -40 - 110 - 70 + (125 - 36) * 0.5 + 22 };
+    };
+    c.font = `700 ${redSize}px ${hand}`;
+    const redLetter = (i: number) => {
+      const from = c.measureText(compare.red.slice(0, i)).width;
+      const w = c.measureText(compare.red[i] ?? "").width;
+      return { x: rx + from + w / 2, y: ry - redSize * 0.32 };
+    };
+    compare.pairs.forEach(([, ri], k) => {
+      const p = part(t, COMPARE + 0.7 + k * 0.45, COMPARE + 1.05 + k * 0.45);
+      if (p <= 0) return;
+      const n = noteLetter(k);
+      const r = redLetter(ri);
+      c.globalAlpha = 1;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(n.x, n.y, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * easeOut(p));
+      c.stroke();
+      c.beginPath();
+      c.arc(r.x, r.y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * easeOut(p));
+      c.stroke();
+      const q = part(p, 0.3, 1);
+      c.setLineDash([6, 6]);
+      c.beginPath();
+      c.moveTo(n.x, n.y + 17);
+      c.lineTo(lerp(n.x, r.x, q), lerp(n.y + 17, r.y - 15, q));
+      c.stroke();
+      c.setLineDash([]);
+    });
     c.restore();
   };
 
   const shots: [number, (c: C, hw: number, t: number) => void][] = [
     [0, outside], [2.35, inside], [LID, jarClose], [NOTE, bowing], [HOLD, jarClose],
-    [BURST, burst], [ROOFS, roofsShot], [DAWN, morning], [JAR + 0.5, unfold],
+    [BURST, burst], [ROOFS, roofsShot], [STILL, still], [JAR + 0.5, unfold],
   ];
   /** The window bangs open, the note lands in the jar, the light goes out. */
   const jolts = [[BURST, 14], [DROP + 0.5, 3], [DARK, 2]] as const;
   /** Soft dips to black between some shots. */
-  const dips = [[2.35, 0.25], [LID, 0.12], [NOTE, 0.12], [HOLD, 0.12], [ROOFS, 0.16], [DAWN, 0.3]] as const;
+  const dips = [[2.35, 0.25], [LID, 0.12], [NOTE, 0.12], [HOLD, 0.12], [ROOFS, 0.16], [STILL, 0.3]] as const;
 
   return {
-    draw(c, t, width, height) {
+    draw(c, time, width, height) {
+      const t = Math.min(time, FILM_END);
       const k = height / 800;
       const hw = width / k / 2;
       const jolt = jolts.reduce((sum, [from, power]) => sum + (t >= from ? Math.exp(-(t - from) * 6) * power : 0), 0);
@@ -1049,7 +1245,7 @@ export function makeFilm(cookies: Photo | null, words: NoteWords): Film {
 
       const corners = c.createRadialGradient(0, 0, 240, 0, 0, Math.hypot(hw, 400) + 30);
       corners.addColorStop(0, "rgba(0,0,0,0)");
-      corners.addColorStop(1, `rgba(0,0,0,${t >= JAR ? 0.45 : 0.62})`);
+      corners.addColorStop(1, `rgba(0,0,0,${t >= JAR ? 0.5 : 0.62})`);
       fill(c, hw, corners);
       c.globalAlpha = 0.06;
       const step = Math.floor(t * 18);

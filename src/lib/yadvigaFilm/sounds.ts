@@ -1,12 +1,17 @@
 import soundsUrl from "../../assets/quest/theme/yadviga-sounds.aac";
 import themeUrl from "../../assets/quest/theme/yadviga-theme.mp3";
+import voice1 from "../../assets/quest/voice/yadviga1.mp3";
+import voice2 from "../../assets/quest/voice/yadviga2.mp3";
+import voice3 from "../../assets/quest/voice/yadviga3.mp3";
+import voice4 from "../../assets/quest/voice/yadviga4.mp3";
+import voice5 from "../../assets/quest/voice/yadviga5.mp3";
 import { playRecording, recording } from "../film/recording";
-import type { FilmLine, Levels } from "../film/voice";
+import { prepareLines, type FilmLine, type Levels } from "../film/voice";
 import { BURST, DARK, NOTE } from "./times";
 
 /*
  * yadviga-theme.mp3 is 32 seconds of the song (1:36–2:08) with its own fade at
- * the end. yadviga-sounds.aac is made by scripts/yadviga-sounds.py.
+ * the end. yadviga-sounds.aac is made by scripts/film-sounds/yadviga.mjs.
  */
 
 /** The clock, the lid, the pencil, the window, the steps. */
@@ -21,11 +26,15 @@ export async function playYadvigaTheme(from: number, isWanted: () => boolean, un
   return isWanted() ? playRecording(buffer, yadvigaTheme.volume, from, under(themeLevels)) : null;
 }
 
-/** Nobody speaks in this film. */
-export const noVoice = async (): Promise<(FilmLine | null)[]> => [];
+/** One file for every line of `yadvigaFilm.lines`. */
+const prepareVoice = () => prepareLines([voice1, voice2, voice3, voice4, voice5]);
+
+let voice: Promise<(FilmLine | null)[]> | null = null;
+export const prepareYadvigaVoice = () => (voice ??= prepareVoice());
 
 /** Called when her chat opens: the film begins without a pause. */
 export function preloadYadvigaFilm() {
   yadvigaSounds.prepare().catch(() => null);
   yadvigaTheme.prepare().catch(() => null);
+  prepareYadvigaVoice().catch(() => null);
 }

@@ -3,8 +3,8 @@ import { questTram, tramFilm as t } from "../../config/questTram";
 import { loadImages } from "../../lib/film/images";
 import { isPhotoRef, readPhoto } from "../../lib/paperPhotos";
 import { makeFilm } from "../../lib/tramFilm/film";
-import { noVoice, playTramTheme, tramSounds } from "../../lib/tramFilm/sounds";
-import { BRAKE, CAB, FILM_END, FLIGHT, HIT, INSIDE, LAST, MIRROR, STOP } from "../../lib/tramFilm/times";
+import { playTramTheme, prepareTramVoice, tramSounds } from "../../lib/tramFilm/sounds";
+import { CUTS, DARK, FILM_END, HIT, INSIDE, LAST, MIRROR, SEAT, STAMP, WALK } from "../../lib/tramFilm/times";
 import { readTram } from "../../storage/questTram";
 import { FilmScreen, inTime, type FilmSpec } from "./FilmScreen";
 import "../../styles/quest-market.css";
@@ -38,21 +38,28 @@ const filmOf = (): FilmSpec => ({
   end: FILM_END,
   lines: t.lines,
   finishAt: t.finishAt,
+  words: "ticket",
   finish: t.finish,
   picture: async () => {
     const [place] = await Promise.all([inTime(loadPlace()), inTime(loadFonts())]);
     return makeFilm(
-      { line: String(readTram().line ?? SAMPLE_LINE), kind: t.kind, carrier: questTram.ticket.carrier },
+      {
+        line: String(readTram().line ?? SAMPLE_LINE),
+        kind: t.kind,
+        carrier: questTram.ticket.carrier,
+        stamp: t.stamp,
+        next: t.next,
+      },
       place ?? null,
     );
   },
-  rehearse: [0.5, INSIDE, BRAKE, MIRROR, HIT, FLIGHT, CAB, STOP, LAST].map((from) => from + 0.1),
-  voices: noVoice,
+  rehearse: [0.5, INSIDE, 6.3, MIRROR, ...CUTS, DARK + 1, HIT, WALK, SEAT, LAST, STAMP + 0.2].map((from) => from + 0.1),
+  voices: prepareTramVoice,
   sounds: tramSounds,
   playMusic: playTramTheme,
 });
 
-/** «Последний рейс»: the tram of her number, a hat at the window and the ticket he forgot. */
+/** «Последний рейс»: the tram of her number, a hat over the last seat, and the student ticket he forgot. */
 export function TramFilm({ onFinish, onClose }: Props) {
   const [film] = useState(filmOf);
   return <FilmScreen film={film} onFinish={onFinish} onClose={onClose} />;
