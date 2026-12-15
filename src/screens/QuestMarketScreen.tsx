@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Decoding } from "../components/quest/Decoding";
-import { FlashFilm } from "../components/quest/FlashFilm";
+import { FlashFilm } from "../components/quest/lazyFilms";
 import { Interrogation } from "../components/quest/Interrogation";
 import { MarketMap } from "../components/quest/MarketMap";
 import { OreshekHints } from "../components/quest/Oreshek";

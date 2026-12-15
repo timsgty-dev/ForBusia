@@ -1,0 +1,51 @@
+import { lazy, Suspense, type ComponentProps } from "react";
+
+/*
+ * The films are drawn by big pieces of code that are needed only while a film plays.
+ * They come in their own files: the quest opens lighter, and each film is fetched
+ * ahead of time, when its sounds are (preloadFilm*), so it starts without a wait.
+ */
+
+const loadTram = () => import("./TramFilm");
+const loadYadviga = () => import("./YadvigaFilm");
+const loadFlash = () => import("./FlashFilm");
+
+/** Fetches the code of a film before it is shown. A failure is retried by lazy() later. */
+const ahead = (load: () => Promise<unknown>) => () => {
+  load().catch(() => {});
+};
+
+export const preloadTramFilmCode = ahead(loadTram);
+export const preloadYadvigaFilmCode = ahead(loadYadviga);
+export const preloadFlashFilmCode = ahead(loadFlash);
+
+const Tram = lazy(() => loadTram().then((m) => ({ default: m.TramFilm })));
+const Yadviga = lazy(() => loadYadviga().then((m) => ({ default: m.YadvigaFilm })));
+const Flash = lazy(() => loadFlash().then((m) => ({ default: m.FlashFilm })));
+
+/** The dark film screen, while the film itself is still on its way. */
+const waiting = <div className="pe-screen" aria-hidden="true" />;
+
+export function TramFilm(props: ComponentProps<typeof Tram>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Tram {...props} />
+    </Suspense>
+  );
+}
+
+export function YadvigaFilm(props: ComponentProps<typeof Yadviga>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Yadviga {...props} />
+    </Suspense>
+  );
+}
+
+export function FlashFilm(props: ComponentProps<typeof Flash>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Flash {...props} />
+    </Suspense>
+  );
+}

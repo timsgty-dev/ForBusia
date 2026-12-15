@@ -3,8 +3,7 @@ import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { NoteIcon } from "../components/quest/NoteIcon";
-import { TramFilm } from "../components/quest/TramFilm";
-import { YadvigaFilm } from "../components/quest/YadvigaFilm";
+import { preloadTramFilmCode, preloadYadvigaFilmCode, TramFilm, YadvigaFilm } from "../components/quest/lazyFilms";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { gnomeTexts } from "../config/questGnomes";
 import { DRIVER_ID } from "../config/questTram";
@@ -114,8 +113,14 @@ export function QuestChatScreen({ id }: Props) {
   }, [contact, messages]);
 
   useEffect(() => {
-    if (id === DRIVER_ID) preloadTramFilm();
-    if (id === YADVIGA_ID) preloadYadvigaFilm();
+    if (id === DRIVER_ID) {
+      preloadTramFilm();
+      preloadTramFilmCode();
+    }
+    if (id === YADVIGA_ID) {
+      preloadYadvigaFilm();
+      preloadYadvigaFilmCode();
+    }
   }, [id]);
 
   if (!contact) {

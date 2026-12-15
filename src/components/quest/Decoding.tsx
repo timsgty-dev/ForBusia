@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { decoding as t, tracePlaces } from "../../config/questMarket";
 import { preloadFlashFilm } from "../../lib/flashFilm/sounds";
+import { preloadFlashFilmCode } from "./lazyFilms";
 import { sfxRustle, sfxSting, sfxTick } from "../../lib/sfx";
 import type { MarketState } from "../../storage/questMarket";
 import { NoteIcon } from "./NoteIcon";
@@ -23,7 +24,10 @@ export function Decoding({ photos, onCompare, onClose }: Props) {
   const found = step >= t.steps.length;
   const isLast = index + 1 === tracePlaces.length;
 
-  useEffect(preloadFlashFilm, []);
+  useEffect(() => {
+    preloadFlashFilm();
+    preloadFlashFilmCode();
+  }, []);
 
   useEffect(() => {
     if (index < 0 || found) return;
