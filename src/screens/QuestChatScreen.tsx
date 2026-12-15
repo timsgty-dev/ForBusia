@@ -2,8 +2,13 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
+import { NoteIcon } from "../components/quest/NoteIcon";
+import { TramFilm } from "../components/quest/TramFilm";
+import { YadvigaFilm } from "../components/quest/YadvigaFilm";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { gnomeTexts } from "../config/questGnomes";
+import { DRIVER_ID } from "../config/questTram";
+import { YADVIGA_ID } from "../config/questYadviga";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { asAdContact } from "../lib/adContacts";
 import { adHearts, adReply, adSuggestions } from "../lib/adTalk";
@@ -15,6 +20,8 @@ import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readGnome, writeGnome } from "../storage/questGnomes";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
+import { preloadTramFilm } from "../lib/tramFilm/sounds";
+import { preloadYadvigaFilm } from "../lib/yadvigaFilm/sounds";
 
 type Props = { id: string };
 
@@ -52,6 +59,8 @@ export function QuestChatScreen({ id }: Props) {
   const [away, setAway] = useState(() => awayUntil(messages));
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
+  /** The film that plays before a clue goes to the board: the id of its contact. */
+  const [filmFor, setFilmFor] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,6 +112,11 @@ export function QuestChatScreen({ id }: Props) {
       setTyping(false);
     };
   }, [contact, messages]);
+
+  useEffect(() => {
+    if (id === DRIVER_ID) preloadTramFilm();
+    if (id === YADVIGA_ID) preloadYadvigaFilm();
+  }, [id]);
 
   if (!contact) {
     return (
@@ -270,11 +284,21 @@ export function QuestChatScreen({ id }: Props) {
             <button
               type="button"
               onClick={() => {
+                if (hasFilm(contact.id)) {
+                  setFilmFor(contact.id);
+                  return;
+                }
                 sfxRustle();
                 if (ad.mark({ pinned: true })) navigate({ name: "quest" });
               }}
             >
-              {ad.clue.pin}
+              {hasFilm(contact.id) ? (
+                <span className="has-note">
+                  {ad.clue.pin} <NoteIcon />
+                </span>
+              ) : (
+                ad.clue.pin
+              )}
             </button>
           </div>
         ) : null}
@@ -316,6 +340,32 @@ export function QuestChatScreen({ id }: Props) {
           </>
         )}
       </div>
+      {filmFor && ad ? (
+        <ClueFilm
+          id={filmFor}
+          onFinish={() => {
+            // left earlier, it starts again: only its last button counts
+            setFilmFor(null);
+            sfxRustle();
+            if (ad.mark({ pinned: true })) navigate({ name: "quest" });
+          }}
+          onClose={() => setFilmFor(null)}
+        />
+      ) : null}
     </section>
   );
+}
+
+/** Contacts whose clue is shown by a short film before it goes to the board. */
+const hasFilm = (id: string) => id === DRIVER_ID || id === YADVIGA_ID;
+
+function ClueFilm({ id, onFinish, onClose }: { id: string; onFinish: () => void; onClose: () => void }) {
+  switch (id) {
+    case DRIVER_ID:
+      return <TramFilm onFinish={onFinish} onClose={onClose} />;
+    case YADVIGA_ID:
+      return <YadvigaFilm onFinish={onFinish} onClose={onClose} />;
+    default:
+      return null;
+  }
 }

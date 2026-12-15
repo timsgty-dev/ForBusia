@@ -19,6 +19,8 @@ import { SnowmenRun } from "../home/SnowmenRun";
 import { SurveyFinale } from "../SurveyFinale";
 import { Decoding } from "./Decoding";
 import { FlashFilm } from "./FlashFilm";
+import { TramFilm } from "./TramFilm";
+import { YadvigaFilm } from "./YadvigaFilm";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
 import { PaperEditing } from "./PaperEditing";
@@ -131,6 +133,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <Kitchen onDone={onDone} />;
     case "tram":
       return <Tickets onDone={onDone} />;
+    case "tramFilm":
+      return <TramFilm onFinish={onDone} onClose={onDone} />;
+    case "yadvigaFilm":
+      return <YadvigaFilm onFinish={onDone} onClose={onDone} />;
     default:
       return null;
   }
