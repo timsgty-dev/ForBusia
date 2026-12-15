@@ -1,6 +1,8 @@
 import {
   ads,
   adsTitle,
+  editorPen as pen,
+  filmFix,
   filmRemark,
   issue,
   marginNote,
@@ -12,6 +14,9 @@ import { questTram } from "../../config/questTram";
 import { questYadviga } from "../../config/questYadviga";
 import { hrefFor } from "../../hooks/useRoute";
 import { isTramMissed } from "../../lib/questTram";
+import { editPaper, proofread } from "../../lib/paperEdits";
+import { marketPlaces } from "../../config/questMarket";
+import { readMarket } from "../../storage/questMarket";
 import { readTram } from "../../storage/questTram";
 import { readYadviga } from "../../storage/questYadviga";
 import { usePaperPhoto } from "../../lib/paperPhotos";
@@ -51,6 +56,49 @@ function Corrected({ text }: { text: string }) {
   );
 }
 
+/** Her own text under his pen: crossed out with his word above, or one word circled. */
+function Proofread({ text }: { text: string }) {
+  const pieces = proofread(text);
+  if (pieces.every((piece) => typeof piece === "string")) return <Corrected text={text} />;
+  return (
+    <>
+      {pieces.map((piece, i) =>
+        typeof piece === "string" ? (
+          piece
+        ) : piece.wrong ? (
+          <span key={i} className={`np-fix${piece.right ? "" : " is-out"}`} data-right={piece.right}>
+            <s>{piece.wrong}</s>
+          </span>
+        ) : (
+          <span key={i} className="np-insert">
+            {piece.right}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** On the page of the city: one of her photos from the square, and he says it is his. */
+function HisPhoto() {
+  const { photos } = readMarket();
+  const place = ["ratusz", "fredro", "houses", "gnome"]
+    .map((id) => marketPlaces.find((p) => p.id === id)!)
+    .find((p) => photos[p.id]);
+  if (!place) return null;
+  return (
+    <section className="np-rubric np-his">
+      <span className="np-figure">
+        <span className="np-photo">
+          <img src={photos[place.id]} alt="" draggable={false} />
+        </span>
+        <small>{pen.photoCaption.replace("{place}", place.title)}</small>
+      </span>
+      <em className="np-red">{pen.photoRemark}</em>
+    </section>
+  );
+}
+
 type ArticleProps = {
   item: PaperItem;
   /** The line above: a rubric name or the date of an event. */
@@ -85,7 +133,7 @@ function Article({ item, label, emoji, remark, onClick }: ArticleProps) {
       {item.text ? (
         // very long columns would mean scrolling back up
         <span className={`np-text${length > 160 && length < 600 ? " is-columns" : ""}`}>
-          {remark ? <Corrected text={item.text} /> : item.text}
+          {remark ? <Proofread text={item.text} /> : item.text}
         </span>
       ) : null}
       {isEmpty && onClick ? <span className="np-empty">{t.empty}</span> : null}
@@ -122,15 +170,12 @@ export function Newspaper({
   single = false,
 }: Props) {
   const sheets = paperPages(paper, Boolean(onEdit));
+  const edits = corrected ? editPaper(paper) : null;
 
   const pages = sheets.map((page, number) => {
     const isFront = number === 0;
     const isLast = page.id === "last";
     const stories = paper.stories.filter((story) => story.page === page.id);
-    const remarkFor = (id: string) =>
-      issue.storyRemarks[
-        paper.stories.findIndex((story) => story.id === id) % issue.storyRemarks.length
-      ];
     const node = (
       <article className={`np-page${corrected ? " is-corrected" : ""}`} lang="ru">
         {isFront ? (
@@ -174,7 +219,7 @@ export function Newspaper({
               item={paper.items[rubric.id] ?? {}}
               label={rubric.title}
               emoji={rubric.photo ? rubric.emoji : undefined}
-              remark={corrected ? rubric.remark : undefined}
+              remark={edits ? (edits.remarks[rubric.id] ?? rubric.remark) : undefined}
               onClick={onEdit ? () => onEdit({ kind: "rubric", id: rubric.id }) : undefined}
             />
           ))}
@@ -184,12 +229,24 @@ export function Newspaper({
             key={story.id}
             item={story}
             label={story.date}
-            remark={corrected ? remarkFor(story.id) : undefined}
+            remark={edits?.remarks[story.id]}
             onClick={onEdit ? () => onEdit({ kind: "story", id: story.id }) : undefined}
           />
         ))}
 
-        {!page.rubrics.length && !page.notes.length && !stories.length ? (
+        {edits && isFront && edits.best ? (
+          <aside className="np-best">
+            <span className="np-red">{pen.bestTitle}</span>
+            <blockquote>«{edits.best}»</blockquote>
+            <span className="np-red np-best-sign">{pen.bestSign}</span>
+          </aside>
+        ) : null}
+
+        {edits && page.id === "city" ? <HisPhoto /> : null}
+
+        {edits && page.id === "chronicle" ? <p className="np-red np-gap">{edits.gap}</p> : null}
+
+        {!page.rubrics.length && !page.notes.length && !stories.length && !(edits && page.id === "chronicle") ? (
           <p className="np-blank">{t.emptyPage}</p>
         ) : null}
 
@@ -202,6 +259,8 @@ export function Newspaper({
             {t.addStory}
           </button>
         ) : null}
+
+        {isFront && edits?.fixed ? <p className="np-red np-proof">{pen.fixNote}</p> : null}
 
         {isFront ? (
           <section className="np-inside">
@@ -221,7 +280,18 @@ export function Newspaper({
             {page.notes.map((note) => (
               <section key={note.title}>
                 <h3>{note.title}</h3>
-                <p>{note.text}</p>
+                <p>
+                  {edits && note.title === filmFix.note && note.text.startsWith(filmFix.wrong) ? (
+                    <>
+                      <span className="np-fix" data-right={filmFix.right}>
+                        <s>{filmFix.wrong}</s>
+                      </span>
+                      {note.text.slice(filmFix.wrong.length)}
+                    </>
+                  ) : (
+                    note.text
+                  )}
+                </p>
               </section>
             ))}
           </div>
