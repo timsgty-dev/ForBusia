@@ -25,6 +25,7 @@ export type EvidenceLook =
   | "paper"
   | "tram"
   | "note"
+  | "napkin"
   | "unknown";
 
 export type Evidence = {

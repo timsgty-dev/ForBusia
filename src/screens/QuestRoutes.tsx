@@ -5,6 +5,7 @@ import "../styles/quest.css";
 import "../styles/quest-noir.css";
 import "../styles/quest-gnomes.css";
 import { QuestChatScreen } from "./QuestChatScreen";
+import { QuestCinemaScreen } from "./QuestCinemaScreen";
 import { QuestChatsScreen } from "./QuestChatsScreen";
 import { QuestIdeasScreen } from "./QuestIdeasScreen";
 import { QuestIntroScreen } from "./QuestIntroScreen";
@@ -34,6 +35,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestYadvigaScreen />;
     case "questTram":
       return <QuestTramScreen />;
+    case "questCinema":
+      return <QuestCinemaScreen />;
     case "questTasks":
       return <QuestTasksScreen />;
     case "questChats":

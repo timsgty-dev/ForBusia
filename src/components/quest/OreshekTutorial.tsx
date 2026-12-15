@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
 import { questMarket } from "../../config/questMarket";
+import { questCinema } from "../../config/questCinema";
 import { questPaper } from "../../config/questPaper";
 import { questTram } from "../../config/questTram";
 import { questYadviga } from "../../config/questYadviga";
 import { navigate } from "../../hooks/useRoute";
 import { useTicker } from "../../hooks/useTicker";
 import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
+import { cinemaCall, isCinemaOpen } from "../../lib/questCinema";
 import { isPaperOpen } from "../../lib/questPaper";
 import { isTramMissed } from "../../lib/questTram";
 import type { CaseStep } from "../../storage/questCase";
@@ -45,7 +47,7 @@ function paperTrail(): Trail {
     if (!readYadviga().bakedAt) {
       return { text: questYadviga.nut, answer: go(questYadviga.nutAnswer, "questYadviga"), quiet: true };
     }
-    return { text: questPaper.finished };
+    return { text: isCinemaOpen() ? questCinema.nut.finished : questPaper.finished };
   }
   if (sent && !filmSeen) return { text: questPaper.peekNut, answer: go(questPaper.peekAnswer) };
   if (received) return { text: questPaper.back, answer: go(questPaper.backAnswer) };
@@ -58,6 +60,11 @@ function paperTrail(): Trail {
 
 /** What he says after the tutorial; with an answer it is a new trail. */
 function currentTrail(): Trail {
+  // a new chapter comes before everything left over from the old ones
+  const cinema = cinemaCall();
+  if (cinema) {
+    return { text: cinema.text, answer: { text: cinema.answer, onClick: () => navigate({ name: "questCinema" }) } };
+  }
   if (isPaperOpen()) return paperTrail();
   if (!isMarketOpen()) return { text: t.wait };
   if (isMarketDone(readMarket())) return { text: questMarket.finished };
@@ -73,14 +80,18 @@ export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
   const [trail, setTrail] = useState(currentTrail);
   const [open, setOpen] = useState(step !== "done" || Boolean(trail.answer && !trail.quiet));
   const [paperOpen, setPaperOpen] = useState(isPaperOpen);
+  const [cinemaOpen, setCinemaOpen] = useState(isCinemaOpen);
   const nowMs = useTicker(15_000);
   useEffect(() => {
-    if (paperOpen || !isPaperOpen()) return;
-    // the letter has come while she was looking at the board
-    setPaperOpen(true);
+    // the letter, or the next chapter, has come while she was looking at the board
+    const paperCame = !paperOpen && isPaperOpen();
+    const cinemaCame = !cinemaOpen && isCinemaOpen();
+    if (!paperCame && !cinemaCame) return;
+    setPaperOpen(isPaperOpen());
+    setCinemaOpen(isCinemaOpen());
     setTrail(currentTrail());
     setOpen(true);
-  }, [nowMs, paperOpen]);
+  }, [nowMs, paperOpen, cinemaOpen]);
   const go = (text: string, next: CaseStep): Answer => ({ text, onClick: () => onStep(next) });
   const shoot = (shot: ShotId): Answer => ({ text: t.shoot, onClick: () => onShoot(shot) });
   const toChat: Answer = {

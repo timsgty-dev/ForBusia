@@ -1,4 +1,5 @@
 import type { Evidence } from "../../config/questIdeas";
+import { creditsFilm, questCinema, withMovies } from "../../config/questCinema";
 import { questPaper } from "../../config/questPaper";
 import { questTram } from "../../config/questTram";
 import { thiefNote } from "../../config/questYadviga";
@@ -8,6 +9,7 @@ import { snapshotUrl } from "../../lib/flashFilm/snapshot";
 import "../../styles/quest-paper.css";
 import "../../styles/quest-tram.css";
 import "../../styles/quest-yadviga.css";
+import "../../styles/quest-cinema.css";
 
 /** Looks of the evidence; every size is in --u, so a card scales as a whole. */
 
@@ -187,6 +189,23 @@ export function EvidenceFace({ item }: { item: Evidence }) {
               ))}
             </span>
           ))}
+        </span>
+      );
+    case "napkin":
+      return (
+        <span className="ev-napkin">
+          <span className="ev-napkin-cafe">
+            <b>{questCinema.cafe}</b>
+            <i />
+          </span>
+          <span className="ev-napkin-ring" />
+          <span className="ev-napkin-stars">{creditsFilm.napkinStars}</span>
+          <span className="ev-napkin-words">
+            {creditsFilm.napkin.map((line) => (
+              <span key={line}>{withMovies(line)}</span>
+            ))}
+          </span>
+          <span className="ev-napkin-caption">{item.caption}</span>
         </span>
       );
     case "tram":

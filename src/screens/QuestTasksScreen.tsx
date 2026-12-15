@@ -4,6 +4,8 @@ import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questCase } from "../config/questCase";
+import { questCinema, withMovies } from "../config/questCinema";
+import { seatsText, starsText } from "../components/quest/CinemaSteps";
 import { questPoints } from "../config/quest";
 import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
 import { marketPlaces, questMarket } from "../config/questMarket";
@@ -13,12 +15,14 @@ import { DRIVER_ID, questTram } from "../config/questTram";
 import { bakingSteps, questYadviga, YADVIGA_ID } from "../config/questYadviga";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
+import { isCinemaOpen } from "../lib/questCinema";
 import { isMarketOpen } from "../lib/questMarket";
 import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
 import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
 import { isBaked } from "../lib/questYadviga";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readCase } from "../storage/questCase";
+import { readCinema } from "../storage/questCinema";
 import { readGnome } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
@@ -162,6 +166,82 @@ function paperTasks(): CaseTask[] {
           },
         ]
       : []),
+  ];
+}
+
+const toCinema = { text: questCinema.task.go, href: hrefFor({ name: "questCinema" }) };
+
+/** Chapter 3: the tickets, the scene after the credits, the napkin. */
+function cinemaTasks(): CaseTask[] {
+  const cinema = readCinema();
+  const t = questCinema.task;
+  const shot = Boolean(cinema.tickets);
+  const snack = questCinema.snack.options.find(({ id }) => id === cinema.snack);
+  return [
+    {
+      id: "cinema-seats",
+      emoji: "💺",
+      title: t.seats,
+      text: cinema.seats ? seatsText(t.seatsDone, cinema.seats) : t.seatsText,
+      done: Boolean(cinema.seats),
+      go: toCinema,
+    },
+    {
+      id: "cinema-snack",
+      emoji: "🍿",
+      title: t.snack,
+      text: snack ? snack.title : t.snackText,
+      done: Boolean(snack),
+      locked: !cinema.seats,
+      go: toCinema,
+    },
+    {
+      id: "cinema-movie",
+      emoji: "🎬",
+      title: t.movie,
+      text: shot ? t.movieDone : withMovies(t.movieText),
+      done: shot,
+      locked: !snack,
+      go: toCinema,
+    },
+    {
+      id: "cinema-review",
+      emoji: "⭐",
+      title: t.review,
+      text: cinema.reviewed ? t.reviewDone.replace("{stars}", starsText(cinema.stars)) : t.reviewText,
+      done: Boolean(cinema.reviewed),
+      locked: !shot,
+      go: toCinema,
+    },
+    {
+      id: "cinema-scene",
+      emoji: "🎞️",
+      title: t.scene,
+      text: cinema.filmSeen ? t.sceneDone : t.sceneText,
+      done: cinema.filmSeen,
+      locked: !cinema.reviewed,
+      again: true,
+      go: toCinema,
+    },
+    {
+      id: "cinema-study",
+      emoji: "🔎",
+      title: t.study,
+      text: cinema.studied ? t.studyDone : t.studyText,
+      done: Boolean(cinema.studied),
+      locked: !cinema.filmSeen,
+      go: toCinema,
+    },
+    {
+      id: "cinema-pin",
+      emoji: "☕",
+      title: t.pin,
+      text: cinema.pinned ? t.pinDone : t.pinText,
+      done: cinema.pinned,
+      locked: !cinema.studied,
+      again: true,
+      go: toCinema,
+    },
   ];
 }
 
@@ -323,6 +403,7 @@ function PrologueTasks() {
     { title: "Пролог", tasks: shots },
     ...(isMarketOpen() ? [{ title: "Глава 1", tasks: marketTasks() }] : []),
     ...(isPaperOpen() ? [{ title: "Глава 2", tasks: paperTasks() }] : []),
+    ...(isCinemaOpen() ? [{ title: "Глава 3", tasks: cinemaTasks() }] : []),
   ];
   const main = chapters.flatMap((chapter) => chapter.tasks);
   const current = main.find((task) => !task.done && !task.locked);

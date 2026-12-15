@@ -51,6 +51,7 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "decoding", chapter: "Глава 1", title: "Расшифровка снимков" },
   { id: "flash", chapter: "Глава 1", title: "Фильм «Вспышка»" },
   { id: "editor", chapter: "Глава 2", title: "Фильм «За циферблатом»" },
+  { id: "cinemaFilm", chapter: "Глава 3", title: "Фильм «После титров»", note: "После фото билетов. Голос ещё не записан." },
   { id: "tram", chapter: "Дополнительно", title: "Билетный автомат", note: "Нажми «Получить билет»." },
   { id: "tramFilm", chapter: "Дополнительно", title: "Фильм «Последний рейс»", note: "Перед билетом на доске." },
   { id: "yadvigaFilm", chapter: "Дополнительно", title: "Фильм «Одолжил»", note: "Перед запиской Ядвиги на доске." },

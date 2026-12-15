@@ -20,13 +20,15 @@ import { isBaked } from "./questYadviga";
 import { isMarketDone } from "./questMarket";
 import { isMysteryOpen } from "./upcomingEvents";
 import { isPaperOpen, isPaperReady, isRubricReady, keepPaperDate, openPaperEarly } from "./questPaper";
+import { isCinemaOpen, keepCinemaDate, openCinemaEarly } from "./questCinema";
+import { readCinema, writeCinema } from "../storage/questCinema";
 
 /**
  * Для меню автора: моменты квеста, в которые можно попасть сразу, и сохранения.
  * moments — только основной квест. Новая глава — новая строка в конце: до неё всё
  * считается пройденным. Гномы (gnomeStages) отдельно: после главы 1 переходы по
  * основному квесту их не трогают, а этапы гномов не трогают основной квест.
- * Глава 2 отсюда открывается и раньше своей даты. У главы 1 дата opensAt действует и тут.
+ * Главы 2 и 3 отсюда открываются и раньше своей даты. У главы 1 дата opensAt действует и тут.
  */
 const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
@@ -179,6 +181,70 @@ export const moments: Moment[] = [
     hash: "/quest",
     apply: () => changePaper({ pinned: true }),
     reached: () => readPaper().pinned,
+  },
+  {
+    id: "cinema",
+    chapter: "Глава 3",
+    title: "Афиша, выбор мест",
+    hash: "/quest/kino",
+    apply: openCinemaEarly,
+    reached: isCinemaOpen,
+  },
+  {
+    id: "cinema-seats",
+    chapter: "Глава 3",
+    title: "Места и попкорн выбраны",
+    hash: "/quest/kino",
+    apply: () => writeCinema({ seats: readCinema().seats ?? { row: 5, a: 6, b: 7 }, snack: readCinema().snack ?? "hugs" }),
+    reached: () => Boolean(readCinema().snack),
+  },
+  {
+    id: "cinema-tickets",
+    chapter: "Глава 3",
+    title: "Билеты сфотографированы",
+    hash: "/quest/kino",
+    apply: (photo) => writeCinema({ tickets: photo("cinema-tickets", "Билеты в кино"), shotAt: Date.now() }),
+    reached: () => Boolean(readCinema().tickets),
+  },
+  {
+    id: "cinema-review",
+    chapter: "Глава 3",
+    title: "Рецензия сдана",
+    hash: "/quest/kino",
+    apply: () => {
+      const cinema = readCinema();
+      writeCinema({
+        stars: cinema.stars ?? 4,
+        verdicts: cinema.verdicts ?? ["Хочу продолжение", "Тим уснул"],
+        best: cinema.best ?? "Пробная лучшая сцена",
+        reviewed: true,
+      });
+    },
+    reached: () => Boolean(readCinema().reviewed),
+  },
+  {
+    id: "cinema-film",
+    chapter: "Глава 3",
+    title: "Сцена после титров",
+    hash: "/quest/kino",
+    apply: () => writeCinema({ filmSeen: true }),
+    reached: () => readCinema().filmSeen,
+  },
+  {
+    id: "cinema-study",
+    chapter: "Глава 3",
+    title: "Салфетка рассмотрена",
+    hash: "/quest/kino",
+    apply: () => writeCinema({ cupMoved: true, found: ["ring", "name", "ink", "stars"], studied: true }),
+    reached: () => Boolean(readCinema().studied),
+  },
+  {
+    id: "cinema-done",
+    chapter: "Глава 3",
+    title: "Глава пройдена",
+    hash: "/quest",
+    apply: () => writeCinema({ pinned: true }),
+    reached: () => readCinema().pinned,
   },
 ];
 
@@ -437,6 +503,7 @@ function ownPhotos(): Record<string, string | undefined> {
     ...readMarket().photos,
   };
   for (const [id, item] of Object.entries(readPaper().items)) photos[`paper-${id}`] = item?.photo;
+  photos["cinema-tickets"] = readCinema().tickets;
   for (const { id } of gnomeContacts) {
     photos[id] = readGnome(id).photo;
     photos[`${id}-errand`] = readGnome(id).errand;
@@ -552,6 +619,12 @@ function catchUp(needs: AuthorDate["needs"]) {
   const photo = photoSource();
   if (!isMarketDone(readMarket())) finishChapter1(photo);
   const paper = readPaper();
+  if (needs === "chapter2") {
+    if (paper.pinned) return;
+    openPaperEarly();
+    changePaper({ started: true, items: filledItems(paper, photo), sent: true, filmSeen: true, received: true, pinned: true });
+    return;
+  }
   if (needs !== "paperSent" || paper.sent || paper.received) return;
   const items = filledItems(paper, photo);
   // long ago enough to be back by any morning
@@ -576,6 +649,7 @@ async function travel(date: AuthorDate) {
     else changePaper({ started: false, sent: false, received: false, pinned: false, filmSeen: false });
   }
   keepPaperDate();
+  keepCinemaDate();
   catchUp(date.needs);
   setClockShift(date.at - realNow());
   reopen(date.hash ?? "/");

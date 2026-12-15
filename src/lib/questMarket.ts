@@ -8,7 +8,10 @@ import {
   strangerWithSnapshot,
   tracePlaces,
 } from "../config/questMarket";
+import { questCinema, withMovies } from "../config/questCinema";
 import { readCase } from "../storage/questCase";
+import { readCinema } from "../storage/questCinema";
+import { isCinemaOpen } from "./questCinema";
 import { readMarket, type MarketState } from "../storage/questMarket";
 import { wallStringToUtcMs } from "../time/warsaw";
 
@@ -55,9 +58,25 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
         contactId: id,
       }))
     : [];
+  const cinemaOpen = isCinemaOpen();
+  const cinemas: QuestPoint[] = cinemaOpen
+    ? questCinema.places.map(({ id, title, lat, lon, where }) => ({
+        id,
+        title,
+        lat,
+        lon,
+        emoji: "🎬",
+        kind: "main",
+        task: withMovies(questCinema.cityTask.replace("{where}", where)),
+        opens: "questCinema",
+        opensLabel: questCinema.openPoster,
+      }))
+    : [];
+  // the film is seen in one of them: both are done
+  const cinemaDone = cinemaOpen && readCinema().tickets ? cinemas.map(({ id }) => id) : [];
   return {
-    points: [...questPoints, rynek, ...friends],
-    done: isMarketDone(market) ? [rynek.id] : [],
+    points: [...questPoints, rynek, ...cinemas, ...friends],
+    done: [...(isMarketDone(market) ? [rynek.id] : []), ...cinemaDone],
   };
 }
 

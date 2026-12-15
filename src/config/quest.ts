@@ -32,7 +32,9 @@ export type QuestPoint = {
   /** Для «secret»: сколько заданий нужно выполнить, чтобы он появился. */
   showAfterDone?: number;
   /** Вместо «Выполнено» на карточке кнопка, которая открывает этот экран. */
-  opens?: "questMarket";
+  opens?: "questMarket" | "questCinema";
+  /** Надпись на этой кнопке; без неё «Открыть карту Рынка». */
+  opensLabel?: string;
 };
 
 export const questConfig = {

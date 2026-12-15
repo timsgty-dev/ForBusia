@@ -49,3 +49,15 @@ export function FlashFilm(props: ComponentProps<typeof Flash>) {
     </Suspense>
   );
 }
+
+const loadCinema = () => import("./CinemaFilm");
+export const preloadCinemaFilmCode = ahead(loadCinema);
+const Cinema = lazy(() => loadCinema().then((m) => ({ default: m.CinemaFilm })));
+
+export function CinemaFilm(props: ComponentProps<typeof Cinema>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Cinema {...props} />
+    </Suspense>
+  );
+}

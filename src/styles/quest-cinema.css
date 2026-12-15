@@ -1,0 +1,132 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Old+Standard+TT:wght@400;700&family=Yeseva+One&display=swap");
+
+/* Chapter 3 «Кино»: the poster with running bulbs, two tickets, the dark hall, the napkin. */
+
+.quest-page.is-cinema { background: radial-gradient(120% 70% at 50% 0%, #4a1420, #1a0810 55%, #07040a); transition: background 1.2s; }
+.quest-page.is-cinema.is-dark,
+.quest-page.is-cinema.is-napkin { background: radial-gradient(110% 60% at 50% 10%, #1b1e33, #08070d 70%); }
+.cn-body { gap: 22px; overflow-x: hidden; }
+
+/* ---------- the poster ---------- */
+
+.cn-poster { position: relative; margin-top: 18px; padding: 30px 22px 26px; border-radius: 6px; background: linear-gradient(#2a0c14, #12050a); box-shadow: inset 0 0 0 6px #6b1a24, inset 0 0 0 9px #c9a24a, 0 0 46px rgba(255, 170, 70, 0.25); text-align: center; }
+.cn-bulbs { position: absolute; inset: 0; pointer-events: none; }
+.cn-bulbs i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #ffe3a0; box-shadow: 0 0 10px 3px rgba(255, 200, 100, 0.75); animation: cn-run 1.6s calc(var(--i) * -0.2s) infinite steps(1); }
+@keyframes cn-run { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; box-shadow: none; } }
+.cn-body .cn-tonight { color: #e9c77a; font: 700 0.85rem/1.2 Nunito, sans-serif; letter-spacing: 0.3em; text-transform: uppercase; }
+.cn-body .cn-movie { margin: 10px 0 14px; color: #fff3d6; font: 400 clamp(2rem, 10vw, 2.8rem)/1.05 "Yeseva One", Georgia, serif; text-shadow: 0 0 18px rgba(255, 180, 90, 0.55), 0 2px 0 #5a1220; animation: cn-flicker 6s infinite; }
+@keyframes cn-flicker { 0%, 92%, 95%, 100% { opacity: 1; } 93% { opacity: 0.55; } 94% { opacity: 0.9; } }
+.cn-body .cn-red { display: inline-block; padding: 2px 10px; color: #ff6b6b; font: 700 1.5rem/1.15 Caveat, "Segoe Print", cursive; transform: rotate(-2.5deg); }
+
+/* ---------- the tickets ---------- */
+
+.cn-tickets { display: grid; gap: 10px; justify-items: center; }
+.cn-ticket { position: relative; display: flex; width: min(320px, 100%); color: #3c2a0c; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); }
+.cn-ticket:first-child { transform: rotate(-2deg) translateX(-6px); }
+.cn-ticket:last-child { transform: rotate(1.5deg) translateX(8px); }
+.cn-ticket-main, .cn-ticket-stub { display: grid; align-content: center; gap: 2px; padding: 10px 12px; background: #ecd28a; }
+.cn-ticket-main { flex: 1; min-width: 0; border-radius: 8px 0 0 8px; text-align: left; -webkit-mask: radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px); mask: radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px); }
+.cn-ticket-main b { overflow: hidden; font: 400 1.25rem/1.15 "Yeseva One", Georgia, serif; white-space: nowrap; text-overflow: ellipsis; }
+.cn-ticket .cn-ticket-stub small { font-size: 0.56rem; letter-spacing: 0.02em; }
+.cn-ticket small { font: 800 0.66rem/1.2 Nunito, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.cn-ticket-stub { width: 72px; border-left: 2px dashed rgba(60, 42, 12, 0.5); border-radius: 0 8px 8px 0; text-align: center; transform-origin: 0 50%; }
+.cn-ticket-stub b { font: 700 1.6rem/1 Fredoka, Nunito, sans-serif; }
+.cn-tickets.is-torn .cn-ticket-stub { animation: cn-tear 1.1s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+.cn-tickets.is-torn .cn-ticket:last-child .cn-ticket-stub { animation-delay: 0.18s; }
+@keyframes cn-tear {
+  0% { transform: none; }
+  18% { transform: translateX(6px) rotate(6deg); }
+  100% { transform: translate(90px, 260px) rotate(70deg); opacity: 0; }
+}
+
+/* ---------- the dark hall ---------- */
+
+.cn-hall { position: relative; display: grid; gap: 18px; padding-top: 10px; }
+.cn-screen { position: relative; display: grid; place-items: center; overflow: hidden; height: 150px; border-radius: 4px; background: #0c0c14; box-shadow: 0 0 60px 8px rgba(160, 175, 255, 0.18), 0 0 0 4px #20101a; }
+.cn-roll { display: grid; gap: 16px; color: #f2efe6; text-align: center; animation: cn-roll 9s linear infinite; }
+.cn-roll b { font: 700 2rem/1 "Old Standard TT", Georgia, serif; letter-spacing: 0.1em; }
+.cn-roll i { font: italic 400 1rem/1 "Old Standard TT", Georgia, serif; opacity: 0.6; }
+@keyframes cn-roll { from { transform: translateY(90px); } to { transform: translateY(-110px); } }
+.cn-seats { height: 46px; margin-top: -6px; background: radial-gradient(ellipse 26px 30px at 50% 100%, #1d0b12 98%, transparent) 0 0 / 54px 46px repeat-x; opacity: 0.95; }
+.cn-hall .tr-shot { justify-self: center; }
+.cn-stay { display: flex; gap: 8px; align-items: center; justify-content: center; animation: cn-glow 2.4s ease-in-out infinite; }
+@keyframes cn-glow { 50% { box-shadow: 0 0 26px rgba(255, 210, 122, 0.65); } }
+
+/* ---------- the napkin ---------- */
+
+.cn-end { padding-top: 8px; }
+.cn-napkin { --u: min(3.3vw, 13px); display: grid; justify-items: center; padding: 6px 0 10px; }
+.cn-napkin .ev-napkin { transform: rotate(-3deg); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5); }
+.cn-end .tr-shot { justify-self: center; transform: rotate(2deg); }
+.cn-end .tr-link { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+
+/* the napkin as evidence: every size in --u */
+.ev-napkin { position: relative; display: block; box-sizing: border-box; width: calc(var(--u) * 26); aspect-ratio: 1; padding: calc(var(--u) * 2.4); background: #f7f2e6; color: #2b2620; text-align: left; box-shadow: inset 0 0 0 calc(var(--u) * 0.9) #f7f2e6, inset 0 0 0 calc(var(--u) * 1.2) rgba(170, 150, 120, 0.45); }
+.ev-napkin-cafe { position: relative; display: block; height: calc(var(--u) * 5); }
+.ev-napkin-cafe b { color: #6a3f22; font: 700 calc(var(--u) * 4.6) / 1 "Old Standard TT", Georgia, serif; }
+.ev-napkin-cafe i { position: absolute; left: calc(var(--u) * 5); top: calc(var(--u) * -0.6); width: calc(var(--u) * 15); height: calc(var(--u) * 6); border-radius: 46% 54% 40% 60% / 60% 42% 58% 40%; background: radial-gradient(circle at 40% 45%, rgba(120, 70, 30, 0.95), rgba(150, 95, 45, 0.7) 60%, rgba(150, 95, 45, 0.25)); }
+.ev-napkin-ring { position: absolute; right: calc(var(--u) * 1.8); bottom: calc(var(--u) * 1.6); width: calc(var(--u) * 9); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 0.55) solid rgba(110, 62, 28, 0.3); box-shadow: inset 0 0 0 calc(var(--u) * 0.25) rgba(110, 62, 28, 0.15); }
+.ev-napkin-words { position: relative; display: block; margin-top: calc(var(--u) * 1.6); color: #c8242b; font: 700 calc(var(--u) * 2.9) / 1.1 Caveat, "Segoe Print", cursive; transform: rotate(-4deg); transform-origin: 0 0; }
+.ev-napkin-words span { display: block; white-space: nowrap; }
+.ev-napkin-caption { position: absolute; left: calc(var(--u) * 2.4); bottom: calc(var(--u) * 2); color: #7a4a28; font: 700 calc(var(--u) * 2.8) / 1.2 Caveat, "Segoe Print", cursive; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-bulbs i, .cn-movie, .cn-roll, .cn-stay, .cn-tickets.is-torn .cn-ticket-stub { animation: none; }
+}
+
+/* ---------- steps: seats, snack, review, the napkin study ---------- */
+
+.cn-card { position: relative; display: grid; gap: 12px; padding: 18px 16px; border-radius: 16px; background: rgba(255, 240, 210, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 210, 122, 0.18); text-align: center; }
+.cn-card h2 { margin: 0; color: #fff3d6; font: 400 1.4rem/1.2 "Yeseva One", Georgia, serif; }
+.cn-card h3 { margin: 4px 0 0; color: #e9c77a; font: 800 0.78rem/1.2 Nunito, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.cn-body .cn-hint { min-height: 1.4em; color: #d4d9f2; font-size: 0.92rem; }
+
+.cn-hallmap { display: grid; gap: 6px; justify-content: center; padding: 4px 0; }
+.cn-hallmap-screen { display: block; margin: 0 auto 12px; width: 86%; padding-bottom: 6px; border-bottom: 4px solid #cfd8ff; border-radius: 0 0 50% 50% / 0 0 100% 100%; box-shadow: 0 10px 22px -10px rgba(190, 205, 255, 0.8); color: #cfd8ff; font: 800 0.7rem/1 Nunito, sans-serif; letter-spacing: 0.4em; text-transform: uppercase; }
+.cn-row { display: flex; align-items: center; gap: 4px; }
+.cn-row small { width: 14px; color: #8a8fb0; font-size: 0.62rem; }
+.cn-seat { width: min(6.4vw, 26px); aspect-ratio: 1 / 0.92; padding: 0; border: 0; border-radius: 7px 7px 3px 3px; background: #7a2433; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.3); cursor: pointer; transition: transform 0.15s, background 0.15s; }
+.cn-seat.is-aisle { margin-right: 10px; }
+.cn-seat:hover:not(:disabled) { transform: translateY(-2px); background: #9a3242; }
+.cn-seat.is-taken { background: #3a3346; cursor: default; }
+.cn-seat.is-mine { background: #ffd27a; box-shadow: 0 0 12px rgba(255, 210, 122, 0.8), inset 0 -4px 0 rgba(0, 0, 0, 0.2); animation: cn-sit 0.3s ease-out; }
+@keyframes cn-sit { 40% { transform: scale(1.25); } }
+
+.cn-snacks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cn-snack { display: grid; gap: 6px; justify-items: center; padding: 14px 8px; border: 0; border-radius: 14px; background: rgba(255, 240, 210, 0.1); color: #fff3d6; font: 700 0.95rem/1.2 Nunito, sans-serif; cursor: pointer; transition: transform 0.15s, background 0.15s; }
+.cn-snack span { font-size: 2.2rem; line-height: 1; }
+.cn-snack:hover { transform: translateY(-3px) rotate(-1deg); background: rgba(255, 210, 122, 0.22); }
+
+.cn-stars { display: flex; justify-content: center; gap: 4px; }
+.cn-stars button { padding: 0 2px; border: 0; background: none; color: #4b4560; font-size: 2.6rem; line-height: 1; cursor: pointer; transition: transform 0.15s, color 0.15s; }
+.cn-stars button.is-on { color: #ffd27a; text-shadow: 0 0 14px rgba(255, 200, 90, 0.7); animation: cn-star 0.35s calc(var(--i) * 0.05s) ease-out both; }
+@keyframes cn-star { 50% { transform: scale(1.35) rotate(-8deg); } }
+.cn-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cn-chips button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 999px; background: rgba(255, 240, 210, 0.1); color: #f4ead5; font: 700 0.88rem/1.2 Nunito, sans-serif; cursor: pointer; }
+.cn-chips button[aria-pressed="true"] { background: #ffd27a; color: #35131b; }
+.cn-best { display: grid; gap: 6px; }
+.cn-best input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: #fbf6ea; color: #2b2620; font: 700 1.3rem/1.2 Caveat, "Segoe Print", cursive; }
+.cn-stamp { position: absolute; left: 50%; top: 42%; padding: 6px 18px; border: 4px solid #d3202c; border-radius: 8px; color: #d3202c; font: 400 2rem/1 "Yeseva One", Georgia, serif; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-12deg); animation: cn-stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) both; pointer-events: none; }
+@keyframes cn-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); } }
+.cn-review.is-stamped > :not(.cn-stamp) { opacity: 0.55; transition: opacity 0.3s; }
+
+.cn-napkin.is-study { position: relative; width: calc(var(--u) * 26); margin-inline: auto; padding: 0; }
+.cn-napkin.is-study .ev-napkin { transform: none; }
+.cn-cup { position: absolute; right: calc(var(--u) * 0.6); bottom: calc(var(--u) * 0.4); width: calc(var(--u) * 11.5); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 42% 42%, #b0703a 0 18%, #5a2f14 36%, #2a150a 60%, #ebe4d6 62% 78%, #cfc6b6 80%); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5); cursor: grab; animation: cn-steam 2.4s ease-in-out infinite; transition: transform 0.9s cubic-bezier(0.5, 0, 0.7, 0.4), opacity 0.9s; }
+.cn-cup:disabled { transform: translate(140%, -160%) scale(1.5); opacity: 0; pointer-events: none; animation: none; }
+@keyframes cn-steam { 50% { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5), 0 -10px 24px rgba(255, 255, 255, 0.25); } }
+.cn-spot { position: absolute; padding: 0; border: 2px dashed rgba(255, 210, 122, 0.95); border-radius: 12px; background: rgba(255, 210, 122, 0.08); cursor: zoom-in; animation: cn-look 1.8s ease-in-out infinite; }
+.cn-spot.is-found { border-style: solid; border-color: #5fbf86; background: rgba(95, 191, 134, 0.12); animation: none; }
+.cn-spot.is-ring { right: calc(var(--u) * 1.4); bottom: calc(var(--u) * 1.2); width: calc(var(--u) * 10); height: calc(var(--u) * 10); border-radius: 50%; }
+.cn-spot.is-name { left: calc(var(--u) * 1.6); top: calc(var(--u) * 1.4); width: calc(var(--u) * 21); height: calc(var(--u) * 6.4); }
+.cn-spot.is-ink { left: calc(var(--u) * 1.6); top: calc(var(--u) * 8.2); width: calc(var(--u) * 21); height: calc(var(--u) * 10.4); }
+.cn-spot.is-stars { left: calc(var(--u) * 1.6); bottom: calc(var(--u) * 4.4); width: calc(var(--u) * 11); height: calc(var(--u) * 3.6); }
+@keyframes cn-look { 50% { box-shadow: 0 0 14px rgba(255, 210, 122, 0.6); } }
+.cn-body .cn-said { padding: 10px 14px; border-radius: 12px; background: #fbf6ea; color: #2b2620; text-align: left; animation: cn-said 0.3s ease-out; }
+.cn-said b { color: #b02029; }
+@keyframes cn-said { from { opacity: 0; transform: translateY(6px); } }
+.ev-napkin-stars { position: absolute; left: calc(var(--u) * 2.4); bottom: calc(var(--u) * 5); color: #c8242b; font: 700 calc(var(--u) * 1.9) / 1 Nunito, sans-serif; letter-spacing: 0.1em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-seat.is-mine, .cn-stars button.is-on, .cn-stamp, .cn-cup, .cn-spot, .cn-said { animation: none; }
+}

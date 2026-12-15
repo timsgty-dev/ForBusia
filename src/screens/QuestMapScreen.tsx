@@ -554,7 +554,7 @@ export function QuestMapScreen({ focusId }: Props) {
                 className="quest-task-go quest-sheet-go"
                 href={hrefFor({ name: activeStatus.point.opens })}
               >
-                {questMarket.openMap}
+                {activeStatus.point.opensLabel ?? questMarket.openMap}
               </a>
             ) : activeIsGnome ? (
               activeStatus.done ? null : (

@@ -11,6 +11,7 @@ import { hrefFor } from "../hooks/useRoute";
 import { boardItems } from "../lib/questMarket";
 import { paperClues } from "../lib/questPaper";
 import { tramClues } from "../lib/questTram";
+import { cinemaClues } from "../lib/questCinema";
 import { yadvigaClues } from "../lib/questYadviga";
 import { shrinkPhoto } from "../lib/shrinkPhoto";
 import { sfxRustle } from "../lib/sfx";
@@ -33,7 +34,7 @@ type Opened = { item: Evidence; from: { x: number; y: number } };
 export function QuestIdeasScreen() {
   const [{ evidence, stranger }] = useState(() => {
     const board = boardItems();
-    return { ...board, evidence: [...board.evidence, ...paperClues(), ...tramClues(), ...yadvigaClues()] };
+    return { ...board, evidence: [...board.evidence, ...paperClues(), ...cinemaClues(), ...tramClues(), ...yadvigaClues()] };
   });
   const [opened, setOpened] = useState<Opened | null>(null);
   const close = useCallback(() => setOpened(null), []);

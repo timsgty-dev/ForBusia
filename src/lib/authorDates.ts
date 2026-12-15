@@ -1,5 +1,6 @@
 import { appConfig } from "../config/app";
 import { plannedEvents } from "../config/events";
+import { questCinema } from "../config/questCinema";
 import { questPaper } from "../config/questPaper";
 import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
@@ -20,7 +21,7 @@ export type AuthorDate = {
   /** Where the app opens on that day. Without it the date is only in the plot so far. */
   hash?: string;
   /** What is done in the quest by then; nothing while the quest is shut. */
-  needs?: "chapter1" | "paperSent";
+  needs?: "chapter1" | "paperSent" | "chapter2";
   /** Not confirmed by the author yet. */
   draft?: boolean;
   /** A side quest, not a chapter. */
@@ -84,6 +85,14 @@ function appDates(): AuthorDate[] {
       needs: "paperSent",
     });
   }
+  dates.push({
+    id: "cinema",
+    at: at(questCinema.opensAt),
+    title: `Глава 3: ${questCinema.title}`,
+    note: "Афиша в задачах: сходить в кино и сфотографировать билеты.",
+    hash: hash({ name: "questTasks" }),
+    needs: "chapter2",
+  });
   const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true };
   dates.push(
     {
@@ -114,7 +123,6 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 });
 
 export const storyDates = (): AuthorDate[] => [
-  story("2027-01-04", "Глава 3: Кино", { draft: true }),
   story("2027-01-05", "Гоша, лицей № 14", { side: true }),
   story("2027-01-11", "Даник, лицей № 14", { side: true }),
   story("2027-01-15", "Кароль, лицей № 14", { side: true }),
