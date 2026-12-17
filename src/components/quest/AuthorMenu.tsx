@@ -1,6 +1,7 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { appConfig } from "../../config/app";
 import { gnomeFriends } from "../../config/questGnomes";
+import { pupils } from "../../config/questPupils";
 import { navigate } from "../../hooks/useRoute";
 import { authorAnimations, type AuthorAnimation } from "../../lib/authorAnimations";
 import { isClockMoved } from "../../lib/authorClock";
@@ -25,6 +26,9 @@ import {
   setGnomes,
   setTram,
   setYadviga,
+  setPupil,
+  pupilStage,
+  pupilStages,
   yadvigaStage,
   yadvigaStages,
   tramStage,
@@ -236,6 +240,17 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
 
 type FilmsProps = { lastPlayed?: string; onPlay: (animation: AuthorAnimation) => void };
 
+/** Long groups that get in the way: folded until opened. */
+const FOLDED = new Set(["До квеста", "Пролог: с этой сцены"]);
+
+/** The animations by chapter, in order. */
+const groups = authorAnimations.reduce<{ chapter: string; side: boolean; items: AuthorAnimation[] }[]>((all, animation) => {
+  const last = all[all.length - 1];
+  if (last?.chapter === animation.chapter) last.items.push(animation);
+  else all.push({ chapter: animation.chapter, side: Boolean(animation.side), items: [animation] });
+  return all;
+}, []);
+
 /** Every animation, in the order she sees them. */
 function Films({ lastPlayed, onPlay }: FilmsProps) {
   useEffect(() => {
@@ -247,12 +262,12 @@ function Films({ lastPlayed, onPlay }: FilmsProps) {
       <p className="author-hint">
         Прогресс не меняется. Во время показа слева есть кнопки: назад, ещё раз, дальше и меню.
       </p>
-      {authorAnimations.map((animation, i) => (
-        <Fragment key={animation.id}>
-          {animation.chapter !== authorAnimations[i - 1]?.chapter ? <h3>{animation.chapter}</h3> : null}
+      {groups.map(({ chapter, side, items }) => {
+        const list = items.map((animation) => (
           <button
+            key={animation.id}
             type="button"
-            className="author-animation"
+            className={side ? "author-animation is-side" : "author-animation"}
             aria-current={animation.id === lastPlayed ? "true" : undefined}
             onClick={() => onPlay(animation)}
           >
@@ -262,8 +277,26 @@ function Films({ lastPlayed, onPlay }: FilmsProps) {
               {animation.note ? <small>{animation.note}</small> : null}
             </span>
           </button>
-        </Fragment>
-      ))}
+        ));
+        if (!FOLDED.has(chapter)) {
+          return (
+            <Fragment key={chapter}>
+              <h3 className={side ? "is-side" : undefined}>{chapter}</h3>
+              {list}
+            </Fragment>
+          );
+        }
+        // closed by default; open when the one just played is inside
+        return (
+          <details key={chapter} className="author-fold" open={items.some(({ id }) => id === lastPlayed)}>
+            <summary>
+              <h3>{chapter}</h3>
+              <small>{items.length}</small>
+            </summary>
+            {list}
+          </details>
+        );
+      })}
     </>
   );
 }
@@ -437,6 +470,7 @@ function SideQuests({ attempt }: TabProps) {
   );
   const [tramAt] = useState(tramStage);
   const [yadvigaAt] = useState(yadvigaStage);
+  const [pupilsAt] = useState(() => pupils.map((p) => pupilStage(p.id)));
   const [picked, setPicked] = useState(() => window.sessionStorage.getItem(GNOME_KEY) ?? ALL);
   const one = gnomes.find((gnome) => gnome.id === picked);
   const chosen = one ? [one] : gnomes;
@@ -478,6 +512,27 @@ function SideQuests({ attempt }: TabProps) {
         >
           {stage.title}
         </button>
+      ))}
+
+      {pupils.map((pupil, k) => (
+        <Fragment key={pupil.id}>
+          <h3>{pupil.task.title}</h3>
+          {pupilStages.map((stage, i) => (
+            <button
+              key={stage.title}
+              type="button"
+              className="author-stage"
+              aria-current={pupilsAt[k] === i ? "step" : undefined}
+              onClick={() => attempt(setPupil(pupil.id, i))}
+            >
+              {stage.title}
+            </button>
+          ))}
+          <p className="author-hint">
+            Код на карточке: {pupil.code}. Глава 2 засчитается, если ещё не пройдена; лицей откроется
+            раньше даты.
+          </p>
+        </Fragment>
       ))}
 
       <h3>Гномы</h3>

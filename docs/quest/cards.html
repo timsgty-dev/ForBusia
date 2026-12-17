@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточки для лицеистов</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Карточки, которые Тим печатает заранее и отдаёт ребятам. Коды — в src/config/questPupils.ts. */
+  body { margin: 24px; font-family: system-ui, sans-serif; color: #2b2620; }
+  p.how { max-width: 520px; color: #666; }
+  .cards { display: flex; flex-wrap: wrap; gap: 16px; }
+  .card { box-sizing: border-box; width: 85mm; height: 55mm; padding: 6mm 7mm; border: 1px dashed #999; background: #f8efd9; display: grid; align-content: space-between; break-inside: avoid; }
+  .card small { font: 600 9pt/1.3 "Courier New", monospace; letter-spacing: 0.1em; text-transform: uppercase; color: #8a5a32; }
+  .card b { font: 700 34pt/1 "Courier New", monospace; letter-spacing: 0.15em; color: #b02f2a; }
+  .card i { font: 700 15pt/1.1 Caveat, cursive; color: #23478f; }
+  @media print { p.how { display: none; } body { margin: 0; } }
+</style>
+</head>
+<body>
+<p class="how">Печать: Ctrl+P, масштаб 100%. Вырезать по пунктиру. Код вводится в поиск в чатах квеста.</p>
+<div class="cards">
+  <div class="card">
+    <small>Лицей № 14 · для тебя · 5 января</small>
+    <b>v0.3.1</b>
+    <i>Введи в поиск в чатах. Дверь найдёшь сама. — Д.</i>
+  </div>
+  <div class="card">
+    <small>Лицей № 14 · для тебя · 11 января</small>
+    <b>1110</b>
+    <i>Введи в поиск в чатах. Я отвечу. — Г.</i>
+  </div>
+  <div class="card">
+    <small>Лицей № 14 · для тебя · 15 января</small>
+    <b>FELEK</b>
+    <i>Введи в поиск в чатах. Угадаешь, что это? — K.</i>
+  </div>
+</div>
+</body>
+</html>

@@ -20,6 +20,7 @@ export type Route =
   | { name: "questTasks" }
   | { name: "questChats" }
   | { name: "questChat"; id: string }
+  | { name: "questPupil"; id: string }
   | { name: "questIdeas" }
   | { name: "dish"; id: string };
 
@@ -46,6 +47,8 @@ function parseHash(hash: string): Route {
   if (clean === "/quest/tasks") return { name: "questTasks" };
   if (clean === "/quest/chat") return { name: "questChats" };
   if (clean === "/quest/ideas") return { name: "questIdeas" };
+  const questPupil = /^\/quest\/pupil\/([^/]+)$/.exec(clean);
+  if (questPupil) return { name: "questPupil", id: decodeURIComponent(questPupil[1]) };
   const questChat = /^\/quest\/chat\/([^/]+)$/.exec(clean);
   if (questChat) return { name: "questChat", id: decodeURIComponent(questChat[1]) };
   const surveyDay = /^\/busi\/day\/(\d+)$/.exec(clean);
@@ -79,6 +82,7 @@ export function hrefFor(route: Route): string {
   if (route.name === "questTasks") return "#/quest/tasks";
   if (route.name === "questChats") return "#/quest/chat";
   if (route.name === "questIdeas") return "#/quest/ideas";
+  if (route.name === "questPupil") return `#/quest/pupil/${encodeURIComponent(route.id)}`;
   if (route.name === "questChat") return `#/quest/chat/${encodeURIComponent(route.id)}`;
   if (route.name === "survey") return `#/busi/day/${route.day}`;
   if (route.name === "dish") return `#/dish/${encodeURIComponent(route.id)}`;

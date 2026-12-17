@@ -3,6 +3,7 @@ import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { NoteIcon } from "../components/quest/NoteIcon";
+import { PupilNotebook } from "../components/quest/PupilChat";
 import { preloadTramFilmCode, preloadYadvigaFilmCode, TramFilm, YadvigaFilm } from "../components/quest/lazyFilms";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { gnomeTexts } from "../config/questGnomes";
@@ -15,6 +16,8 @@ import { awayUntil, goodbyeTo } from "../lib/chatPause";
 import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
 import { finishErrand, wantsErrand } from "../lib/gnomeTrust";
 import { sfxRustle } from "../lib/sfx";
+import { asPupil, isSulking, pupilReply } from "../lib/questPupils";
+import { readPupil, writePupil } from "../storage/questPupils";
 import { timReply, timSuggestions } from "../lib/timChat";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readGnome, writeGnome } from "../storage/questGnomes";
@@ -35,6 +38,8 @@ function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): 
     if (last) ad.mark({ given: true });
     return reply;
   }
+  const pupil = asPupil(contact.id);
+  if (pupil) return pupilReply(pupil, history, text);
   const gnome = asGnome(contact);
   if (gnome) return gnomeReply(gnome, history, text);
   if (contact.replies.length === 0) return [];
@@ -55,6 +60,9 @@ export function QuestChatScreen({ id }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
   // what the screen shows of his trust: it changes only after his answer
   const [progress, setProgress] = useState(() => readGnome(id));
+  const pupil = asPupil(contact?.id);
+  const [pupilState, setPupilState] = useState(() => readPupil(id));
+  /** His screenshot, opened big. */
   const [away, setAway] = useState(() => awayUntil(messages));
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
@@ -70,6 +78,7 @@ export function QuestChatScreen({ id }: Props) {
   useEffect(() => {
     if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
     asAdContact(id)?.mark({ read: true });
+    if (asPupil(id) && readPupil(id).news) writePupil(id, { news: false });
   }, [id]);
 
   // One step at a time: read the message, then type and send each answer.
@@ -83,6 +92,7 @@ export function QuestChatScreen({ id }: Props) {
       writeChat(contact.id, next);
       if (next.some(isWaiting)) return;
       setProgress(readGnome(contact.id));
+      setPupilState(readPupil(contact.id));
       setAway(awayUntil(next));
     };
     const patch = (change: Partial<ChatMessage>) =>
@@ -179,7 +189,9 @@ export function QuestChatScreen({ id }: Props) {
   const busy = firstWaiting >= 0;
   const answered = busy ? messages.slice(0, firstWaiting) : messages;
   const ad = asAdContact(contact.id);
-  const hearts = gnome
+  const hearts = pupil
+    ? pupilState.hearts
+    : gnome
     ? progress.hearts
     : ad
       ? adHearts(ad.talk, answered)
@@ -307,7 +319,11 @@ export function QuestChatScreen({ id }: Props) {
             </button>
           </div>
         ) : null}
-        {gnome && hearts <= 0 ? (
+        {pupil && !busy && isSulking(pupilState) ? (
+          <p className="tg-note" role="status">
+            {pupil.offendedNote}
+          </p>
+        ) : gnome && hearts <= 0 ? (
           <p className="tg-note" role="status">
             {gnome.name} {gnomeTexts.blockedNote}
           </p>
@@ -315,7 +331,9 @@ export function QuestChatScreen({ id }: Props) {
           <ChatAway name={contact.name} until={away} onBack={() => setAway(0)} />
         ) : (
           <>
-        {suggestions.length ? (
+        {pupil ? (
+          <PupilNotebook pupil={pupil} state={pupilState} busy={busy} onAsk={send} />
+        ) : suggestions.length ? (
           <div className="tg-suggestions" aria-label="Подсказки">
             {suggestions.map((text) => (
               <button key={text} type="button" disabled={busy} onClick={() => send(text)}>

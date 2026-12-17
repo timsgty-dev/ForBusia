@@ -73,6 +73,7 @@ export function tramClues(): Evidence[] {
       ...tramEvidence,
       id: "tram",
       look: "tram",
+      side: true,
       caption: put(tramEvidence.caption),
       facts: tramEvidence.facts.map(([label, value]): [string, string] => [label, put(value)]),
     },

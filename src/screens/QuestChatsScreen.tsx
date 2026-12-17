@@ -7,6 +7,8 @@ import { hrefFor } from "../hooks/useRoute";
 import { formatListTime } from "../lib/chatTime";
 import { openContacts } from "../lib/gnomeChat";
 import { hasNews } from "../lib/gnomeTrust";
+import { pupilByCode } from "../lib/questPupils";
+import { readPupil, writePupil } from "../storage/questPupils";
 import { readChat } from "../storage/questChat";
 
 /** Telegram-like list of people: search on top, rows with round photo. */
@@ -26,8 +28,13 @@ export function QuestChatsScreen() {
   );
 
   const q = query.trim().toLocaleLowerCase("ru");
+  // the code from his card: a new contact appears, the game comes first
+  const coded = pupilByCode(query);
+  const newPupil = coded && !readPupil(coded.id).played ? coded : null;
   const visible = q
-    ? rows.filter(({ contact }) => contact.name.toLocaleLowerCase("ru").includes(q))
+    ? rows.filter(
+        ({ contact }) => contact.name.toLocaleLowerCase("ru").includes(q) || contact.id === coded?.id,
+      )
     : rows;
 
   return (
@@ -73,7 +80,28 @@ export function QuestChatsScreen() {
             </a>
           </li>
         ))}
-        {visible.length === 0 ? (
+        {newPupil ? (
+          <li>
+            <a
+              className="tg-row"
+              href={hrefFor({ name: "questPupil", id: newPupil.id })}
+              onClick={() => writePupil(newPupil.id, { found: true })}
+            >
+              <ChatAvatar
+                contact={{ name: newPupil.name, emoji: newPupil.emoji, color: newPupil.color, photo: null }}
+                size={54}
+              />
+              <span className="tg-row-main">
+                <span className="tg-row-top">
+                  <strong>{newPupil.found.title}</strong>
+                </span>
+                <span className="tg-row-preview">{newPupil.found.text}</span>
+                <i className="tg-new" role="img" aria-label="Новый контакт" />
+              </span>
+            </a>
+          </li>
+        ) : null}
+        {visible.length === 0 && !newPupil ? (
           <li className="tg-empty">{questChatConfig.emptySearch}</li>
         ) : null}
       </ul>

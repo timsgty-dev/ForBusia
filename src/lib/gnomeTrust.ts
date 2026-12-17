@@ -1,4 +1,6 @@
 import { gnomeContacts, REPORTER_ID, type GnomeContact } from "../config/questGnomes";
+import { deliverMakeUps, pupilById, pupilNews } from "./questPupils";
+import { readPupil } from "../storage/questPupils";
 import {
   gnomeTrust,
   offTopic,
@@ -76,7 +78,7 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
     if (talk === trust.theme) next.warm = true;
     if (talk === trust.nextDay.polite) {
       next.friend = true;
-      reply.push(trust.keepsake.say);
+      reply.push(trust.keepsake.say, trust.keepsake.promise);
     }
     if (wantsErrand(next)) reply.push(gnome.errand.ask);
     writeGnome(id, next);
@@ -141,13 +143,17 @@ export function deliverCheckIns() {
 
 export function hasNews(id: string): boolean {
   if (adContacts().some((ad) => ad.news && ad.contact.id === id)) return true;
+  if (pupilById(id)) return readPupil(id).news;
   return readGnome(id).checkIn === "new";
 }
 
 /** Somebody has written to her and she has not looked yet. */
 export function anyNews(): boolean {
   deliverCheckIns();
-  return adContacts().some((ad) => ad.news) || foundGnomes().some((g) => hasNews(g.id));
+  deliverMakeUps();
+  return (
+    adContacts().some((ad) => ad.news) || pupilNews() || foundGnomes().some((g) => hasNews(g.id))
+  );
 }
 
 /** Things given by the gnomes with five hearts; they stay even after a quarrel. */

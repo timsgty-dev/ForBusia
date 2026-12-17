@@ -130,3 +130,27 @@ a.task-row:hover { background: #212c50; }
 .is-locked .task-row > i { opacity: 0.6; }
 .is-done .task-row > i { background: #24543f; color: #a9ebc1; font-weight: 900; }
 .is-done .task-row strong { color: #d5dcef; }
+
+/* ---------- the skills from the lyceum ---------- */
+
+.task-skills { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.task-skills li { display: grid; grid-template-columns: 40px 1fr; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px dashed #3a4770; border-radius: 14px; color: #8a96b8; }
+.task-skills li > span { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #212c50; font-size: 1.3rem; font-weight: 800; }
+.task-skills strong { color: #c9d2ea; font-size: 0.95rem; }
+.task-skills small { font-size: 0.82rem; line-height: 1.3; }
+.task-skills li.is-had { border: 0; background: #18213d; box-shadow: inset 3px 0 0 #5fbf86; }
+.task-skills li.is-had > span { background: #24324f; }
+.task-skills li.is-had strong { color: #f8ecd0; }
+.task-skills li.is-had small { color: #aab5d2; }
+
+/* Оглавление дела: открытые главы по названию, остальные под замком */
+.task-contents { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.task-contents li { display: grid; grid-template-columns: 72px 1fr auto; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #18213d; }
+.task-contents small { color: #8a96b8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.task-contents strong { color: #f8ecd0; font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; font-style: italic; letter-spacing: 0.01em; }
+.task-contents i { color: #5fbf86; font-style: normal; font-size: 0.85rem; }
+.task-contents li.is-now { box-shadow: inset 3px 0 0 #ffd98a; }
+.task-contents li.is-now i { color: #ffd98a; }
+.task-contents li.is-locked { background: transparent; border: 1px dashed #2c3758; }
+.task-contents li.is-locked strong { color: #4d5878; font-style: normal; letter-spacing: 0.3em; }
+.task-contents li.is-locked i { opacity: 0.6; }

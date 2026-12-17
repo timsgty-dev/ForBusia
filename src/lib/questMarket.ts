@@ -12,6 +12,8 @@ import { questCinema, withMovies } from "../config/questCinema";
 import { readCase } from "../storage/questCase";
 import { readCinema } from "../storage/questCinema";
 import { isCinemaOpen } from "./questCinema";
+import { openPupils } from "./questPupils";
+import { readPupil } from "../storage/questPupils";
 import { readMarket, type MarketState } from "../storage/questMarket";
 import { wallStringToUtcMs } from "../time/warsaw";
 
@@ -72,11 +74,26 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
         opensLabel: questCinema.openPoster,
       }))
     : [];
+  const pupilPoints: QuestPoint[] = openPupils().map((pupil) => ({
+    id: pupil.id,
+    title: pupil.task.title,
+    lat: pupil.place.lat,
+    lon: pupil.place.lon,
+    emoji: "🏫",
+    kind: "side",
+    task: pupil.task.map,
+    opens: "questChats",
+    opensLabel: pupil.task.toChats,
+  }));
   // the film is seen in one of them: both are done
   const cinemaDone = cinemaOpen && readCinema().tickets ? cinemas.map(({ id }) => id) : [];
   return {
-    points: [...questPoints, rynek, ...cinemas, ...friends],
-    done: [...(isMarketDone(market) ? [rynek.id] : []), ...cinemaDone],
+    points: [...questPoints, rynek, ...cinemas, ...pupilPoints, ...friends],
+    done: [
+      ...(isMarketDone(market) ? [rynek.id] : []),
+      ...cinemaDone,
+      ...pupilPoints.filter(({ id }) => readPupil(id).played).map(({ id }) => id),
+    ],
   };
 }
 

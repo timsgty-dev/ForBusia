@@ -4,6 +4,7 @@ import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questCase } from "../config/questCase";
+import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
 import { questPoints } from "../config/quest";
@@ -28,6 +29,8 @@ import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
 import { readTram } from "../storage/questTram";
 import { readYadviga } from "../storage/questYadviga";
+import { openPupils, pupilSkills } from "../lib/questPupils";
+import { readPupil } from "../storage/questPupils";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import "../styles/quest-tasks.css";
 
@@ -316,6 +319,28 @@ function yadvigaTasks(): CaseTask[] {
   ];
 }
 
+/** The pupils of the lyceum: no last day, side tasks. */
+function pupilTasks(): CaseTask[] {
+  return openPupils().map((pupil) => {
+    const state = readPupil(pupil.id);
+    const t = pupil.task;
+    const text = state.played ? t.done : state.found ? t.game : t.fresh;
+    return {
+      id: pupil.id,
+      emoji: pupil.emoji,
+      title: t.title,
+      text,
+      done: state.played,
+      again: true,
+      go: state.played
+        ? { text: t.toChat, href: hrefFor({ name: "questChat", id: pupil.id }) }
+        : state.found
+          ? { text: t.toGame, href: hrefFor({ name: "questPupil", id: pupil.id }) }
+          : { text: t.toChats, href: hrefFor({ name: "questChats" }) },
+    };
+  });
+}
+
 /** What can be done besides the chapters: the ads of the newspaper, then the gnomes. */
 function sideTasks(): CaseTask[] {
   const found = readQuestDone();
@@ -341,7 +366,7 @@ function sideTasks(): CaseTask[] {
         };
       })
     : [];
-  return [...tramTasks(), ...yadvigaTasks(), ...gnomes];
+  return [...tramTasks(), ...pupilTasks(), ...yadvigaTasks(), ...gnomes];
 }
 
 /** The colours of importance are the same as on the map: see config/questMarkers. */
@@ -400,10 +425,10 @@ function PrologueTasks() {
     go: { text: "К доске", href: hrefFor({ name: "quest" }) },
   }));
   const chapters = [
-    { title: "Пролог", tasks: shots },
-    ...(isMarketOpen() ? [{ title: "Глава 1", tasks: marketTasks() }] : []),
-    ...(isPaperOpen() ? [{ title: "Глава 2", tasks: paperTasks() }] : []),
-    ...(isCinemaOpen() ? [{ title: "Глава 3", tasks: cinemaTasks() }] : []),
+    { title: chapterTitle(0), tasks: shots },
+    ...(isMarketOpen() ? [{ title: chapterTitle(1), tasks: marketTasks() }] : []),
+    ...(isPaperOpen() ? [{ title: chapterTitle(2), tasks: paperTasks() }] : []),
+    ...(isCinemaOpen() ? [{ title: chapterTitle(3), tasks: cinemaTasks() }] : []),
   ];
   const main = chapters.flatMap((chapter) => chapter.tasks);
   const current = main.find((task) => !task.done && !task.locked);
@@ -462,6 +487,8 @@ function PrologueTasks() {
             <TaskRows tasks={sideLeft} kind="side" />
           </>
         ) : null}
+        <Skills />
+        <Contents chapters={chapters} current={chapter} />
         {done.length ? (
           <details open={!next.length && !sideLeft.length && !urgent.length}>
             <summary>
@@ -473,6 +500,59 @@ function PrologueTasks() {
       </div>
       <QuestBottomBar active="questTasks" />
     </section>
+  );
+}
+
+/** The case as a book: opened chapters by name, the rest only as dots under a lock. */
+function Contents({ chapters, current }: { chapters: { title: string; tasks: CaseTask[] }[]; current: { title: string } }) {
+  return (
+    <>
+      <h2>
+        Оглавление дела
+        <span>
+          {chapters.length} из {questChapters.length}
+        </span>
+      </h2>
+      <ol className="task-contents">
+        {questChapters.map(({ label, name }, i) => {
+          const open = chapters[i];
+          const closed = !!open && open.tasks.every((task) => task.done);
+          const now = !!open && open.title === current.title && !closed;
+          return (
+            <li key={label} className={now ? "is-now" : closed ? "is-done" : open ? undefined : "is-locked"}>
+              <small>{label}</small>
+              <strong>{open ? `«${name}»` : "· · ·"}</strong>
+              <i aria-hidden="true">{closed ? "✓" : now ? "●" : open ? "" : "🔒"}</i>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+/** What the pupils have taught her: one slot each, blank until the lesson is done. */
+function Skills() {
+  const skills = pupilSkills();
+  if (!skills.length) return null;
+  return (
+    <>
+      <h2>
+        Навыки
+        <span>
+          {skills.filter((s) => s.has).length} из {skills.length}
+        </span>
+      </h2>
+      <ul className="task-skills">
+        {skills.map(({ pupil, open, has }) => (
+          <li key={pupil.id} className={has ? "is-had" : undefined}>
+            <span aria-hidden="true">{has ? pupil.skill.emoji : "?"}</span>
+            <strong>{has ? pupil.skill.title : "Пока не умеешь"}</strong>
+            <small>{has ? pupil.skill.text : open ? `Научит ${pupil.name}, лицей № 14` : "Скоро"}</small>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -65,9 +65,12 @@
 .ev-napkin-cafe { position: relative; display: block; height: calc(var(--u) * 5); }
 .ev-napkin-cafe b { color: #6a3f22; font: 700 calc(var(--u) * 4.6) / 1 "Old Standard TT", Georgia, serif; }
 .ev-napkin-cafe i { position: absolute; left: calc(var(--u) * 5); top: calc(var(--u) * -0.6); width: calc(var(--u) * 15); height: calc(var(--u) * 6); border-radius: 46% 54% 40% 60% / 60% 42% 58% 40%; background: radial-gradient(circle at 40% 45%, rgba(120, 70, 30, 0.95), rgba(150, 95, 45, 0.7) 60%, rgba(150, 95, 45, 0.25)); }
-.ev-napkin-ring { position: absolute; right: calc(var(--u) * 1.8); bottom: calc(var(--u) * 1.6); width: calc(var(--u) * 9); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 0.55) solid rgba(110, 62, 28, 0.3); box-shadow: inset 0 0 0 calc(var(--u) * 0.25) rgba(110, 62, 28, 0.15); }
+.ev-napkin-ring { position: absolute; left: calc(var(--u) * 7); top: calc(var(--u) * 0.6); width: calc(var(--u) * 9); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 0.55) solid rgba(110, 62, 28, 0.3); box-shadow: inset 0 0 0 calc(var(--u) * 0.25) rgba(110, 62, 28, 0.15); }
 .ev-napkin-words { position: relative; display: block; margin-top: calc(var(--u) * 1.6); color: #c8242b; font: 700 calc(var(--u) * 2.9) / 1.1 Caveat, "Segoe Print", cursive; transform: rotate(-4deg); transform-origin: 0 0; }
 .ev-napkin-words span { display: block; white-space: nowrap; }
+/* the last line was washed away by the drops of coffee */
+.ev-napkin-words .is-washed { color: rgba(170, 70, 60, 0.75); font-size: calc(var(--u) * 1.4); letter-spacing: -0.06em; filter: blur(calc(var(--u) * 0.18)); background: radial-gradient(closest-side, rgba(150, 92, 42, 0.35), rgba(150, 92, 42, 0)); }
+.ev-napkin-words .is-clear { margin: calc(var(--u) * 0.3) 0; }
 .ev-napkin-caption { position: absolute; left: calc(var(--u) * 2.4); bottom: calc(var(--u) * 2); color: #7a4a28; font: 700 calc(var(--u) * 2.8) / 1.2 Caveat, "Segoe Print", cursive; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -129,4 +132,38 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cn-seat.is-mine, .cn-stars button.is-on, .cn-stamp, .cn-cup, .cn-spot, .cn-said { animation: none; }
+}
+
+/* «После титров»: слова фильма. Рассказчик проступает, как кадр из проектора; маленький
+   собеседник — торопливо, и слова у него дрожат; его красные слова двоятся, как сбой. */
+.pe-look-cinema .pe-words p { color: #f6ecd8; text-wrap: balance; font: 400 clamp(1.35rem, 5.8vw, 2.15rem) / 1.3 "Old Standard TT", Georgia, serif; letter-spacing: 0.02em; text-shadow: 0 0 24px rgba(255, 190, 120, 0.35), 0 2px 10px #000, 0 0 40px #000; animation: none; }
+.pe-look-cinema .pe-words p span { display: inline-block; white-space: pre; animation: cn-word 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 130ms); }
+.pe-look-cinema .pe-words p::after { content: ""; display: block; width: min(4em, 40%); height: 1px; margin: 0.45em auto 0; background: linear-gradient(90deg, transparent, #ffcf84, transparent); animation: pe-rule 1.2s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pe-look-cinema .pe-words .is-little { color: #e6cc9c; font: italic 400 clamp(1.25rem, 5.4vw, 1.95rem) / 1.3 "PT Serif", Georgia, serif; }
+.pe-look-cinema .pe-words .is-little span { animation: cn-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both, cn-shiver 0.14s steps(2) infinite alternate; animation-delay: calc(var(--i) * 70ms), calc(var(--i) * 70ms + 0.4s); }
+.pe-look-cinema .pe-words .is-little::after { background: linear-gradient(90deg, transparent, #b98a4a, transparent); }
+.pe-look-cinema .pe-words .is-red { color: #e8323d; font: 700 clamp(2.2rem, 10vw, 3.4rem) / 1.1 Caveat, "Segoe Print", cursive; transform: rotate(-2deg); text-shadow: 0 0 30px rgba(232, 50, 61, 0.45), 0 2px 10px #000; }
+.pe-look-cinema .pe-words .is-red span { animation: cn-glitch 1.1s steps(1) both; animation-delay: calc(var(--i) * 160ms); }
+.pe-look-cinema .pe-words .is-red::after { width: 70%; height: 0.1em; border-radius: 50%; background: currentColor; opacity: 0.85; box-shadow: none; }
+.is-on-paper.pe-look-cinema .pe-words:has(+ .pe-finish) .is-red { color: #b91822; text-shadow: none; }
+@keyframes cn-word {
+  0% { opacity: 0; filter: blur(8px); letter-spacing: 0.35em; transform: translateY(6px); }
+  30% { opacity: 0.9; }
+  38% { opacity: 0.3; }
+  48% { opacity: 1; filter: blur(0); }
+  58% { opacity: 0.65; }
+  100% { opacity: 1; letter-spacing: 0; transform: none; }
+}
+@keyframes cn-pop { from { opacity: 0; transform: translateY(0.4em) scale(0.6) rotate(-6deg); } }
+@keyframes cn-shiver { from { transform: translate(0.6px, -0.4px) rotate(-0.6deg); } to { transform: translate(-0.5px, 0.5px) rotate(0.6deg); } }
+@keyframes cn-glitch {
+  0% { opacity: 0; }
+  8% { opacity: 1; transform: translateX(-6px) skewX(-12deg); text-shadow: 4px 0 #36d1ff, -4px 0 #ff2a3a; }
+  16% { opacity: 0.2; transform: translateX(5px); }
+  24% { opacity: 1; transform: translateX(-2px) skewX(6deg); text-shadow: -3px 0 #36d1ff, 3px 0 #ff2a3a; }
+  40% { transform: none; text-shadow: 1px 0 #36d1ff, -1px 0 #ff2a3a; }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pe-look-cinema .pe-words p span, .pe-look-cinema .pe-words p::after { animation: none; }
 }

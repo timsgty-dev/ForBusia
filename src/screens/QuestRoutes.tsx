@@ -12,6 +12,7 @@ import { QuestIntroScreen } from "./QuestIntroScreen";
 import { QuestMapScreen } from "./QuestMapScreen";
 import { QuestMarketScreen } from "./QuestMarketScreen";
 import { QuestPaperScreen } from "./QuestPaperScreen";
+import { QuestPupilScreen } from "./QuestPupilScreen";
 import { QuestTasksScreen } from "./QuestTasksScreen";
 import { QuestTramScreen } from "./QuestTramScreen";
 import { QuestYadvigaScreen } from "./QuestYadvigaScreen";
@@ -45,6 +46,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestChatScreen key={route.id} id={route.id} />;
     case "questIdeas":
       return <QuestIdeasScreen />;
+    case "questPupil":
+      return <QuestPupilScreen key={route.id} id={route.id} />;
     default:
       // the board is the home of the quest
       return <QuestIdeasScreen />;

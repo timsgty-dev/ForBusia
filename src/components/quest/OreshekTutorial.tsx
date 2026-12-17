@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
+import { chapterTitle } from "../../config/questChapters";
 import { questMarket } from "../../config/questMarket";
 import { questCinema } from "../../config/questCinema";
 import { questPaper } from "../../config/questPaper";
@@ -28,7 +29,8 @@ type Props = {
   onShoot: (shot: ShotId) => void;
 };
 
-type Trail = { text: string; answer?: Answer; quiet?: boolean };
+/** chapter: the trail belongs to this chapter, its name is shown above the words. */
+type Trail = { text: string; answer?: Answer; quiet?: boolean; chapter?: number };
 
 /** A new trail opens by itself; a quiet reminder waits for a poke. */
 function paperTrail(): Trail {
@@ -55,7 +57,7 @@ function paperTrail(): Trail {
   if (started) {
     return { text: questPaper.unfinished, answer: go(questPaper.unfinishedAnswer), quiet: true };
   }
-  return { text: questPaper.lead, answer: go(questPaper.leadAnswer) };
+  return { text: questPaper.lead, answer: go(questPaper.leadAnswer), chapter: 2 };
 }
 
 /** What he says after the tutorial; with an answer it is a new trail. */
@@ -63,7 +65,11 @@ function currentTrail(): Trail {
   // a new chapter comes before everything left over from the old ones
   const cinema = cinemaCall();
   if (cinema) {
-    return { text: cinema.text, answer: { text: cinema.answer, onClick: () => navigate({ name: "questCinema" }) } };
+    return {
+      text: cinema.text,
+      answer: { text: cinema.answer, onClick: () => navigate({ name: "questCinema" }) },
+      chapter: 3,
+    };
   }
   if (isPaperOpen()) return paperTrail();
   if (!isMarketOpen()) return { text: t.wait };
@@ -71,6 +77,7 @@ function currentTrail(): Trail {
   return {
     text: questMarket.lead,
     answer: { text: questMarket.leadAnswer, onClick: () => navigate({ name: "questMarket" }) },
+    chapter: 1,
   };
 }
 
@@ -126,6 +133,9 @@ export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
       message={
         open ? (
           <Message key={step} answers={answers} onClose={close}>
+            {step === "done" && trail.chapter !== undefined ? (
+              <p className="nut-chapter">{chapterTitle(trail.chapter)}</p>
+            ) : null}
             <p>{text}</p>
             {error ? <p className="nut-mood">{error}</p> : null}
           </Message>

@@ -78,6 +78,11 @@
   stroke-width: 2.2px;
 }
 
+/* side clues: green thread and pin, «дополнительное» as in the task list */
+.is-side .string {
+  stroke: #17804c;
+}
+
 .string-shadow {
   stroke: rgba(50, 20, 5, 0.35);
   stroke-width: 2.5px;
@@ -94,6 +99,11 @@
   box-shadow: 1px 3px 3px rgba(40, 15, 0, 0.5);
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.board-pin.is-side,
+.dossier-traits .is-side button::before {
+  background: radial-gradient(circle at 35% 30%, #9be8b8, #1f9a5a 45%, #0b5a30);
 }
 
 /* ---------- looks of the evidence ---------- */
@@ -303,6 +313,10 @@
   border-radius: 10px 14px 0 0;
   background: #d9b674;
   font: 700 0.9rem/1.2 var(--type);
+}
+
+.dossier-tab.is-side {
+  box-shadow: inset 0 4px 0 #1f9a5a;
 }
 
 .dossier-folder {

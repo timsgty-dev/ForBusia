@@ -124,7 +124,7 @@ export function QuestIdeasScreen() {
             aria-hidden="true"
           >
             {evidence.map((item) => (
-              <g key={item.id}>
+              <g key={item.id} className={item.side ? "is-side" : undefined}>
                 <path className="string-shadow" d={stringPath(item)} />
                 <path className="string" d={stringPath(item)} />
               </g>
@@ -136,7 +136,7 @@ export function QuestIdeasScreen() {
           {[...evidence, stranger].map((item) => (
             <span
               key={item.id}
-              className="board-pin"
+              className={`board-pin${item.side ? " is-side" : ""}`}
               style={{ left: `${item.x}%`, top: `${item.y}%` }}
               aria-hidden="true"
             />

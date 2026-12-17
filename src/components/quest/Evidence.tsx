@@ -201,9 +201,18 @@ export function EvidenceFace({ item }: { item: Evidence }) {
           <span className="ev-napkin-ring" />
           <span className="ev-napkin-stars">{creditsFilm.napkinStars}</span>
           <span className="ev-napkin-words">
-            {creditsFilm.napkin.map((line) => (
-              <span key={line}>{withMovies(line)}</span>
-            ))}
+            {creditsFilm.napkin.slice(0, 5).map((line, i) =>
+              i === creditsFilm.napkinClear ? (
+                <span key={line} className="is-clear">
+                  {withMovies(line)}
+                </span>
+              ) : (
+                // his quick hand: nobody can read it, so the words are not even here
+                <span key={line} className="is-washed">
+                  {line.replace(/[^\s]/g, (_, k: number) => "млиеомнл"[(k + i) % 8])}
+                </span>
+              ),
+            )}
           </span>
           <span className="ev-napkin-caption">{item.caption}</span>
         </span>

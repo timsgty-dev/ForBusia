@@ -213,3 +213,14 @@
 .author-day.author-player:focus-within { opacity: 1; }
 .author-menu .author-animation { display: grid; grid-template-columns: 18px 1fr; gap: 10px; scroll-margin: 130px 0 20px; }
 .author-animation i { font-style: normal; text-align: center; color: #ffd27a; }
+/* the long groups fold */
+.author-fold { display: flex; flex-direction: column; gap: 6px; }
+.author-fold summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; }
+.author-fold summary::-webkit-details-marker { display: none; }
+.author-fold summary::before { content: "▸"; color: #b9c4e4; transition: transform 0.15s; align-self: center; margin-top: 12px; }
+.author-fold[open] summary::before { transform: rotate(90deg); }
+.author-fold summary small { color: #7f8bad; font-size: 0.8rem; }
+/* side tasks sit between the chapters where they open, in green */
+.author-menu h3.is-side { color: #8fdcae; }
+.author-menu .author-animation.is-side { border-color: rgba(120, 210, 160, 0.45); background: rgba(70, 150, 105, 0.16); }
+.author-animation.is-side i { color: #8fdcae; }

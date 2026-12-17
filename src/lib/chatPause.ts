@@ -2,6 +2,7 @@ import { chatPause } from "../config/questChatPause";
 import { gnomeTrust } from "../config/questGnomeTalks";
 import type { ChatMessage } from "../storage/questChat";
 import { adByes } from "./adContacts";
+import { pupilById } from "./questPupils";
 
 const MINUTE = 60_000;
 
@@ -23,6 +24,8 @@ export function goodbyeTo(id: string, history: ChatMessage[], text: string): str
   }
   if (count < chatPause.messages) return null;
   if (adByes[id]) return adByes[id];
+  const pupil = pupilById(id);
+  if (pupil) return pupil.bye;
   const times = history.filter((m) => m.bye).length;
   return gnomeTrust[id]?.bye ?? chatPause.timBye[times % chatPause.timBye.length];
 }

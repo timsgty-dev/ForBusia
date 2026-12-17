@@ -1,8 +1,11 @@
+import { chapterTitle } from "../config/questChapters";
 import { questIntro, type PrologueScene } from "../config/questIntro";
 
 /**
  * Для меню автора, вкладка «Анимации»: все сцены приложения в том порядке, в каком их
- * видит она. Новая анимация — строка здесь и её показ в components/quest/AnimationShow.tsx.
+ * видит она: от пролога до последней готовой главы. Доп. задание стоит там, где оно
+ * становится доступным (side: в меню оно другого цвета). Новая анимация — строка здесь
+ * и её показ в components/quest/AnimationShow.tsx.
  */
 export type AuthorAnimation = {
   id: string;
@@ -10,6 +13,8 @@ export type AuthorAnimation = {
   chapter: string;
   title: string;
   note?: string;
+  /** A side task, opened at this point of the story. */
+  side?: boolean;
   /** The prologue plays from this scene on. */
   from?: PrologueScene;
 };
@@ -40,20 +45,21 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "rink", chapter: "До квеста", title: "Баннер «Выход на каток»", note: "18 декабря." },
   { id: "yarn", chapter: "До квеста", title: "Баннер с клубком", note: "С 18 декабря, 20:00. Клубок нужно толкать." },
   { id: "mystery", chapter: "До квеста", title: "«Что-то особенное»", note: "Огонёк и голос в темноте." },
-  { id: "prologue", chapter: "Пролог", title: "Пролог целиком" },
+  { id: "prologue", chapter: chapterTitle(0), title: "Пролог целиком" },
   ...questIntro.scenes.map(({ id }) => ({
     id: `prologue-${id}`,
     chapter: "Пролог: с этой сцены",
     title: prologueTitles[id],
     from: id,
   })),
-  { id: "interrogation", chapter: "Глава 1", title: "Допрос гнома", note: "С выбором места." },
-  { id: "decoding", chapter: "Глава 1", title: "Расшифровка снимков" },
-  { id: "flash", chapter: "Глава 1", title: "Фильм «Вспышка»" },
-  { id: "editor", chapter: "Глава 2", title: "Фильм «За циферблатом»" },
-  { id: "cinemaFilm", chapter: "Глава 3", title: "Фильм «После титров»", note: "После фото билетов. Голос ещё не записан." },
-  { id: "tram", chapter: "Дополнительно", title: "Билетный автомат", note: "Нажми «Получить билет»." },
-  { id: "tramFilm", chapter: "Дополнительно", title: "Фильм «Последний рейс»", note: "Перед билетом на доске." },
-  { id: "yadvigaFilm", chapter: "Дополнительно", title: "Фильм «Одолжил»", note: "Перед запиской Ядвиги на доске." },
-  { id: "kitchen", chapter: "Дополнительно", title: "Тёмная кухня", note: "Води пальцем: это фонарик." },
+  { id: "interrogation", chapter: chapterTitle(1), title: "Допрос гнома", note: "С выбором места." },
+  { id: "decoding", chapter: chapterTitle(1), title: "Расшифровка снимков" },
+  { id: "flash", chapter: chapterTitle(1), title: "Фильм «Вспышка»" },
+  { id: "editor", chapter: chapterTitle(2), title: "Фильм «За циферблатом»" },
+  // after chapter 2 the newspaper is printed: its ads open the two side tasks
+  { id: "tram", chapter: "Доп. задание «Случайный маршрут»", side: true, title: "Билетный автомат", note: "Из объявления в газете после главы 2. Нажми «Получить билет»." },
+  { id: "tramFilm", chapter: "Доп. задание «Случайный маршрут»", side: true, title: "Фильм «Последний рейс»", note: "Перед билетом на доске." },
+  { id: "kitchen", chapter: "Доп. задание «Секретный ингредиент»", side: true, title: "Тёмная кухня", note: "Из объявления Ядвиги в газете после главы 2. Води пальцем: это фонарик." },
+  { id: "yadvigaFilm", chapter: "Доп. задание «Секретный ингредиент»", side: true, title: "Фильм «Одолжил»", note: "Перед запиской Ядвиги на доске." },
+  { id: "cinemaFilm", chapter: chapterTitle(3), title: "Фильм «После титров»", note: "После фото билетов. Своя музыка, озвучка: рассказчик, он и гном." },
 ];

@@ -61,7 +61,8 @@ export function CaseFile({ photos, error, onRetake, onClose }: Props) {
                   {things.map((thing) => (
                     <li key={thing.id}>
                       <span aria-hidden="true">{thing.emoji}</span>
-                      {thing.title}
+                      <b>{thing.title}</b>
+                      <small>{thing.promise}</small>
                     </li>
                   ))}
                 </ul>

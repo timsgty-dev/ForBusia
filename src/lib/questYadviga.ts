@@ -22,4 +22,4 @@ export function showCookies(photo: string): boolean {
 }
 
 export const yadvigaClues = (): Evidence[] =>
-  readYadviga().pinned ? [{ ...yadvigaEvidence, id: "yadviga", look: "note" }] : [];
+  readYadviga().pinned ? [{ ...yadvigaEvidence, id: "yadviga", look: "note", side: true }] : [];

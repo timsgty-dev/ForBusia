@@ -42,7 +42,7 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
         style={{ "--dx": `${from.x}px`, "--dy": `${from.y}px` } as React.CSSProperties}
         onClick={(event) => event.stopPropagation()}
       >
-        <span className="dossier-tab">{label}</span>
+        <span className={`dossier-tab${item.side ? " is-side" : ""}`}>{label}</span>
         <div className="dossier-folder">
           <div className="dossier-paper">
             <div className="dossier-top">
@@ -68,7 +68,7 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
             {isStranger ? (
               <ul className="dossier-traits">
                 {evidence.map((clue) => (
-                  <li key={clue.id}>
+                  <li key={clue.id} className={clue.side ? "is-side" : undefined}>
                     <button type="button" onClick={() => onOpen(clue)}>
                       {clue.trait}
                     </button>

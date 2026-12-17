@@ -1,3 +1,4 @@
+import { afterTasteTwo, chapterTitle } from "../config/questChapters";
 import { appConfig } from "../config/app";
 import { plannedEvents } from "../config/events";
 import { questCinema } from "../config/questCinema";
@@ -69,7 +70,7 @@ function appDates(): AuthorDate[] {
     dates.push({
       id: "paper",
       at: opens,
-      title: `Глава 2: ${questPaper.title}`,
+      title: `${chapterTitle(2)} (${questPaper.title})`,
       note: "Приходит письмо из редакции.",
       hash: hash({ name: "quest" }),
       needs: "chapter1",
@@ -88,7 +89,7 @@ function appDates(): AuthorDate[] {
   dates.push({
     id: "cinema",
     at: at(questCinema.opensAt),
-    title: `Глава 3: ${questCinema.title}`,
+    title: `${chapterTitle(3)} (${questCinema.title})`,
     note: "Афиша в задачах: сходить в кино и сфотографировать билеты.",
     hash: hash({ name: "questTasks" }),
     needs: "chapter2",
@@ -123,14 +124,15 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 });
 
 export const storyDates = (): AuthorDate[] => [
-  story("2027-01-05", "Гоша, лицей № 14", { side: true }),
-  story("2027-01-11", "Даник, лицей № 14", { side: true }),
+  story("2027-01-05", "Даник, лицей № 14", { side: true }),
+  story("2027-01-11", "Гоша, лицей № 14", { side: true }),
   story("2027-01-15", "Кароль, лицей № 14", { side: true }),
-  story("2027-01-17", "Глава 4: Кофейня", { draft: true }),
-  story("2027-01-30", "Глава 5: Пластилин", { draft: true }),
-  story("2027-02-12", "Глава 6: вопросы к ужину", { draft: true }),
-  story("2027-02-14", "Глава 6: ужин 14 февраля"),
-  story("2027-02-19", "Глава 7: Суд", { draft: true }),
+  story("2027-01-17", `${chapterTitle(4)} (Кофейня)`, { draft: true }),
+  story("2027-01-21", `${afterTasteTwo} и взлом «Эндокарп»`, { draft: true }),
+  story("2027-01-30", `${chapterTitle(5)} (Пластилин)`, { draft: true }),
+  story("2027-02-12", `${chapterTitle(6)}: вопросы к ужину`, { draft: true }),
+  story("2027-02-14", `${chapterTitle(6)}: ужин 14 февраля`),
+  story("2027-02-19", `${chapterTitle(7)} (Суд)`, { draft: true }),
 ];
 
 /** Side quests of the plot that have no day of their own. */

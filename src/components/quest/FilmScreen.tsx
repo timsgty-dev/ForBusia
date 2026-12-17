@@ -3,7 +3,11 @@ import { playRecording, type Playback, type Recording } from "../../lib/film/rec
 import { makeRoom, playLine, type FilmLine, type Levels } from "../../lib/film/voice";
 import { silenceQuestMusic } from "../../lib/questMusic";
 
-export type FilmWords = { from: number; to: number; text: string; red?: boolean };
+/**
+ * who — who says it, when the film shows speakers differently (the look of "cinema");
+ * silent — only heard: the picture already shows these words.
+ */
+export type FilmWords = { from: number; to: number; text: string; red?: boolean; who?: string; silent?: boolean };
 
 export type FilmSpec = {
   label: string;
@@ -18,9 +22,10 @@ export type FilmSpec = {
   endsOnPaper?: boolean;
   /**
    * How the words look. ticket — warm words that come one by one over a red rule, the red
-   * line is stamped; ink — the words are written in from the left, the red line in a hand.
+   * line is stamped; ink — the words are written in from the left, the red line in a hand;
+   * cinema — the words flicker in like a projector, each speaker (who) in his own way.
    */
-  words?: "ticket" | "ink";
+  words?: "ticket" | "ink" | "cinema";
   picture: () => Promise<{
     draw: (c: CanvasRenderingContext2D, t: number, width: number, height: number) => void;
   }>;
@@ -228,7 +233,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
     };
   }, [film]);
 
-  const line = film.lines.find(({ from, to }) => second >= from && second < to);
+  const line = film.lines.find(({ from, to, silent }) => !silent && second >= from && second < to);
 
   return (
     <div
@@ -236,7 +241,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       <canvas ref={canvasRef} className="pe-film" aria-hidden="true" />
       <div className="pe-words" aria-live="polite">
         {line ? (
-          <p key={line.text} className={line.red ? "is-red" : undefined}>
+          <p key={line.text} className={[line.red ? "is-red" : "", line.who ? `is-${line.who}` : ""].join(" ").trim() || undefined}>
             {film.words
               ? line.text.split(" ").map((word, i) => (
                   <span key={i} style={{ "--i": i } as CSSProperties}>

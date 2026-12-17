@@ -44,9 +44,11 @@
 .quest-bottom-bar .tg-new { top: 8px; left: calc(50% + 12px); }
 
 .case-things-title { margin: 22px 0 8px; text-align: center; font: 700 1.5rem/1.1 var(--hand); }
-.case-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.case-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .case-things li { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; background: #fff; text-align: center; font-size: 0.9rem; line-height: 1.25; box-shadow: 0 2px 7px rgba(45, 22, 5, 0.25); }
 .case-things span { font-size: 2.1rem; line-height: 1.1; }
+.case-things b { font-weight: 700; }
+.case-things small { color: #5a4630; font: 500 1.05rem/1.1 var(--hand); }
 
 /* ---------- action and puzzle games ---------- */
 

@@ -104,6 +104,7 @@
 .quest-sheet .nut-message p + p { margin-top: 5px; }
 
 .nut-mood { color: #7a5d33; font-size: 0.92rem; }
+.nut-chapter { color: #9a6a2e; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .nut-hint { font-weight: 800; }
 
 .nut-close {

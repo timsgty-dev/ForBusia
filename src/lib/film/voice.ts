@@ -21,8 +21,16 @@ const ROOM_S = 2.8;
 export type Tone = { bass: number; body: number; speech: number; air: number; volume: number };
 const EVEN: Tone = { bass: 0, body: 0, speech: 0, air: 0, volume: 1 };
 
+/**
+ * Who says a line, when it is not the narrator: how high and fast, how much of the
+ * low shadow and of the echo. The narrator is the default.
+ */
+export type Speaker = { pitch: number; tempo: number; shadow: number; room: number };
+export const NARRATOR: Speaker = { pitch: PITCH, tempo: TEMPO, shadow: SHADOW, room: ROOM };
+
 export type FilmLine = {
   tone: Tone;
+  speaker: Speaker;
   voice: AudioBuffer;
   shadow: AudioBuffer;
   /** Loudness of the words as they were recorded. */
@@ -55,18 +63,20 @@ function trim(buffer: AudioBuffer): { words: AudioBuffer; rms: number } {
   return { words, rms: Math.sqrt(mean) };
 }
 
-async function prepareLine(url: string | undefined, tone: Tone): Promise<FilmLine | null> {
+async function prepareLine(url: string | undefined, tone: Tone, speaker: Speaker): Promise<FilmLine | null> {
   if (!url) return null;
   try {
     const bytes = await (await fetch(url)).arrayBuffer();
     const c = new OfflineAudioContext(1, 1, 44100);
     const { words, rms } = trim(await c.decodeAudioData(bytes));
+    const shadowPitch = speaker.pitch * (SHADOW_PITCH / PITCH);
     return {
       tone,
-      voice: lowerVoice(c, words, PITCH, TEMPO),
-      shadow: lowerVoice(c, words, SHADOW_PITCH, TEMPO),
+      speaker,
+      voice: lowerVoice(c, words, speaker.pitch, speaker.tempo),
+      shadow: lowerVoice(c, words, shadowPitch, speaker.tempo),
       rms,
-      seconds: words.duration / TEMPO,
+      seconds: words.duration / speaker.tempo,
     };
   } catch {
     return null;
@@ -77,8 +87,9 @@ async function prepareLine(url: string | undefined, tone: Tone): Promise<FilmLin
 export const prepareLines = (
   urls: readonly (string | undefined)[],
   tones: Record<number, Tone> = {},
+  speakers: Record<number, Speaker> = {},
 ): Promise<(FilmLine | null)[]> =>
-  Promise.all(urls.map((url, line) => prepareLine(url, tones[line] ?? EVEN)));
+  Promise.all(urls.map((url, line) => prepareLine(url, tones[line] ?? EVEN, speakers[line] ?? NARRATOR)));
 
 const rooms = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -127,8 +138,8 @@ export function connectVoice(c: BaseAudioContext, line: FilmLine, out: AudioNode
     return source;
   };
   const sources = [
-    speak(line.voice, PITCH, 1, 9000),
-    speak(line.shadow, SHADOW_PITCH, SHADOW, 1100),
+    speak(line.voice, line.speaker.pitch, 1, 9000),
+    speak(line.shadow, line.speaker.pitch * (SHADOW_PITCH / PITCH), line.speaker.shadow, 1100),
   ];
 
   const even = c.createDynamicsCompressor();
@@ -153,7 +164,7 @@ export function connectVoice(c: BaseAudioContext, line: FilmLine, out: AudioNode
   bus.connect(out);
   const echo = c.createConvolver();
   echo.buffer = room(c);
-  bus.connect(echo).connect(gain(ROOM)).connect(out);
+  bus.connect(echo).connect(gain(line.speaker.room)).connect(out);
 
   return () => {
     const now = c.currentTime;

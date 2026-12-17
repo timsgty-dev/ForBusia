@@ -1,3 +1,4 @@
+import { chapterTitle } from "../config/questChapters";
 import { questCase } from "../config/questCase";
 import { clockShift, markAuthorJump, realNow, setClockShift } from "./authorClock";
 import type { AuthorDate } from "./authorDates";
@@ -22,6 +23,9 @@ import { isMysteryOpen } from "./upcomingEvents";
 import { isPaperOpen, isPaperReady, isRubricReady, keepPaperDate, openPaperEarly } from "./questPaper";
 import { isCinemaOpen, keepCinemaDate, openCinemaEarly } from "./questCinema";
 import { readCinema, writeCinema } from "../storage/questCinema";
+import { pupils, type Pupil } from "../config/questPupils";
+import { readPupil, resetPupil, type PupilState } from "../storage/questPupils";
+import { keepPupilDates, openPupilsEarly } from "./questPupils";
 
 /**
  * Для меню автора: моменты квеста, в которые можно попасть сразу, и сохранения.
@@ -34,7 +38,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1"];
 
 export type Moment = {
   id: string;
@@ -69,7 +73,7 @@ const CHAPTER_1_DONE = "market-done";
 export const moments: Moment[] = [
   {
     id: "prologue",
-    chapter: "Пролог",
+    chapter: chapterTitle(0),
     title: "Начало",
     hash: "/quest/intro",
     apply: () => {
@@ -79,7 +83,7 @@ export const moments: Moment[] = [
   },
   {
     id: "tutorial",
-    chapter: "Пролог",
+    chapter: chapterTitle(0),
     title: "Обучение с Орешком",
     hash: "/quest",
     apply: () => {},
@@ -87,7 +91,7 @@ export const moments: Moment[] = [
   },
   {
     id: "rynek",
-    chapter: "Глава 1",
+    chapter: chapterTitle(1),
     title: "Начало",
     hash: "/quest/rynek",
     apply: (photo) => {
@@ -100,7 +104,7 @@ export const moments: Moment[] = [
   },
   {
     id: "interrogation",
-    chapter: "Глава 1",
+    chapter: chapterTitle(1),
     title: "Допрос гнома",
     hash: "/quest/rynek",
     apply: (photo) => shootPlaces(photo, ["gnome"]),
@@ -108,7 +112,7 @@ export const moments: Moment[] = [
   },
   {
     id: "decoding",
-    chapter: "Глава 1",
+    chapter: chapterTitle(1),
     title: "Расшифровка снимков",
     hash: "/quest/rynek",
     apply: (photo) => {
@@ -129,7 +133,7 @@ export const moments: Moment[] = [
   },
   {
     id: CHAPTER_1_DONE,
-    chapter: "Глава 1",
+    chapter: chapterTitle(1),
     title: "Глава пройдена, гномы на карте",
     hash: "/quest",
     apply: () => {
@@ -139,7 +143,7 @@ export const moments: Moment[] = [
   },
   {
     id: "paper",
-    chapter: "Глава 2",
+    chapter: chapterTitle(2),
     title: "Письмо из редакции",
     hash: "/quest/paper",
     apply: openPaperEarly,
@@ -147,7 +151,7 @@ export const moments: Moment[] = [
   },
   {
     id: "paper-ready",
-    chapter: "Глава 2",
+    chapter: chapterTitle(2),
     title: "Газета собрана",
     hash: "/quest/paper",
     apply: (photo) =>
@@ -168,7 +172,7 @@ export const moments: Moment[] = [
   },
   {
     id: "paper-back",
-    chapter: "Глава 2",
+    chapter: chapterTitle(2),
     title: "Газета с правками",
     hash: "/quest/paper",
     apply: () => changePaper({ sent: true, filmSeen: true, received: true }),
@@ -176,7 +180,7 @@ export const moments: Moment[] = [
   },
   {
     id: "paper-done",
-    chapter: "Глава 2",
+    chapter: chapterTitle(2),
     title: "Глава пройдена",
     hash: "/quest",
     apply: () => changePaper({ pinned: true }),
@@ -184,7 +188,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Афиша, выбор мест",
     hash: "/quest/kino",
     apply: openCinemaEarly,
@@ -192,7 +196,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-seats",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Места и попкорн выбраны",
     hash: "/quest/kino",
     apply: () => writeCinema({ seats: readCinema().seats ?? { row: 5, a: 6, b: 7 }, snack: readCinema().snack ?? "hugs" }),
@@ -200,7 +204,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-tickets",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Билеты сфотографированы",
     hash: "/quest/kino",
     apply: (photo) => writeCinema({ tickets: photo("cinema-tickets", "Билеты в кино"), shotAt: Date.now() }),
@@ -208,7 +212,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-review",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Рецензия сдана",
     hash: "/quest/kino",
     apply: () => {
@@ -224,7 +228,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-film",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Сцена после титров",
     hash: "/quest/kino",
     apply: () => writeCinema({ filmSeen: true }),
@@ -232,7 +236,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-study",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Салфетка рассмотрена",
     hash: "/quest/kino",
     apply: () => writeCinema({ cupMoved: true, found: ["ring", "name", "ink", "stars"], studied: true }),
@@ -240,7 +244,7 @@ export const moments: Moment[] = [
   },
   {
     id: "cinema-done",
-    chapter: "Глава 3",
+    chapter: chapterTitle(3),
     title: "Глава пройдена",
     hash: "/quest",
     apply: () => writeCinema({ pinned: true }),
@@ -481,6 +485,76 @@ async function moveYadviga(index: number) {
   reopen(yadvigaStages[index].hash);
 }
 
+/* ---------- the side quests: the pupils of the lyceum ---------- */
+
+export type PupilStage = {
+  title: string;
+  hash: (pupil: Pupil) => string;
+  /** Adds to what the stages before it have done. */
+  progress: (pupil: Pupil) => Partial<PupilState>;
+};
+
+const pupilChat = (pupil: Pupil) => `/quest/chat/${pupil.id}`;
+/** A friendly talk: every question without an offence or a clue from the board. */
+const friendlyTalk = (pupil: Pupil) => pupil.questions.filter((q) => !q.offends && !q.board);
+
+export const pupilStages: PupilStage[] = [
+  { title: "Лицей на карте, кода ещё нет", hash: () => "/quest/tasks", progress: () => ({}) },
+  { title: "Код введён: урок", hash: (p) => `/quest/pupil/${p.id}`, progress: () => ({ found: true }) },
+  { title: "Урок пройден: навык и чат", hash: pupilChat, progress: () => ({ played: true, metAt: Date.now() }) },
+  {
+    title: "Поговорили по-дружески",
+    hash: pupilChat,
+    progress: (p) => {
+      const asked = friendlyTalk(p).map((q) => q.id);
+      const hearts = Math.min(5, 1 + friendlyTalk(p).filter((q) => q.hearts === 1).length);
+      return { asked, hearts };
+    },
+  },
+];
+
+/** How far she has got with him: an index in pupilStages. */
+export function pupilStage(id: string): number {
+  const state = readPupil(id);
+  if (state.asked.length) return 3;
+  if (state.played) return 2;
+  return state.found ? 1 : 0;
+}
+
+/** The chat must remember the talk before this stage. */
+function seedPupilTalk(pupil: Pupil, asked: string[], start: number) {
+  writeChat(pupil.id, [
+    ...readChat(pupil.id),
+    ...asked.flatMap((id, i) => {
+      const q = pupil.questions.find((x) => x.id === id)!;
+      const at = start + 1000 + i * 10;
+      return [
+        { id: `m-${at}`, from: "me" as const, text: q.ask, at, seen: true },
+        ...q.reply.map((text, k) => ({ id: `t-${at + k + 1}`, from: "them" as const, text, at: at + k + 1 })),
+      ];
+    }),
+  ]);
+}
+
+async function movePupil(id: string, index: number) {
+  await saveMoment("undo");
+  const photo = photoSource();
+  openAds(photo);
+  if (!readPaper().pinned) changePaper({ pinned: true });
+  openPupilsEarly();
+  const pupil = pupils.find((p) => p.id === id)!;
+  const state: Partial<PupilState> = {};
+  for (const stage of pupilStages.slice(0, index + 1)) Object.assign(state, stage.progress(pupil));
+  resetPupil(id, state);
+  clearChat(id);
+  if (state.played) {
+    const at = state.metAt!;
+    writeChat(id, pupil.hello.map((text, i) => ({ id: `seed-${i}`, from: "them" as const, text, at: at + i })));
+    if (state.asked?.length) seedPupilTalk(pupil, state.asked, at);
+  }
+  reopen(pupilStages[index].hash(pupil));
+}
+
 function drawPhoto(label: string): string {
   const canvas = document.createElement("canvas");
   canvas.width = 320;
@@ -573,6 +647,7 @@ export const jumpTo = (index: number) => once(() => jump(index));
 export const setGnomes = (ids: string[], stage: number) => once(() => moveGnomes(ids, stage));
 export const setTram = (stage: number) => once(() => moveTram(stage));
 export const setYadviga = (stage: number) => once(() => moveYadviga(stage));
+export const setPupil = (id: string, stage: number) => once(() => movePupil(id, stage));
 export const resetQuest = () => once(reset);
 export const travelTo = (date: AuthorDate) => once(() => travel(date));
 export const returnToToday = () => once(comeBack);
@@ -650,6 +725,7 @@ async function travel(date: AuthorDate) {
   }
   keepPaperDate();
   keepCinemaDate();
+  keepPupilDates();
   catchUp(date.needs);
   setClockShift(date.at - realNow());
   reopen(date.hash ?? "/");

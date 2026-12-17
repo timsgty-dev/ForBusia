@@ -1,0 +1,153 @@
+/* The pupils of the lyceum: the notebook in the chat and the lessons. */
+
+/* ---------- the notebook of questions, in place of the hints ---------- */
+
+.pp-notebook { margin: 8px 10px 0; }
+.pp-notebook-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff7e2;
+  color: #5c4714;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 4px 0 0 #e1564f;
+}
+.pp-notebook-toggle span { flex: 1; }
+.pp-notebook-toggle em { padding: 2px 8px; border-radius: 999px; background: #e1564f; color: #fff; font-style: normal; font-size: 0.8rem; }
+.pp-notebook-toggle:disabled { opacity: 0.55; cursor: default; }
+.pp-page {
+  max-height: 28vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px 10px 8px 34px;
+  list-style: none;
+  border-radius: 0 0 12px 12px;
+  background:
+    linear-gradient(90deg, transparent 26px, #f0a39c 26px 27px, transparent 27px),
+    repeating-linear-gradient(transparent 0 37px, #c9dcec 37px 38px),
+    #fffdf6;
+  font-family: Caveat, "Segoe Print", cursive;
+}
+.pp-page button {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #23478f;
+  font: 700 1.3rem/38px Caveat, "Segoe Print", cursive;
+  text-align: left;
+  cursor: pointer;
+}
+.pp-page button:hover { color: #142f66; }
+.pp-page button:disabled { cursor: default; }
+.pp-page .is-new::before { content: "•"; position: absolute; left: -16px; color: #e1564f; }
+.pp-page .is-asked { color: #8a93a6; text-decoration: line-through; text-decoration-color: rgba(200, 40, 50, 0.6); }
+/* a question that came from the board wears its pin */
+.pp-page .from-board::after {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9d97, #dc2630 45%, #8c0f18);
+  vertical-align: 2px;
+}
+
+/* ---------- the lesson screen ---------- */
+
+.pp-game { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 14px; padding: 16px 14px 24px; background: #eef2f8; }
+.pp-say { display: flex; align-items: flex-end; gap: 8px; }
+.pp-say p { margin: 0; padding: 9px 12px; border-radius: 16px 16px 16px 4px; background: #fff; line-height: 1.35; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); animation: pp-pop 0.25s ease both; }
+.pp-go { justify-self: center; min-height: 48px; padding: 10px 22px; border: 0; border-radius: 14px; background: #2a7ab8; color: #fff; font: inherit; font-weight: 800; cursor: pointer; animation: pp-pop 0.3s ease both; }
+
+/* the new skill */
+.pl-skill { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #1b2a46; color: #c9d6ee; line-height: 1.35; font-size: 0.9rem; animation: pp-pop 0.3s ease both; }
+.pl-skill > span:first-child { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #2a3d63; font-size: 1.5rem; }
+.pl-skill small { display: block; color: #5fbf86; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
+.pl-skill strong { display: block; color: #fff; font-size: 1.02rem; }
+
+/* a typed answer: cipher and passwords */
+.pl-answer { display: flex; gap: 8px; }
+.pl-answer input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; border: 2px solid #c9d6e6; border-radius: 12px; background: #fff; color: #23314a; font: 700 1rem/1.2 "Courier New", Courier, monospace; }
+.pl-answer input:focus { outline: none; border-color: #2a7ab8; }
+.pl-answer button { min-height: 46px; padding: 8px 14px; border: 0; border-radius: 12px; background: #2a7ab8; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.pl-answer :disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- Даник: the safe with no door ---------- */
+
+.pl-safe {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 300px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #2a3142, #161b26);
+  color: #d8dee9;
+  box-shadow: inset 0 0 0 2px #3a4357, 0 8px 22px rgba(20, 30, 50, 0.3);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.pl-safe-lock { font-size: 3.4rem; line-height: 1; }
+.pl-safe strong { font-size: 1.05rem; letter-spacing: 0.04em; }
+.pl-safe-level { color: #7d889f; font-size: 0.8rem; }
+.pl-safe.is-open { background: linear-gradient(160deg, #24513a, #13281e); }
+.pl-safe.is-open .pl-safe-lock { animation: pp-pop 0.35s ease both; }
+.pl-safe-toast { position: absolute; top: 54%; left: 50%; transform: translate(-50%, 46px); padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.85rem; white-space: nowrap; animation: pp-pop 0.2s ease both; }
+.pl-safe-version { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); min-height: 32px; padding: 4px 10px; border: 0; background: none; color: #6b768c; font: 600 0.72rem/1 "Courier New", Courier, monospace; cursor: default; }
+.pl-corner { position: absolute; width: 64px; height: 64px; border: 0; background: none; cursor: default; -webkit-touch-callout: none; }
+.pl-corner.is-tl { top: 0; left: 0; border-radius: 22px 0 0 0; }
+.pl-corner.is-tr { top: 0; right: 0; border-radius: 0 22px 0 0; }
+.pl-corner.is-br { right: 0; bottom: 0; border-radius: 0 0 22px 0; }
+.pl-corner.is-bl { bottom: 0; left: 0; border-radius: 0 0 0 22px; }
+.pl-corner.is-lit { background: radial-gradient(circle, rgba(95, 191, 134, 0.45), transparent 70%); }
+.pl-corner.is-holding { background: radial-gradient(circle, rgba(111, 168, 255, 0.5), transparent 70%); animation: pl-hold 1.3s linear both; }
+
+@keyframes pl-hold { from { box-shadow: inset 0 0 0 0 rgba(111, 168, 255, 0.5); } to { box-shadow: inset 0 0 0 32px rgba(111, 168, 255, 0.35); } }
+
+/* ---------- Гоша: the cipher ---------- */
+
+.pl-keys { display: grid; gap: 4px; padding: 10px 8px; border-radius: 14px; background: #1f2430; color: #d8dee9; font: 700 0.9rem/1 "Courier New", Courier, monospace; }
+.pl-keys div { display: flex; gap: 3px; justify-content: center; }
+.pl-keys b { width: 18px; color: #ffd76a; text-align: center; align-self: center; }
+.pl-keys span { position: relative; display: grid; place-items: center; width: clamp(20px, 6.6vw, 28px); height: 34px; border-radius: 6px; background: #2c3342; }
+.pl-keys i { position: absolute; right: 2px; bottom: 1px; color: #7d889f; font-size: 0.55rem; font-style: normal; }
+.pl-cipher { display: grid; gap: 10px; }
+.pl-codes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0; }
+.pl-codes span { padding: 6px 8px; border-radius: 8px; background: #fff; color: #b3202a; font: 700 1.05rem/1 "Courier New", Courier, monospace; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pl-codes span.is-gap { background: none; box-shadow: none; color: #8a93a6; }
+.pl-word { margin: 0; color: #23314a; font: 800 1.8rem/1 "Courier New", Courier, monospace; letter-spacing: 0.3em; text-align: center; }
+.pl-timer { margin: 0; color: #23314a; font: 800 1.3rem/1 "Courier New", Courier, monospace; text-align: center; }
+.pl-timer.is-low { color: #d3202c; }
+
+/* ---------- Кароль: someone's page ---------- */
+
+.pl-profile { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(20, 30, 50, 0.12); }
+.pl-profile header { display: flex; gap: 10px; align-items: center; }
+.pl-profile header > span:first-child { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #f2e6d4; font-size: 1.6rem; }
+.pl-profile header > span:nth-child(2) { flex: 1; display: grid; }
+.pl-profile header small { color: #6b7486; }
+.pl-profile header em { color: #8a93a6; font-style: normal; font-size: 0.85rem; }
+.pl-profile ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pl-profile li { padding: 8px 10px; border-radius: 10px; background: #f3f6fa; line-height: 1.35; }
+.pl-tries { margin: 0; color: #6b7486; font-size: 0.85rem; text-align: center; }
+
+@keyframes pp-pop { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-say p, .pp-go, .pl-skill, .pl-safe-toast, .pl-safe.is-open .pl-safe-lock, .pl-corner.is-holding { animation: none; }
+}
