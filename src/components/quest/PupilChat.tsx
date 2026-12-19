@@ -1,8 +1,19 @@
 import { useState } from "react";
-import type { Pupil } from "../../config/questPupils";
+import { resumeLesson, type Pupil } from "../../config/questPupils";
 import { notebook } from "../../lib/questPupils";
 import type { PupilState } from "../../storage/questPupils";
 import "../../styles/quest-pupils.css";
+
+/** Before the lesson there is only one thing to answer him: let us begin. */
+export function PupilLessonStart({ pupil, state, busy, onStart }: { pupil: Pupil; state: PupilState; busy: boolean; onStart: () => void }) {
+  return (
+    <div className="pp-start">
+      <button type="button" className="pp-go" disabled={busy} onClick={onStart}>
+        {state.step === undefined ? pupil.game.start : resumeLesson}
+      </button>
+    </div>
+  );
+}
 
 /** Her notebook of questions: new ones on top, the asked ones crossed out below. */
 export function PupilNotebook({

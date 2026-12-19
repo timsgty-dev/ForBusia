@@ -2,9 +2,11 @@ const KEY = "kotik.quest.pupils.v1";
 
 /** What she has done with one pupil of the lyceum. */
 export type PupilState = {
-  /** She has typed his code into the chat search. */
+  /** She has typed his code into the chat search: the chat is open. */
   found: boolean;
-  /** The lesson is passed: she has his skill, the chat is open. */
+  /** The step of the lesson she is at; none until she has agreed to it in the chat. */
+  step?: number;
+  /** The lesson is passed: she has his skill and the notebook of questions. */
   played: boolean;
   /** When he wrote first, after the game. */
   metAt?: number;

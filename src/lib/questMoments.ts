@@ -25,7 +25,7 @@ import { isCinemaOpen, keepCinemaDate, openCinemaEarly } from "./questCinema";
 import { readCinema, writeCinema } from "../storage/questCinema";
 import { pupils, type Pupil } from "../config/questPupils";
 import { readPupil, resetPupil, type PupilState } from "../storage/questPupils";
-import { keepPupilDates, openPupilsEarly } from "./questPupils";
+import { introMessages, keepPupilDates, openPupilsEarly } from "./questPupils";
 
 /**
  * Для меню автора: моменты квеста, в которые можно попасть сразу, и сохранения.
@@ -500,8 +500,9 @@ const friendlyTalk = (pupil: Pupil) => pupil.questions.filter((q) => !q.offends 
 
 export const pupilStages: PupilStage[] = [
   { title: "Лицей на карте, кода ещё нет", hash: () => "/quest/tasks", progress: () => ({}) },
-  { title: "Код введён: урок", hash: (p) => `/quest/pupil/${p.id}`, progress: () => ({ found: true }) },
-  { title: "Урок пройден: навык и чат", hash: pupilChat, progress: () => ({ played: true, metAt: Date.now() }) },
+  { title: "Код введён: он пишет в чат", hash: pupilChat, progress: () => ({ found: true }) },
+  { title: "Урок", hash: (p) => `/quest/pupil/${p.id}`, progress: () => ({ step: 0 }) },
+  { title: "Урок пройден: навык и вопросы", hash: pupilChat, progress: () => ({ played: true, metAt: Date.now() }) },
   {
     title: "Поговорили по-дружески",
     hash: pupilChat,
@@ -516,8 +517,9 @@ export const pupilStages: PupilStage[] = [
 /** How far she has got with him: an index in pupilStages. */
 export function pupilStage(id: string): number {
   const state = readPupil(id);
-  if (state.asked.length) return 3;
-  if (state.played) return 2;
+  if (state.asked.length) return 4;
+  if (state.played) return 3;
+  if (state.step !== undefined) return 2;
   return state.found ? 1 : 0;
 }
 
@@ -547,9 +549,15 @@ async function movePupil(id: string, index: number) {
   for (const stage of pupilStages.slice(0, index + 1)) Object.assign(state, stage.progress(pupil));
   resetPupil(id, state);
   clearChat(id);
+  if (state.step !== undefined) {
+    const at = (state.metAt ?? Date.now()) - 60_000;
+    const yes = { id: "m-start", from: "me" as const, text: pupil.game.start, at: at + 10, seen: true };
+    writeChat(id, [...introMessages(pupil, at), yes]);
+  }
   if (state.played) {
     const at = state.metAt!;
-    writeChat(id, pupil.hello.map((text, i) => ({ id: `seed-${i}`, from: "them" as const, text, at: at + i })));
+    const hello = pupil.hello.map((text, i) => ({ id: `seed-${i}`, from: "them" as const, text, at: at + i }));
+    writeChat(id, [...readChat(id), ...hello]);
     if (state.asked?.length) seedPupilTalk(pupil, state.asked, at);
   }
   reopen(pupilStages[index].hash(pupil));

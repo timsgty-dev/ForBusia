@@ -3,7 +3,7 @@ import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { ChatAway } from "../components/quest/ChatAway";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { NoteIcon } from "../components/quest/NoteIcon";
-import { PupilNotebook } from "../components/quest/PupilChat";
+import { PupilLessonStart, PupilNotebook } from "../components/quest/PupilChat";
 import { preloadTramFilmCode, preloadYadvigaFilmCode, TramFilm, YadvigaFilm } from "../components/quest/lazyFilms";
 import { questChatConfig, type ChatContact } from "../config/questChat";
 import { gnomeTexts } from "../config/questGnomes";
@@ -163,6 +163,17 @@ export function QuestChatScreen({ id }: Props) {
     setMessages(next);
     writeChat(contact.id, next);
     setDraft("");
+  };
+
+  /** Off to the pupil's lesson; her consent stays in the chat. */
+  const startLesson = () => {
+    if (!pupil) return;
+    if (pupilState.step === undefined) {
+      const at = Date.now();
+      writeChat(id, [...messages, { id: `m-${at}`, from: "me", text: pupil.game.start, at, seen: true }]);
+      writePupil(id, { step: 0 });
+    }
+    navigate({ name: "questPupil", id });
   };
 
   const errandPhoto = gnome ? readGnome(gnome.id).errand : undefined;
@@ -327,6 +338,8 @@ export function QuestChatScreen({ id }: Props) {
           <p className="tg-note" role="status">
             {gnome.name} {gnomeTexts.blockedNote}
           </p>
+        ) : pupil && !pupilState.played ? (
+          <PupilLessonStart pupil={pupil} state={pupilState} busy={busy} onStart={startLesson} />
         ) : away > Date.now() ? (
           <ChatAway name={contact.name} until={away} onBack={() => setAway(0)} />
         ) : (

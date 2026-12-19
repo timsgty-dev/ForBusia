@@ -43,10 +43,24 @@ export function pupilByCode(query: string): Pupil | null {
   return openPupils().find((p) => plainCode(p.code) === typed) ?? null;
 }
 
-/** Those she can write to: the game is behind them. */
+/** His story before the lesson, as already told. */
+export const introMessages = (pupil: Pupil, at: number): ChatMessage[] =>
+  pupil.intro.map((text, i) => ({ id: `intro-${i}`, from: "them", text, at: at + i }));
+
+/** Her code has opened the chat: he writes first, the rest of his story is on its way. */
+export function deliverGreetings() {
+  for (const pupil of openPupils()) {
+    const state = readPupil(pupil.id);
+    if (!state.found || state.played || readChat(pupil.id).length) continue;
+    const [first] = introMessages(pupil, Date.now());
+    writeChat(pupil.id, [{ ...first, owed: pupil.intro.slice(1) }]);
+  }
+}
+
+/** Those whose code she has typed in. */
 export function pupilContacts(): ChatContact[] {
   return openPupils()
-    .filter((p) => readPupil(p.id).played)
+    .filter((p) => readPupil(p.id).found)
     .map((p) => ({
       id: p.id,
       name: p.name,
@@ -63,17 +77,15 @@ export function pupilContacts(): ChatContact[] {
 
 export const asPupil = (id: string | undefined) => {
   const pupil = id ? pupilById(id) : null;
-  return pupil && isPupilOpen(pupil) && readPupil(pupil.id).played ? pupil : null;
+  return pupil && isPupilOpen(pupil) && readPupil(pupil.id).found ? pupil : null;
 };
 
-/** He writes first once the game is won. */
+/** The lesson is passed: he writes in the same chat, under his story. */
 export function meetPupil(pupil: Pupil) {
   const at = Date.now();
   writePupil(pupil.id, { found: true, played: true, metAt: at, news: true });
-  writeChat(
-    pupil.id,
-    pupil.hello.map((text, i) => ({ id: `seed-${i}`, from: "them", text, at: at + i })),
-  );
+  const [first, ...rest] = pupil.hello;
+  writeChat(pupil.id, [...readChat(pupil.id), { id: `t-${at}`, from: "them", text: first, at, owed: rest }]);
 }
 
 /** Ids of the clues on the board: the notebook gets questions about them. */

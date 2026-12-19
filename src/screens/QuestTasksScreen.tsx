@@ -332,7 +332,7 @@ function pupilTasks(): CaseTask[] {
       text,
       done: state.played,
       again: true,
-      go: state.played
+      go: state.played || (state.found && state.step === undefined)
         ? { text: t.toChat, href: hrefFor({ name: "questChat", id: pupil.id }) }
         : state.found
           ? { text: t.toGame, href: hrefFor({ name: "questPupil", id: pupil.id }) }

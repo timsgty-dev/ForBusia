@@ -14,7 +14,7 @@ export type ChatMessage = {
   bye?: boolean;
   /** Mine only: the last answer to it is a goodbye. */
   leaving?: boolean;
-  /** Mine only: answers still on their way, so leaving the chat does not lose them. */
+  /** Messages still on their way after this one, so leaving the chat does not lose them. */
   owed?: string[];
 };
 

@@ -28,9 +28,9 @@ export function QuestChatsScreen() {
   );
 
   const q = query.trim().toLocaleLowerCase("ru");
-  // the code from his card: a new contact appears, the game comes first
+  // the code from his card: a new contact appears
   const coded = pupilByCode(query);
-  const newPupil = coded && !readPupil(coded.id).played ? coded : null;
+  const newPupil = coded && !readPupil(coded.id).found ? coded : null;
   const visible = q
     ? rows.filter(
         ({ contact }) => contact.name.toLocaleLowerCase("ru").includes(q) || contact.id === coded?.id,
@@ -84,7 +84,7 @@ export function QuestChatsScreen() {
           <li>
             <a
               className="tg-row"
-              href={hrefFor({ name: "questPupil", id: newPupil.id })}
+              href={hrefFor({ name: "questChat", id: newPupil.id })}
               onClick={() => writePupil(newPupil.id, { found: true })}
             >
               <ChatAvatar
