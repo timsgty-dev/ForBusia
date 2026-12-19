@@ -49,8 +49,11 @@ const SOUNDS_UNDER_VOICE = 0.5;
 /** The film does not wait for a slow phone longer than this. */
 const LOADING_MS = 4000;
 const MAX_PIXEL_RATIO = 2;
-/** Frames slower than this, several in a row, make the picture less sharp. */
-const SLOW_FRAME_MS = 30;
+/**
+ * Frames slower than this, several in a row, make the picture less sharp. A phone that saves
+ * its battery shows 30 frames a second (33 ms) by itself: that is no reason to blur the film.
+ */
+const SLOW_FRAME_MS = 38;
 const SLOW_FRAMES = 15;
 /** Music that stands still longer than this is dropped, the film goes on without it. */
 const STUCK_MS = 2000;

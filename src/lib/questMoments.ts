@@ -26,6 +26,9 @@ import { isMysteryOpen } from "./upcomingEvents";
 import { isPaperOpen, isPaperReady, isRubricReady, keepPaperDate, openPaperEarly } from "./questPaper";
 import { isCinemaOpen, keepCinemaDate, openCinemaEarly } from "./questCinema";
 import { readCinema, writeCinema } from "../storage/questCinema";
+import { cafeEvents } from "../config/questCafe";
+import { readCafe, writeCafe } from "../storage/questCafe";
+import { isCafeOpen, keepCafeDate, openCafeEarly } from "./questCafe";
 import { pupils, type Pupil } from "../config/questPupils";
 import { readPupil, resetPupil, type PupilState } from "../storage/questPupils";
 import { introMessages, keepPupilDates, openPupilsEarly } from "./questPupils";
@@ -35,7 +38,7 @@ import { introMessages, keepPupilDates, openPupilsEarly } from "./questPupils";
  * moments — только основной квест. Новая глава — новая строка в конце: до неё всё
  * считается пройденным. Гномы (gnomeStages) отдельно: после главы 1 переходы по
  * основному квесту их не трогают, а этапы гномов не трогают основной квест.
- * Главы 2 и 3 отсюда открываются и раньше своей даты. У главы 1 дата opensAt действует и тут.
+ * Главы 2, 3 и 4 отсюда открываются и раньше своей даты. У главы 1 дата opensAt действует и тут.
  */
 const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
@@ -252,6 +255,76 @@ export const moments: Moment[] = [
     hash: "/quest",
     apply: () => writeCinema({ pinned: true }),
     reached: () => readCinema().pinned,
+  },
+  {
+    id: "cafe",
+    chapter: chapterTitle(4),
+    title: "Новых следов нет",
+    hash: "/quest/kofe",
+    apply: openCafeEarly,
+    reached: isCafeOpen,
+  },
+  {
+    id: "cafe-roles",
+    chapter: chapterTitle(4),
+    title: "Салфетка стёрта, засада",
+    hash: "/quest/kofe",
+    apply: () => writeCafe({ quietSeen: true, wiped: true }),
+    reached: () => readCafe().wiped,
+  },
+  {
+    id: "cafe-watch",
+    chapter: chapterTitle(4),
+    title: "Наблюдение",
+    hash: "/quest/kofe",
+    apply: (photo) =>
+      writeCafe({
+        startedAt: Date.now() - 5 * 60_000,
+        roles: { her: "critic", tim: "agent" },
+        rolesSeen: true,
+        chair: photo("cafe-chair", "Третий стул"),
+        nextAt: Date.now(),
+      }),
+    reached: () => Boolean(readCafe().chair),
+  },
+  {
+    id: "cafe-silence",
+    chapter: chapterTitle(4),
+    title: "Минута тишины",
+    hash: "/quest/kofe",
+    apply: (photo) =>
+      writeCafe({
+        startedAt: Date.now() - 35 * 60_000,
+        events: cafeEvents.length,
+        score: { her: 6, tim: 5 },
+        journal: ["hat", "cake", "tim"].map((id, i) => ({ id, at: Date.now() - (30 - i * 9) * 60_000 })),
+        faces: photo("cafe-faces", "Фоторобот"),
+      }),
+    reached: () => readCafe().events >= cafeEvents.length,
+  },
+  {
+    id: "cafe-home",
+    chapter: chapterTitle(4),
+    title: "Засада закрыта, анимация",
+    hash: "/quest/kofe",
+    apply: () => writeCafe({ endedAt: Date.now(), guesses: { her: "agent", tim: "poet" }, guessed: true, closed: true }),
+    reached: () => readCafe().closed,
+  },
+  {
+    id: "cafe-frame",
+    chapter: chapterTitle(4),
+    title: "Пустая рамка",
+    hash: "/quest/kofe",
+    apply: () => writeCafe({ filmSeen: true }),
+    reached: () => readCafe().filmSeen,
+  },
+  {
+    id: "cafe-done",
+    chapter: chapterTitle(4),
+    title: "Первая часть пройдена",
+    hash: "/quest",
+    apply: () => writeCafe({ pinned: true }),
+    reached: () => readCafe().pinned,
   },
 ];
 
@@ -636,6 +709,8 @@ function ownPhotos(): Record<string, string | undefined> {
   };
   for (const [id, item] of Object.entries(readPaper().items)) photos[`paper-${id}`] = item?.photo;
   photos["cinema-tickets"] = readCinema().tickets;
+  photos["cafe-chair"] = readCafe().chair;
+  photos["cafe-faces"] = readCafe().faces;
   photos["film-evening"] = readFilm().photo;
   for (const { id } of gnomeContacts) {
     photos[id] = readGnome(id).photo;
@@ -754,10 +829,14 @@ function catchUp(needs: AuthorDate["needs"]) {
   const photo = photoSource();
   if (!isMarketDone(readMarket())) finishChapter1(photo);
   const paper = readPaper();
-  if (needs === "chapter2") {
-    if (paper.pinned) return;
-    openPaperEarly();
-    changePaper({ started: true, items: filledItems(paper, photo), sent: true, filmSeen: true, received: true, pinned: true });
+  if (needs === "chapter2" || needs === "chapter3") {
+    if (!paper.pinned) {
+      openPaperEarly();
+      changePaper({ started: true, items: filledItems(paper, photo), sent: true, filmSeen: true, received: true, pinned: true });
+    }
+    if (needs === "chapter3" && !readCinema().pinned) {
+      moments.filter(({ chapter }) => chapter === chapterTitle(3)).forEach((moment) => moment.apply(photo));
+    }
     return;
   }
   if (needs !== "paperSent" || paper.sent || paper.received) return;
@@ -785,6 +864,7 @@ async function travel(date: AuthorDate) {
   }
   keepPaperDate();
   keepCinemaDate();
+  keepCafeDate();
   keepPupilDates();
   catchUp(date.needs);
   setClockShift(date.at - realNow());

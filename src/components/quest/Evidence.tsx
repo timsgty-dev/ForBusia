@@ -13,6 +13,7 @@ import "../../styles/quest-paper.css";
 import "../../styles/quest-tram.css";
 import "../../styles/quest-yadviga.css";
 import "../../styles/quest-cinema.css";
+import "../../styles/quest-cafe.css";
 
 /** Looks of the evidence; every size is in --u, so a card scales as a whole. */
 
@@ -205,6 +206,12 @@ export function EvidenceFace({ item }: { item: Evidence }) {
             )}
           </span>
           <span className="ev-napkin-caption">{item.caption}</span>
+        </span>
+      );
+    case "empty":
+      return (
+        <span className="ev-empty">
+          <span>{item.caption}</span>
         </span>
       );
     case "script":

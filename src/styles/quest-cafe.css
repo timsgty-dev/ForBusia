@@ -1,0 +1,105 @@
+/* Chapter 4 «Послевкусие», part 1: an evening in warm half-light where nothing happens. */
+
+.quest-page.is-cafe { background: radial-gradient(90% 50% at 50% 0%, #4a3322, #21160f 58%, #0f0a08); color: #f1e6d6; }
+.quest-page.is-cafe.is-quiet, .quest-page.is-cafe.is-home, .quest-page.is-cafe.is-frame { background: #0d0b0c; }
+.cf-body { gap: 20px; }
+
+.cf-card { display: grid; gap: 14px; padding: 22px 18px; border-radius: 14px; background: #2e2018; text-align: center; }
+.cf-card h2, .cf-radio h2, .cf-end h2 { margin: 0; color: #fff3d6; font: 400 1.5rem/1.2 "Yeseva One", Georgia, serif; text-wrap: balance; }
+.cf-card .tr-shot { justify-self: center; }
+.cf-body .cf-note { color: #cdb89f; font-size: 0.92rem; }
+.cf-link { justify-self: center; min-height: 44px; padding: 8px 14px; border: 0; background: none; color: #d9bd94; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cf-body .cf-big { color: #ffd27a; font: 400 3.2rem/1 "Yeseva One", Georgia, serif; font-variant-numeric: tabular-nums; }
+.cf-body .cf-who { color: #ffd27a; font-weight: 800; }
+.cf-body .cf-question { display: grid; place-items: center; min-height: 4.2em; font-size: 1.3rem; font-weight: 700; text-wrap: balance; }
+.cf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- no new trail ---------- */
+
+.cf-quiet { display: grid; gap: 14px; padding: 14vh 8px 0; text-align: center; }
+.cf-quiet h2 { margin: 0 0 22px; font: 400 2rem/1.15 "Yeseva One", Georgia, serif; }
+.cf-quiet p { color: #a0968c; animation: cf-appear 1.4s both; }
+.cf-quiet p:nth-of-type(1) { animation-delay: 0.8s; }
+.cf-quiet p:nth-of-type(2) { animation-delay: 1.8s; }
+.cf-quiet p:nth-of-type(3) { animation-delay: 2.8s; }
+.cf-body .cf-quiet-end { margin: 18px 0 14px; color: #f1e6d6; }
+.cf-quiet p:nth-of-type(4) { animation-delay: 4.2s; }
+@keyframes cf-appear { from { opacity: 0; } }
+
+/* ---------- the napkin under dried coffee ---------- */
+
+.cf-napkin { position: relative; width: min(100%, 320px); aspect-ratio: 320 / 250; margin-inline: auto; overflow: hidden; background: #f7f2e6; box-shadow: inset 0 0 0 9px #f7f2e6, inset 0 0 0 11px rgba(170, 150, 120, 0.45); transform: rotate(-1.5deg); }
+.cf-napkin > div { display: grid; align-content: center; gap: 10px; height: 100%; color: #6a3f22; }
+.cf-napkin b { font: 700 2.5rem/1 "Old Standard TT", Georgia, serif; }
+.cf-napkin small { font: 400 1.1rem/1.2 "Old Standard TT", Georgia, serif; }
+.cf-napkin i { color: #c8242b; font: 700 2rem/1.1 Caveat, "Segoe Print", cursive; transform: rotate(-3deg); }
+.cf-napkin canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity 0.9s; }
+.cf-napkin.is-clean canvas { opacity: 0; pointer-events: none; }
+
+/* ---------- roles ---------- */
+
+.cf-role { display: grid; place-content: center; gap: 10px; box-sizing: border-box; width: 220px; min-height: 270px; margin: 6px auto; padding: 22px; border: 0; border-radius: 12px; background: repeating-linear-gradient(45deg, #7a2b24 0 10px, #6b241e 10px 20px); box-shadow: inset 0 0 0 8px #f3e6cf, 0 10px 24px rgba(0, 0, 0, 0.4); color: #fff3d6; font: 800 1rem/1.35 Nunito, sans-serif; cursor: pointer; }
+.cf-role.is-open { background: #f3e6cf; color: #3a2415; font-weight: 600; cursor: default; animation: cf-flip 0.45s ease-out; }
+.cf-role strong { font: 400 1.5rem/1.15 "Yeseva One", Georgia, serif; }
+@keyframes cf-flip { from { transform: scaleX(0); } }
+.cf-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cf-options button, .cf-traits button, .cf-chips button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: #47342a; color: #f7ead6; font: 700 0.95rem/1.2 Nunito, sans-serif; cursor: pointer; }
+.cf-options button { min-height: 58px; }
+.cf-options button:hover, .cf-traits button:hover { background: #5a4335; }
+.cf-body .cf-reveal { display: grid; gap: 2px; font-size: 1.1rem; }
+.cf-reveal b { color: #9ed3a8; }
+.cf-reveal b.is-caught { color: #ff9c8a; }
+
+/* ---------- the phone lies on the table ---------- */
+
+.cf-radio { display: grid; justify-items: center; gap: 12px; padding: 20px 10px 6px; text-align: center; }
+.cf-radio > i { width: 18px; height: 18px; margin: 14px; border-radius: 50%; background: #a57a3e; animation: cf-breathe 5s ease-in-out infinite; }
+.cf-radio.is-ready > i { background: #ff5a4a; box-shadow: 0 0 34px 10px rgba(255, 90, 74, 0.45); animation-duration: 0.9s; }
+@keyframes cf-breathe { 50% { opacity: 0.35; transform: scale(0.8); } }
+.cf-journal { display: grid; gap: 10px; padding: 16px; border-radius: 4px; background: #f3e6cf; color: #3a2415; }
+.cf-journal h3 { margin: 0; font: 400 1.15rem/1.2 "Yeseva One", Georgia, serif; }
+.cf-body .cf-journal .cf-note { color: #6f5440; }
+.cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-chips button { background: #5b3d2a; }
+.cf-chips button:hover { background: #6f4c36; }
+.cf-journal ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; line-height: 1.35; }
+.cf-journal time { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.cf-traits { display: grid; gap: 10px; }
+.cf-traits > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cf-traits button[aria-pressed="true"] { background: #ffd27a; color: #35131b; }
+.cf-prompts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 1.2rem; font-weight: 700; }
+
+/* ---------- the alarm and the silence cover everything ---------- */
+
+.cf-alarm, .cf-dark { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
+.cf-alarm { background: #a3151b; color: #fff; }
+.cf-body .cf-alarm p, .cf-body .cf-dark p { font: 400 clamp(2rem, 10vw, 3rem)/1.1 "Yeseva One", Georgia, serif; text-wrap: balance; }
+.cf-alarm b { font: 400 5.5rem/1 "Yeseva One", Georgia, serif; font-variant-numeric: tabular-nums; }
+.cf-alarm.is-over { background: #21160f; color: #f1e6d6; transition: background 1.6s; }
+.cf-dark { background: #000; color: #f1e6d6; }
+.cf-dark > i { width: 5px; height: 5px; border-radius: 50%; background: #8a6a3e; animation: cf-breathe 6s ease-in-out infinite; }
+.cf-dark p { animation: cf-appear 2.4s both; }
+.cf-dark .tr-button { animation: cf-appear 1.6s 3s both; }
+
+/* ---------- the report ---------- */
+
+.cf-card.is-paper { background: #f3e6cf; color: #3a2415; }
+.cf-card.is-paper h2 { color: #3a2415; }
+.cf-card.is-paper dl { display: grid; gap: 8px; margin: 0; }
+.cf-card.is-paper dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(58, 36, 21, 0.25); text-align: left; }
+.cf-card.is-paper dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cf-shots { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.cf-body .cf-red { color: #b91822; font: 700 1.9rem/1.1 Caveat, "Segoe Print", cursive; }
+.cf-film { display: flex; gap: 8px; align-items: center; justify-content: center; }
+
+/* ---------- the empty frame: every size in --u, as on the board ---------- */
+
+.cf-end { padding-top: 12px; }
+.cf-frame { --u: min(3.3vw, 13px); display: grid; justify-items: center; padding: 14px 0; }
+.ev-empty { display: grid; place-items: center; box-sizing: border-box; width: calc(var(--u) * 20); height: calc(var(--u) * 24); border: calc(var(--u) * 1.6) solid #efe4cd; background: #17120f; box-shadow: inset 0 calc(var(--u) * 0.6) calc(var(--u) * 2) #000; }
+.ev-empty span { color: #85766a; font: 400 calc(var(--u) * 9) / 1 "Yeseva One", Georgia, serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-quiet p, .cf-role.is-open, .cf-radio > i, .cf-dark > i, .cf-dark p, .cf-dark .tr-button { animation: none; }
+}

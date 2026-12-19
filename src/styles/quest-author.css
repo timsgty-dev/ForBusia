@@ -6,9 +6,9 @@
   z-index: 30;
   left: 0;
   border: 0;
-  background: #1a2340;
-  color: #f4ead5;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  background: #151b33;
+  color: #eef1fb;
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.4);
 }
 
 .author-tab {
@@ -25,150 +25,297 @@
 .author-tab:hover,
 .author-tab:focus-visible { opacity: 1; }
 
+/* the colours of the tasks: violet is the main quest, green is extra, red has a deadline */
 .author-menu {
+  --card: #202948;
+  --lift: #2c3761;
+  --line: #36426f;
+  --soft: #aeb9dc;
+  --gold: #ffd27a;
+  --main: #6747c7;
+  --side: #1d7448;
+  --limited: #b3202f;
+  --other: #35588f;
+
   top: 0;
   bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: min(390px, 94vw);
-  padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+  width: min(430px, 100vw - 20px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  font-size: 1rem;
+  line-height: 1.35;
 }
 
-.author-menu > * { flex-shrink: 0; }
-
-.author-menu header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.author-menu h2 { margin: 0; font-size: 1.2rem; color: inherit; }
-
-.author-menu h3 {
-  margin: 12px 0 0;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #b9c4e4;
-}
-
-.author-menu ol {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.author-menu h2,
+.author-menu h3,
+.author-menu p { margin: 0; text-align: left; }
+.author-menu h2 { font-family: "Yeseva One", Georgia, serif; font-size: 1.5rem; font-weight: 400; line-height: 1.2; color: inherit; }
+.author-menu h3 { margin-bottom: 8px; font-size: 1rem; font-weight: 800; color: #fff; }
+.author-menu h3.is-side { color: #8fdcae; }
+.author-menu small { display: block; margin-top: 2px; font-size: 0.84rem; font-weight: 400; color: var(--soft); }
+.author-menu .author-hint { font-size: 0.86rem; color: var(--soft); }
+.author-menu [role="alert"] { padding-bottom: 10px; color: #ffb8b8; }
 
 .author-menu button,
 .author-menu a {
   display: block;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 46px;
+  padding: 10px 14px;
   border: 0;
-  border-radius: 8px;
-  background: #2b3760;
+  border-radius: 10px;
+  background: var(--card);
   color: #fff;
   font: inherit;
-  font-size: 0.98rem;
   font-weight: 700;
-  line-height: 1.3;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
-
 .author-menu button:hover,
-.author-menu a:hover { background: #3a4a7d; }
+.author-menu a:hover { background: var(--lift); }
+.author-menu button:disabled { opacity: 0.5; cursor: default; }
 
-.author-menu :focus-visible,
-.author-tab:focus-visible { outline: 3px solid #ffd27a; outline-offset: 1px; }
+.author-menu :focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.author-tab:focus-visible { outline: 3px solid #ffd27a; }
 
-.author-menu header button { width: 44px; padding: 0; text-align: center; }
-.author-menu .is-main { background: #b91822; }
-.author-menu .is-main:hover { background: #d0222d; }
-.author-menu [aria-current] { box-shadow: inset 0 0 0 2px #ffd27a; }
+/* the one main action of a tab */
+.author-menu .author-go { background: var(--main); }
+.author-menu .author-go:hover:enabled { background: #7758d8; }
+.author-menu .author-go small { color: #e3dbff; }
 
-.author-menu small {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.82rem;
-  font-weight: 400;
-  color: #cdd6ee;
-}
+/* ---------- the title and the tabs stay in sight ---------- */
 
-.author-menu p { margin: 6px 0 0; color: #ffb8b8; }
-
-/* the title and the tabs stay in sight */
 .author-top {
   position: sticky;
-  z-index: 1;
-  top: -2px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 -14px;
-  padding: 16px 14px 10px;
-  background: #1a2340;
-  box-shadow: 0 1px 0 #3a4a7d;
+  z-index: 2;
+  top: 0;
+  padding: 14px 16px 0;
+  border-bottom: 1px solid var(--line);
+  background: #151b33;
 }
+.author-menu header { display: flex; align-items: center; justify-content: space-between; }
+.author-menu header button { width: 44px; min-height: 44px; margin-right: -10px; padding: 0; background: none; color: var(--soft); text-align: center; }
+.author-menu header button:hover { background: var(--card); color: #fff; }
 
-.author-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.author-menu .author-tabs button { padding: 6px 3px; font-size: 0.86rem; line-height: 1.2; text-align: center; }
-.author-tabs button { grid-column: span 2; }
-.author-tabs button:nth-child(n + 4) { grid-column: span 3; }
-.author-menu [aria-pressed="true"],
-.author-menu [aria-pressed="true"]:hover { background: #ffd27a; color: #1a2340; }
+.author-tabs { display: flex; justify-content: space-between; margin: 4px -8px 0; overflow-x: auto; scrollbar-width: none; }
+.author-menu .author-tabs button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 8px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.author-menu .author-tabs button:hover { color: #fff; }
+.author-menu .author-tabs [aria-pressed="true"] { border-color: var(--gold); color: #fff; }
 
-.author-menu h3::first-letter { text-transform: uppercase; }
-.author-menu button:disabled { cursor: default; }
-.author-menu .author-steps button:disabled { opacity: 0.45; }
-.author-menu button:disabled:hover { background: #2b3760; }
+.author-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); }
+.author-body > section { margin-top: 14px; }
 
-/* ---------- the main quest ---------- */
+/* ---------- rows together on one card ---------- */
 
-.author-steps { display: grid; grid-template-columns: 48px 1fr; gap: 6px; padding-top: 4px; }
+.author-card { overflow: hidden; border-radius: 12px; background: var(--card); }
+.author-menu .author-card > button,
+.author-menu .author-card > a { border-radius: 0; }
+.author-menu .author-card > * + * { border-top: 1px solid var(--line); }
+.author-menu .author-plans p { padding: 10px 14px; color: #d5dcf2; }
+
+.author-menu .author-animation { display: grid; grid-template-columns: 14px 1fr; gap: 12px; scroll-margin: 130px 0 20px; }
+.author-animation i { font-size: 0.75rem; font-style: normal; line-height: 1.8; color: #b7a3ff; }
+.author-animation.is-side i { color: #8fdcae; }
+.author-menu .author-animation[aria-current] { background: var(--lift); }
+.author-animation[aria-current] i { color: var(--gold); }
+
+/* ---------- the stages hang on a thread ---------- */
+
+.author-steps { display: grid; grid-template-columns: 52px 1fr; gap: 8px; }
 .author-steps button:first-child { padding: 0; font-size: 1.5rem; text-align: center; }
 
-.author-menu .author-moment { display: grid; grid-template-columns: 18px 1fr; gap: 10px; scroll-margin: 130px 0 20px; }
-.author-moment i { font-style: normal; text-align: center; color: #ffd27a; }
-.author-menu .author-moment.is-done { background: #222c4e; color: #cdd6ee; }
-.author-menu .author-moment.is-done:hover { background: #3a4a7d; }
-.author-moment.is-done i { color: #8fd6a4; }
+.author-stages { padding: 4px 0; }
+.author-menu .author-stages button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px 10px 42px;
+  border-radius: 0;
+  background: none;
+  font-weight: 600;
+  scroll-margin: 130px 0 20px;
+}
+.author-menu .author-stages button:hover { background: var(--lift); }
+.author-stages button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  width: 2px;
+  background: var(--line);
+}
+.author-stages button:first-child::before { top: 50%; }
+.author-stages button:last-child::before { bottom: 50%; }
+.author-stages button::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 7px);
+  left: 14px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #7482b5;
+  border-radius: 50%;
+  background: var(--card);
+}
+.author-menu .author-stages .is-done { color: var(--soft); }
+.author-stages .is-done::after { background: #7482b5; }
+.author-menu .author-stages [aria-current] { color: var(--gold); font-weight: 800; }
+.author-stages [aria-current]::after { border-color: var(--gold); background: var(--gold); box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.25); }
+.author-stages em { flex-shrink: 0; font-style: normal; color: #ff9d9d; letter-spacing: 1px; }
 
-/* ---------- the side quests ---------- */
+/* ---------- folded: the side quests and the long groups of animations ---------- */
 
-.author-gnomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.author-menu .author-gnomes button { padding: 7px 3px; font-size: 0.78rem; line-height: 1.2; text-align: center; hyphens: auto; overflow-wrap: break-word; }
-.author-menu .author-gnomes .is-all { grid-column: 1 / -1; font-size: 0.98rem; }
+.author-fold { overflow: hidden; border-radius: 12px; background: var(--card); }
+.author-fold summary {
+  display: grid;
+  grid-template-columns: 1fr auto 12px;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.author-fold summary::-webkit-details-marker { display: none; }
+.author-fold summary:hover { background: var(--lift); }
+.author-fold summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+.author-fold[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.author-fold summary b { font-weight: 800; }
+.author-since { font-size: 0.88rem; text-align: right; color: var(--soft); }
+.author-since strong { display: block; color: inherit; }
+.author-menu .author-fold > .author-hint { padding: 4px 14px 10px; }
+.author-fold > h3 { padding: 16px 14px 0; }
+.author-fold > .author-card { border-top: 1px solid var(--line); border-radius: 0; }
+
+.author-fold.is-limited summary { background: var(--limited); }
+.author-fold.is-limited summary:hover { background: #c62c3c; }
+.author-fold.is-limited .author-since { color: #fff; }
+.author-fold.is-limited summary::after { border-color: #fff; }
+.author-fold.is-limited[open] summary { margin-bottom: 8px; border-radius: 12px 12px 0 0; }
+
+.author-gnomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 14px; }
+.author-menu .author-gnomes button { padding: 8px 3px; background: var(--lift); font-size: 0.8rem; line-height: 1.2; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+.author-menu .author-gnomes button:hover { background: #394679; }
+.author-menu .author-gnomes .is-all { grid-column: 1 / -1; font-size: 1rem; }
 .author-gnomes i { display: block; margin-bottom: 2px; font-size: 1.3rem; font-style: normal; }
 .author-menu .author-gnomes small { font-size: 0.76rem; }
-.author-menu [aria-pressed="true"] small { color: inherit; }
-
-.author-menu .author-stage { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.author-stage span { flex-shrink: 0; color: #ff9d9d; letter-spacing: 1px; }
+.author-menu .author-gnomes [aria-pressed="true"] { background: var(--gold); color: #151b33; }
+.author-menu .author-gnomes [aria-pressed="true"] small { color: inherit; }
 
 /* ---------- the calendar ---------- */
 
-.author-dates { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
-.author-dates > button, .author-date { scroll-margin: 130px 0 20px; }
+.author-now b { display: block; font-family: "Yeseva One", Georgia, serif; font-size: 1.25rem; font-weight: 400; }
+.author-now b::first-letter { text-transform: uppercase; }
+.author-menu .author-now p { font-size: 0.86rem; color: var(--soft); }
+.author-now.is-moved { padding: 14px; border-radius: 12px; background: var(--gold); color: #151b33; }
+.author-menu .author-now.is-moved p { color: inherit; }
+.author-now button { margin-top: 10px; }
 
-.author-menu .author-date { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; }
-.author-date.is-plan {
-  padding: 9px 12px;
-  border: 1px dashed #56669a;
-  border-radius: 8px;
-  font-size: 0.98rem;
-  line-height: 1.3;
-  color: #cdd6ee;
+.author-months { display: flex; gap: 4px; margin-top: 6px; padding: 4px; border-radius: 12px; background: var(--card); }
+.author-menu .author-months button { min-height: 40px; padding: 6px; background: none; color: var(--soft); text-align: center; }
+.author-menu .author-months button::first-letter { text-transform: uppercase; }
+.author-menu .author-months button:hover { color: #fff; }
+.author-menu .author-months [aria-pressed="true"] { background: #eef1fb; color: #151b33; }
+
+.author-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.author-menu .author-month small { margin: 0; text-align: center; }
+.author-month > span,
+.author-menu .author-month button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 10px;
+  color: #8d9ac6;
+  font-weight: 600;
+  text-align: center;
 }
-.author-when { display: block; font-size: 0.82rem; font-weight: 400; line-height: 1.15; text-align: center; }
-.author-when b { display: block; font-size: 1.35rem; font-weight: 700; }
-.author-menu .author-hint { color: #b9c4e4; font-size: 0.85rem; }
+.author-menu .author-month button { color: #fff; font-weight: 800; }
+.author-menu .author-month > [aria-current] { box-shadow: inset 0 0 0 2px var(--gold); color: var(--gold); }
+.author-menu .author-month [aria-pressed="true"] { outline: 3px solid #fff; outline-offset: -1px; }
+
+/* the same colours in the month, in the legend and on the list */
+.author-menu .author-month .is-main,
+.author-legend .is-main::before,
+.author-date.is-main .author-when { background: var(--main); }
+.author-menu .author-month .is-side,
+.author-legend .is-side::before,
+.author-date.is-side .author-when { background: var(--side); }
+.author-menu .author-month .is-limited,
+.author-legend .is-limited::before,
+.author-date.is-limited .author-when { background: var(--limited); }
+.author-menu .author-month .is-other,
+.author-legend .is-other::before,
+.author-date.is-other .author-when { background: var(--other); }
+.author-month button:hover { filter: brightness(1.2); }
+/* only in the plot so far */
+.author-menu .author-month .is-plan,
+.author-date.is-plan .author-when { border: 2px dashed #a58fee; background: none; }
+
+.author-menu .author-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.84rem; color: var(--soft); }
+.author-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+
+.author-menu .author-whole { text-align: center; }
+
+.author-days { margin: 0 -8px; }
+.author-menu .author-date {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 14px;
+  align-items: start;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: none;
+}
+.author-menu button.author-date:hover { background: var(--card); }
+.author-menu .author-date.is-same-day { margin-top: 0; }
+.author-menu .author-date[aria-current] { background: var(--lift); }
+.author-date.is-plan { font-weight: 700; color: #d5dcf2; }
+.author-date i { align-self: center; font-size: 1.3rem; font-style: normal; color: var(--soft); }
+.author-menu .author-left { color: #dfe5f8; }
+.author-menu .is-limited .author-left { color: #ffa9a9; }
+.author-when {
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  height: 52px;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.author-when b { font-size: 1.35rem; font-weight: 800; }
 
 /* which day it is now: under the tab of the menu, on every screen */
 .author-day {
@@ -204,23 +351,19 @@
 .author-day .is-day:hover { background: #ffe0a0; }
 .author-day .is-day b { display: block; font-size: 0.85rem; }
 
-/* ---------- the animations ---------- */
+/* ---------- the show of an animation ---------- */
 
 .author-show { position: fixed; z-index: 200; inset: 0; overflow: auto; background: #0a0f1d; }
 /* above everything, also above the end of the survey */
 .author-day.author-player { z-index: 1100; top: 30%; width: 46px; opacity: 0.8; }
 .author-day.author-player:hover,
 .author-day.author-player:focus-within { opacity: 1; }
-.author-menu .author-animation { display: grid; grid-template-columns: 18px 1fr; gap: 10px; scroll-margin: 130px 0 20px; }
-.author-animation i { font-style: normal; text-align: center; color: #ffd27a; }
-/* the long groups fold */
-.author-fold { display: flex; flex-direction: column; gap: 6px; }
-.author-fold summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; }
-.author-fold summary::-webkit-details-marker { display: none; }
-.author-fold summary::before { content: "▸"; color: #b9c4e4; transition: transform 0.15s; align-self: center; margin-top: 12px; }
-.author-fold[open] summary::before { transform: rotate(90deg); }
-.author-fold summary small { color: #7f8bad; font-size: 0.8rem; }
-/* side tasks sit between the chapters where they open, in green */
-.author-menu h3.is-side { color: #8fdcae; }
-.author-menu .author-animation.is-side { border-color: rgba(120, 210, 160, 0.45); background: rgba(70, 150, 105, 0.16); }
-.author-animation.is-side i { color: #8fdcae; }
+
+/* five tabs in a row on a phone */
+@media (max-width: 450px) {
+  .author-menu .author-tabs button { padding: 8px 5px; font-size: 0.78rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .author-fold summary::after { transition: none; }
+}

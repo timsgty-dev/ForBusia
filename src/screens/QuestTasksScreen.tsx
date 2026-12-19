@@ -5,6 +5,7 @@ import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questCase } from "../config/questCase";
 import { chapterTitle, questChapters } from "../config/questChapters";
+import { questCafe } from "../config/questCafe";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
 import { questFilm } from "../config/questFilm";
@@ -17,6 +18,7 @@ import { DRIVER_ID, questTram } from "../config/questTram";
 import { bakingSteps, questYadviga, YADVIGA_ID } from "../config/questYadviga";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
+import { isCafeOpen } from "../lib/questCafe";
 import { isCinemaOpen } from "../lib/questCinema";
 import { canReadDigits, filmStage, isFilmOpen } from "../lib/questFilm";
 import { isMarketOpen } from "../lib/questMarket";
@@ -25,6 +27,7 @@ import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
 import { isBaked } from "../lib/questYadviga";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readCase } from "../storage/questCase";
+import { readCafe } from "../storage/questCafe";
 import { readCinema } from "../storage/questCinema";
 import { readFilm } from "../storage/questFilm";
 import { readGnome } from "../storage/questGnomes";
@@ -322,6 +325,19 @@ function yadvigaTasks(): CaseTask[] {
   ];
 }
 
+/** Chapter 4, part 1: no trail, the stakeout, the gnomes, the empty frame. */
+function cafeTasks(): CaseTask[] {
+  const { wiped, closed, filmSeen, pinned } = readCafe();
+  const t = questCafe.task;
+  const go = { text: t.go, href: hrefFor({ name: "questCafe" }) };
+  return [
+    { id: "cafe-napkin", emoji: "🕳️", title: t.napkin, text: wiped ? t.napkinDone : t.napkinText, done: wiped, go },
+    { id: "cafe-watch", emoji: "☕", title: t.watch, text: closed ? t.watchDone : t.watchText, done: closed, locked: !wiped, go },
+    { id: "cafe-film", emoji: "🎬", title: t.film, text: filmSeen ? t.filmDone : t.filmText, done: filmSeen, locked: !closed, go },
+    { id: "cafe-pin", emoji: "📌", title: t.pin, text: pinned ? t.pinDone : t.pinText, done: pinned, locked: !filmSeen, go },
+  ];
+}
+
 /** His favourite film, at home: comes with the napkin of chapter 3, no last day. */
 function filmTasks(): CaseTask[] {
   if (!isFilmOpen()) return [];
@@ -460,6 +476,7 @@ function PrologueTasks() {
     ...(isMarketOpen() ? [{ title: chapterTitle(1), tasks: marketTasks() }] : []),
     ...(isPaperOpen() ? [{ title: chapterTitle(2), tasks: paperTasks() }] : []),
     ...(isCinemaOpen() ? [{ title: chapterTitle(3), tasks: cinemaTasks() }] : []),
+    ...(isCafeOpen() ? [{ title: chapterTitle(4), tasks: cafeTasks() }] : []),
   ];
   const main = chapters.flatMap((chapter) => chapter.tasks);
   const current = main.find((task) => !task.done && !task.locked);

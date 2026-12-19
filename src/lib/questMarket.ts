@@ -8,9 +8,12 @@ import {
   strangerWithSnapshot,
   tracePlaces,
 } from "../config/questMarket";
+import { questCafe } from "../config/questCafe";
 import { questCinema, withMovies } from "../config/questCinema";
 import { readCase } from "../storage/questCase";
+import { readCafe } from "../storage/questCafe";
 import { readCinema } from "../storage/questCinema";
+import { isCafeOpen } from "./questCafe";
 import { isCinemaOpen } from "./questCinema";
 import { openPupils } from "./questPupils";
 import { readPupil } from "../storage/questPupils";
@@ -74,6 +77,21 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
         opensLabel: questCinema.openPoster,
       }))
     : [];
+  // the place is on the napkin: no pin before the coffee is wiped off it
+  const { place } = questCafe;
+  const cafes: QuestPoint[] = place && isCafeOpen() && readCafe().wiped
+    ? [{
+        id: "chapter-cafe",
+        title: place.title,
+        lat: place.lat,
+        lon: place.lon,
+        emoji: "☕",
+        kind: "main",
+        task: questCafe.cityTask.replace("{where}", place.where),
+        opens: "questCafe",
+        opensLabel: questCafe.openWatch,
+      }]
+    : [];
   const pupilPoints: QuestPoint[] = openPupils().map((pupil) => ({
     id: pupil.id,
     title: pupil.task.title,
@@ -88,10 +106,11 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
   // the film is seen in one of them: both are done
   const cinemaDone = cinemaOpen && readCinema().tickets ? cinemas.map(({ id }) => id) : [];
   return {
-    points: [...questPoints, rynek, ...cinemas, ...pupilPoints, ...friends],
+    points: [...questPoints, rynek, ...cinemas, ...cafes, ...pupilPoints, ...friends],
     done: [
       ...(isMarketDone(market) ? [rynek.id] : []),
       ...cinemaDone,
+      ...(readCafe().closed ? cafes.map(({ id }) => id) : []),
       ...pupilPoints.filter(({ id }) => readPupil(id).played).map(({ id }) => id),
     ],
   };

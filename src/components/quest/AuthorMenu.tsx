@@ -1,16 +1,20 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useEscape } from "../../hooks/useEscape";
 import { appConfig } from "../../config/app";
 import { gnomeFriends } from "../../config/questGnomes";
 import { pupils } from "../../config/questPupils";
+import { questTram } from "../../config/questTram";
 import { navigate } from "../../hooks/useRoute";
 import { authorAnimations, type AuthorAnimation } from "../../lib/authorAnimations";
-import { isClockMoved } from "../../lib/authorClock";
+import { isClockMoved, realNow } from "../../lib/authorClock";
 import {
   authorDates,
+  kindOf,
+  sideTimes,
   storyDates,
-  undatedSideQuests,
   type AuthorDate,
+  type DateKind,
+  type SideTime,
 } from "../../lib/authorDates";
 import {
   currentMoment,
@@ -54,7 +58,7 @@ const TAB_KEY = "kotik.author.tab";
 const GNOME_KEY = "kotik.author.gnome";
 
 const tabs = [
-  { id: "main", title: "Основной квест" },
+  { id: "main", title: "Квест" },
   { id: "side", title: "Доп. квесты" },
   { id: "films", title: "Анимации" },
   { id: "dates", title: "Даты" },
@@ -69,6 +73,10 @@ const timeOf = (save: Save) =>
   format(save.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 const hourOf = (at: number) => format(at, { hour: "2-digit", minute: "2-digit" });
+
+const dayText = (at: number) => format(at, { day: "numeric", month: "long" });
+
+const heartsText = (count: number) => "♥".repeat(count) + "♡".repeat(5 - count);
 
 /** The dates that can be visited, and the last of them that has come. */
 function visited(dates: AuthorDate[]) {
@@ -203,6 +211,8 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
   };
   const choose = (id: TabId) => {
     window.sessionStorage.setItem(TAB_KEY, id);
+    // every tab opens from its top
+    document.querySelector(".author-menu")?.scrollTo(0, 0);
     setTab(id);
   };
 
@@ -227,11 +237,13 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
         {error ? <p role="alert">Не получилось. Обнови страницу и попробуй ещё раз.</p> : null}
       </div>
 
-      {tab === "dates" ? <Dates attempt={attempt} /> : null}
-      {tab === "main" ? <MainQuest inPrologue={inPrologue} attempt={attempt} /> : null}
-      {tab === "side" ? <SideQuests attempt={attempt} /> : null}
-      {tab === "films" ? <Films lastPlayed={lastPlayed} onPlay={onPlay} /> : null}
-      {tab === "saves" ? <Saves attempt={attempt} /> : null}
+      <div className="author-body">
+        {tab === "dates" ? <Dates attempt={attempt} /> : null}
+        {tab === "main" ? <MainQuest inPrologue={inPrologue} attempt={attempt} /> : null}
+        {tab === "side" ? <SideQuests attempt={attempt} /> : null}
+        {tab === "films" ? <Films lastPlayed={lastPlayed} onPlay={onPlay} /> : null}
+        {tab === "saves" ? <Saves attempt={attempt} /> : null}
+      </div>
     </div>
   );
 }
@@ -261,35 +273,39 @@ function Films({ lastPlayed, onPlay }: FilmsProps) {
         Прогресс не меняется. Во время показа слева есть кнопки: назад, ещё раз, дальше и меню.
       </p>
       {groups.map(({ chapter, side, items }) => {
-        const list = items.map((animation) => (
-          <button
-            key={animation.id}
-            type="button"
-            className={side ? "author-animation is-side" : "author-animation"}
-            aria-current={animation.id === lastPlayed ? "true" : undefined}
-            onClick={() => onPlay(animation)}
-          >
-            <i aria-hidden="true">▸</i>
-            <span>
-              {animation.title}
-              {animation.note ? <small>{animation.note}</small> : null}
-            </span>
-          </button>
-        ));
+        const list = (
+          <div className="author-card">
+            {items.map((animation) => (
+              <button
+                key={animation.id}
+                type="button"
+                className={side ? "author-animation is-side" : "author-animation"}
+                aria-current={animation.id === lastPlayed ? "true" : undefined}
+                onClick={() => onPlay(animation)}
+              >
+                <i aria-hidden="true">▶</i>
+                <span>
+                  {animation.title}
+                  {animation.note ? <small>{animation.note}</small> : null}
+                </span>
+              </button>
+            ))}
+          </div>
+        );
         if (!FOLDED.has(chapter)) {
           return (
-            <Fragment key={chapter}>
+            <section key={chapter}>
               <h3 className={side ? "is-side" : undefined}>{chapter}</h3>
               {list}
-            </Fragment>
+            </section>
           );
         }
         // closed by default; open when the one just played is inside
         return (
           <details key={chapter} className="author-fold" open={items.some(({ id }) => id === lastPlayed)}>
             <summary>
-              <h3>{chapter}</h3>
-              <small>{items.length}</small>
+              <b>{chapter}</b>
+              <span className="author-since">{items.length}</span>
             </summary>
             {list}
           </details>
@@ -301,22 +317,79 @@ function Films({ lastPlayed, onPlay }: FilmsProps) {
 
 type TabProps = { attempt: (action: Promise<unknown>) => void };
 
-function DateText({ date }: { date: AuthorDate }) {
+/** 2027-01-04, by the clock of Wrocław. */
+const dayKey = (at: number) =>
+  new Intl.DateTimeFormat("sv", { timeZone: appConfig.timeZone }).format(at);
+
+function leftText(from: string, to: string) {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+  if (days <= 0) return "сегодня";
+  if (days === 1) return "завтра";
+  const form = new Intl.PluralRules("ru").select(days);
+  return `через ${days} ${form === "one" ? "день" : form === "few" ? "дня" : "дней"}`;
+}
+
+/** A day with several things in it takes the colour of the first of these. */
+const kinds: { kind: DateKind; name: string }[] = [
+  { kind: "limited", name: "есть срок" },
+  { kind: "main", name: "главное" },
+  { kind: "side", name: "дополнительное" },
+  { kind: "other", name: "вне квеста" },
+];
+const kindsOf = (dates: AuthorDate[]) =>
+  kinds.filter(({ kind }) => dates.some((date) => kindOf(date) === kind));
+
+type MonthProps = {
+  /** 2027-01 */
+  month: string;
+  dates: AuthorDate[];
+  day: string | null;
+  onDay: (day: string | null) => void;
+};
+
+/** One month as on the wall: a coloured day leaves only its own events in the list. */
+function MonthGrid({ month, dates, day, onDay }: MonthProps) {
+  const [year, number] = month.split("-").map(Number);
+  const length = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  // Monday comes first
+  const skip = (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7;
+  const now = dayKey(Date.now());
+
   return (
-    <>
-      <span className="author-when">
-        <b>{format(date.at, { day: "numeric" })}</b>
-        {format(date.at, { weekday: "short" })}
-      </span>
-      <span className="author-what">
-        {date.title}
-        <small>
-          {date.wholeDay ? null : `${hourOf(date.at)}. `}
-          {date.note}
-          {date.draft ? " Дата предварительная." : null}
+    <div className="author-month">
+      {["пн", "вт", "ср", "чт", "пт", "сб", "вс"].map((name) => (
+        <small key={name} aria-hidden="true">
+          {name}
         </small>
-      </span>
-    </>
+      ))}
+      {Array.from({ length }, (_, i) => {
+        const key = `${month}-${String(i + 1).padStart(2, "0")}`;
+        const here = dates.filter((date) => dayKey(date.at) === key);
+        const style = i === 0 ? { gridColumnStart: skip + 1 } : undefined;
+        const current = key === now ? "date" : undefined;
+        if (!here.length) {
+          return (
+            <span key={key} style={style} aria-current={current}>
+              {i + 1}
+            </span>
+          );
+        }
+        return (
+          <button
+            key={key}
+            type="button"
+            style={style}
+            className={`is-${kindsOf(here)[0].kind}${here.every((date) => !date.hash) ? " is-plan" : ""}`}
+            aria-current={current}
+            aria-pressed={day === key}
+            aria-label={`${dayText(here[0].at)}: ${here.map(({ title }) => title).join(", ")}`}
+            onClick={() => onDay(day === key ? null : key)}
+          >
+            {i + 1}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -324,48 +397,153 @@ function Dates({ attempt }: TabProps) {
   const [dates] = useState(authorDates);
   const { open, index } = visited(dates);
   const current = open[index];
-  const month = (date: AuthorDate) => format(date.at, { month: "long", year: "numeric" });
-
-  useEffect(() => {
-    document.querySelector(".author-dates [aria-current]")?.scrollIntoView({ block: "nearest" });
-  }, []);
+  const moved = isClockMoved();
+  const months = [...new Set(dates.map((date) => dayKey(date.at).slice(0, 7)))];
+  const [month, setMonth] = useState(() => {
+    const now = dayKey(Date.now()).slice(0, 7);
+    return months.includes(now) ? now : months[0];
+  });
+  const [day, setDay] = useState<string | null>(null);
+  const inMonth = dates.filter((date) => dayKey(date.at).startsWith(month));
+  const shown = day ? inMonth.filter((date) => dayKey(date.at) === day) : inMonth;
+  const today = dayKey(realNow());
 
   return (
-    <div className="author-dates">
-      <button
-        type="button"
-        aria-current={isClockMoved() ? undefined : "date"}
-        disabled={!isClockMoved()}
-        onClick={() => attempt(returnToToday())}
-      >
-        Сегодня
-        <small>
-          {isClockMoved() ? "Вернуться. Прогресс станет таким, каким был." : "Ты здесь. Нажми на дату, чтобы попасть в тот день."}
-        </small>
-      </button>
-      {dates.map((date, i) => (
-        <Fragment key={date.id}>
-          {i === 0 || month(dates[i - 1]) !== month(date) ? <h3>{month(date)}</h3> : null}
-          {date.hash ? (
+    <>
+      <div className={`author-now${moved ? " is-moved" : ""}`}>
+        <b>{format(Date.now(), { day: "numeric", month: "long", weekday: "long" })}</b>
+        <p>
+          {moved
+            ? `Приложение живёт в этом дне, ${hourOf(Date.now())}.`
+            : "Это сегодня. Нажми на событие в списке, чтобы попасть в его день."}
+        </p>
+        {moved ? (
+          <button type="button" onClick={() => attempt(returnToToday())}>
+            Вернуться в сегодня
+            <small>Прогресс станет таким, каким был.</small>
+          </button>
+        ) : null}
+      </div>
+
+      {month ? (
+        <>
+          <div className="author-months">
+            {months.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={key === month}
+                onClick={() => {
+                  setMonth(key);
+                  setDay(null);
+                }}
+              >
+                {format(Date.parse(`${key}-15`), { month: "long" })}
+              </button>
+            ))}
+          </div>
+          <MonthGrid month={month} dates={inMonth} day={day} onDay={setDay} />
+          <p className="author-legend">
+            {kindsOf(inMonth).map(({ kind, name }) => (
+              <span key={kind} className={`is-${kind}`}>
+                {name}
+              </span>
+            ))}
+          </p>
+        </>
+      ) : null}
+      {day ? (
+        <button type="button" className="author-whole" onClick={() => setDay(null)}>
+          Показать весь месяц
+        </button>
+      ) : null}
+
+      <div className="author-days">
+        {shown.map((date, i) => {
+          const key = dayKey(date.at);
+          const again = i > 0 && dayKey(shown[i - 1].at) === key;
+          const body = (
+            <>
+              {again ? (
+                <span />
+              ) : (
+                <span className="author-when">
+                  <b>{format(date.at, { day: "numeric" })}</b>
+                  {format(date.at, { weekday: "short" })}
+                </span>
+              )}
+              <span>
+                {date.title}
+                <small className="author-left">
+                  {leftText(today, key)}
+                  {date.wholeDay ? null : `, ${hourOf(date.at)}`}
+                  {date.draft ? ", дата предварительная" : null}
+                </small>
+                {date.note ? <small>{date.note}</small> : null}
+              </span>
+            </>
+          );
+          const look = `author-date is-${kindOf(date)}${again ? " is-same-day" : ""}`;
+          return date.hash ? (
             <button
+              key={date.id}
               type="button"
-              className="author-date"
+              className={look}
               aria-current={date === current ? "date" : undefined}
               onClick={() => attempt(travelTo(date))}
             >
-              <DateText date={date} />
+              {body}
+              <i aria-hidden="true">›</i>
             </button>
           ) : (
-            <div className="author-date is-plan">
-              <DateText date={date} />
+            <div key={date.id} className={`${look} is-plan`}>
+              {body}
             </div>
-          )}
-        </Fragment>
+          );
+        })}
+      </div>
+      {shown.some((date) => !date.hash) ? (
+        <p className="author-hint">Пунктиром — то, что есть только в сюжете: открывать там пока нечего.</p>
+      ) : null}
+    </>
+  );
+}
+
+type StagesProps = {
+  stages: { title: string; hearts?: number }[];
+  /** Where she is now: an index, outside of the list when it is not here. */
+  current: number | null;
+  onPick: (index: number) => void;
+};
+
+/** The stages of one quest, one after another on a thread. */
+function Stages({ stages, current, onPick }: StagesProps) {
+  return (
+    <div className="author-stages">
+      {stages.map(({ title, hearts }, i) => (
+        <button
+          key={title}
+          type="button"
+          className={current !== null && i < current ? "is-done" : undefined}
+          aria-current={i === current ? "step" : undefined}
+          onClick={() => onPick(i)}
+        >
+          <span>
+            {title}
+            {i === current ? <small>Ты здесь. Нажми, чтобы начать этот момент заново.</small> : null}
+          </span>
+          {hearts ? (
+            <em role="img" aria-label={`Сердечек: ${hearts}`}>
+              {heartsText(hearts)}
+            </em>
+          ) : null}
+        </button>
       ))}
-      <p className="author-hint">Пунктиром — то, что есть только в сюжете: открывать там пока нечего.</p>
     </div>
   );
 }
+
+const chapters = [...new Set(moments.map(({ chapter }) => chapter))];
 
 function MainQuest({ inPrologue, attempt }: TabProps & { inPrologue: boolean }) {
   const [current] = useState(() => (inPrologue ? 0 : Math.max(currentMoment(), 1)));
@@ -389,7 +567,7 @@ function MainQuest({ inPrologue, attempt }: TabProps & { inPrologue: boolean }) 
         </button>
         <button
           type="button"
-          className="is-main"
+          className="author-go"
           disabled={!after}
           onClick={() => attempt(jumpTo(current + 1))}
         >
@@ -397,79 +575,119 @@ function MainQuest({ inPrologue, attempt }: TabProps & { inPrologue: boolean }) 
           {after ? <small>{momentName(after)}</small> : null}
         </button>
       </div>
-      {moments.map((moment, i) => (
-        <Fragment key={moment.id}>
-          {moment.chapter !== moments[i - 1]?.chapter ? <h3>{moment.chapter}</h3> : null}
-          <button
-            type="button"
-            className={`author-moment${i < current ? " is-done" : ""}`}
-            aria-current={i === current ? "step" : undefined}
-            onClick={() => attempt(jumpTo(i))}
-          >
-            <i aria-hidden="true">{i < current ? "✓" : i === current ? "●" : "○"}</i>
-            <span>
-              {moment.title}
-              {i === current ? <small>Ты здесь. Нажми, чтобы начать этот момент заново.</small> : null}
-            </span>
-          </button>
-        </Fragment>
-      ))}
+      {chapters.map((chapter) => {
+        const start = moments.findIndex((moment) => moment.chapter === chapter);
+        return (
+          <section key={chapter}>
+            <h3>{chapter}</h3>
+            <div className="author-card">
+              <Stages
+                stages={moments.filter((moment) => moment.chapter === chapter)}
+                current={current - start}
+                onPick={(i) => attempt(jumpTo(start + i))}
+              />
+            </div>
+          </section>
+        );
+      })}
       <p className="author-hint">
         Гномов эти переходы не трогают. Только если вернуться в главу 1 или раньше, гномы начнутся
         сначала.
       </p>
-      <h3>Пока только в сюжете</h3>
-      <Plans side={false} />
+      <section>
+        <h3>Пока только в сюжете</h3>
+        <div className="author-card author-plans">
+          {storyDates().map((date) => (
+            <p key={date.id}>
+              {date.title}
+              <small>
+                {dayText(date.at)}
+                {date.draft ? ", дата предварительная" : null}
+              </small>
+            </p>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
 
-/** What the plot has and the app does not. */
-function Plans({ side }: { side: boolean }) {
+/** One side quest: its name and when it opens; the rest only when unfolded. */
+function Quest({ title, time, children }: { title: string; time: SideTime; children: ReactNode }) {
+  return (
+    <details className={`author-fold${time.until ? " is-limited" : ""}`} name="author-side">
+      <summary>
+        <b>{title}</b>
+        <span className="author-since">
+          {time.from ? `с ${dayText(time.from)}` : time.after}
+          {/* the last day she still has, not the midnight after it */}
+          {time.until ? <strong>до {dayText(time.until - 1)}</strong> : null}
+        </span>
+      </summary>
+      <p className="author-hint">{time.note}</p>
+      {children}
+    </details>
+  );
+}
+
+/** Every side quest, folded, in the order they open. The main quest stays where it is. */
+function SideQuests({ attempt }: TabProps) {
+  const [times] = useState(sideTimes);
+  const [tramAt] = useState(tramStage);
+  const [yadvigaAt] = useState(yadvigaStage);
+  const [filmAt] = useState(filmStep);
+  const [pupilsAt] = useState(() => pupils.map((p) => pupilStage(p.id)));
+
   return (
     <>
-      {storyDates()
-        .filter((date) => Boolean(date.side) === side)
-        .map((date) => (
-          <div key={date.id} className="author-date is-plan">
-            <span>
-              {date.title}
-              <small>
-                {format(date.at, { day: "numeric", month: "long" })}
-                {date.draft ? ", дата предварительная" : null}
-              </small>
-            </span>
-          </div>
-        ))}
-      {side
-        ? undatedSideQuests.map(({ title, note }) => (
-            <div key={title} className="author-date is-plan">
-              <span>
-                {title}
-                <small>{note}</small>
-              </span>
-            </div>
-          ))
-        : null}
+      <Quest title="Гномы" time={times.gnomes}>
+        <Gnomes attempt={attempt} />
+      </Quest>
+
+      <Quest title={questTram.title} time={times.tram}>
+        {tramAt === null ? <p className="author-hint">Рейс ушёл: сейчас уже после 31 декабря.</p> : null}
+        <Stages stages={tramStages} current={tramAt} onPick={(i) => attempt(setTram(i))} />
+        <p className="author-hint">
+          Глава 1 и газета засчитаются, если ещё не пройдены. Как рейс уходит, видно на вкладке
+          «Даты»: 1 января.
+        </p>
+      </Quest>
+
+      <Quest title="Секретный ингредиент" time={times.yadviga}>
+        <Stages stages={yadvigaStages} current={yadvigaAt} onPick={(i) => attempt(setYadviga(i))} />
+      </Quest>
+
+      <Quest title="Его любимый фильм" time={times.film}>
+        <Stages stages={filmSteps} current={filmAt} onPick={(i) => attempt(setFilm(i))} />
+        <p className="author-hint">
+          Глава 3 засчитается, если ещё не пройдена. Цифры на пустой странице можно прочитать после
+          урока Гоши.
+        </p>
+      </Quest>
+
+      {pupils.map((pupil, k) => (
+        <Quest key={pupil.id} title={pupil.task.title} time={times.pupil(pupil)}>
+          <Stages stages={pupilStages} current={pupilsAt[k]} onPick={(i) => attempt(setPupil(pupil.id, i))} />
+          <p className="author-hint">
+            Код на карточке: {pupil.code}. Глава 2 засчитается, если ещё не пройдена; лицей откроется
+            раньше даты.
+          </p>
+        </Quest>
+      ))}
     </>
   );
 }
 
 const ALL = "all";
-const heartsText = (count: number) => "♥".repeat(count) + "♡".repeat(5 - count);
 
-/** Pick one gnome or all of them, then the stage. The main quest stays where it is. */
-function SideQuests({ attempt }: TabProps) {
+/** Pick one gnome or all of them, then the stage. */
+function Gnomes({ attempt }: TabProps) {
   const [gnomes] = useState(() =>
     gnomeFriends.map((gnome) => {
       const stage = gnomeStage(gnome.id);
       return { ...gnome, stage, hearts: stage >= 2 ? readGnome(gnome.id).hearts : null };
     }),
   );
-  const [tramAt] = useState(tramStage);
-  const [yadvigaAt] = useState(yadvigaStage);
-  const [filmAt] = useState(filmStep);
-  const [pupilsAt] = useState(() => pupils.map((p) => pupilStage(p.id)));
   const [picked, setPicked] = useState(() => window.sessionStorage.getItem(GNOME_KEY) ?? ALL);
   const one = gnomes.find((gnome) => gnome.id === picked);
   const chosen = one ? [one] : gnomes;
@@ -482,76 +700,6 @@ function SideQuests({ attempt }: TabProps) {
 
   return (
     <>
-      <h3>Случайный маршрут</h3>
-      {tramAt === null ? <p className="author-hint">Рейс ушёл: сейчас уже после 31 декабря.</p> : null}
-      {tramStages.map((stage, i) => (
-        <button
-          key={stage.title}
-          type="button"
-          className="author-stage"
-          aria-current={tramAt === i ? "step" : undefined}
-          onClick={() => attempt(setTram(i))}
-        >
-          {stage.title}
-        </button>
-      ))}
-      <p className="author-hint">
-        Глава 1 и газета засчитаются, если ещё не пройдены. Как рейс уходит, видно на вкладке
-        «Даты»: 1 января.
-      </p>
-
-      <h3>Секретный ингредиент</h3>
-      {yadvigaStages.map((stage, i) => (
-        <button
-          key={stage.title}
-          type="button"
-          className="author-stage"
-          aria-current={yadvigaAt === i ? "step" : undefined}
-          onClick={() => attempt(setYadviga(i))}
-        >
-          {stage.title}
-        </button>
-      ))}
-
-      <h3>Его любимый фильм</h3>
-      {filmSteps.map((step, i) => (
-        <button
-          key={step.title}
-          type="button"
-          className="author-stage"
-          aria-current={filmAt === i ? "step" : undefined}
-          onClick={() => attempt(setFilm(i))}
-        >
-          {step.title}
-        </button>
-      ))}
-      <p className="author-hint">
-        Глава 3 засчитается, если ещё не пройдена. Цифры на пустой странице можно прочитать после
-        урока Гоши.
-      </p>
-
-      {pupils.map((pupil, k) => (
-        <Fragment key={pupil.id}>
-          <h3>{pupil.task.title}</h3>
-          {pupilStages.map((stage, i) => (
-            <button
-              key={stage.title}
-              type="button"
-              className="author-stage"
-              aria-current={pupilsAt[k] === i ? "step" : undefined}
-              onClick={() => attempt(setPupil(pupil.id, i))}
-            >
-              {stage.title}
-            </button>
-          ))}
-          <p className="author-hint">
-            Код на карточке: {pupil.code}. Глава 2 засчитается, если ещё не пройдена; лицей откроется
-            раньше даты.
-          </p>
-        </Fragment>
-      ))}
-
-      <h3>Гномы</h3>
       <p className="author-hint">
         Найдено {gnomes.filter((gnome) => gnome.stage >= 2).length} из {gnomes.length}, друзей{" "}
         {gnomes.filter((gnome) => gnome.stage === 5).length}. Выбери гнома, потом этап.
@@ -581,29 +729,15 @@ function SideQuests({ attempt }: TabProps) {
       </div>
 
       <h3>{one ? `${one.title}, ${one.district}` : `Все гномы: ${gnomes.length}`}</h3>
-      {gnomeStages.map((stage, i) => (
-        <button
-          key={stage.title}
-          type="button"
-          className="author-stage"
-          aria-current={same && chosen[0].stage === i ? "step" : undefined}
-          onClick={() => attempt(setGnomes(chosen.map((gnome) => gnome.id), i))}
-        >
-          {stage.title}
-          {stage.hearts ? (
-            <span role="img" aria-label={`Сердечек: ${stage.hearts}`}>
-              {heartsText(stage.hearts)}
-            </span>
-          ) : null}
-        </button>
-      ))}
+      <Stages
+        stages={gnomeStages}
+        current={same ? chosen[0].stage : null}
+        onPick={(i) => attempt(setGnomes(chosen.map((gnome) => gnome.id), i))}
+      />
       <p className="author-hint">
         Основной квест останется на месте. Если глава 1 ещё не пройдена, она засчитается: без неё
         гномов нет на карте.
       </p>
-
-      <h3>Пока только в сюжете</h3>
-      <Plans side />
     </>
   );
 }
@@ -624,34 +758,42 @@ function Saves({ attempt }: TabProps) {
 
   return (
     <>
-      <button type="button" onClick={() => attempt(saveMoment("own").then(setOwn))}>
+      <button type="button" className="author-go" onClick={() => attempt(saveMoment("own").then(setOwn))}>
         Запомнить этот момент
       </button>
-      {own ? (
-        <button type="button" onClick={() => attempt(restoreSave("own"))}>
-          Вернуться к нему
-          <small>
-            {own.title}, {timeOf(own)}
-          </small>
-        </button>
-      ) : null}
-      {undo ? (
-        <button type="button" onClick={() => attempt(restoreSave("undo"))}>
-          Отменить последний переход
-          <small>
-            {undo.title}, {timeOf(undo)}
-          </small>
-        </button>
+      {own || undo ? (
+        <div className="author-card">
+          {own ? (
+            <button type="button" onClick={() => attempt(restoreSave("own"))}>
+              Вернуться к нему
+              <small>
+                {own.title}, {timeOf(own)}
+              </small>
+            </button>
+          ) : null}
+          {undo ? (
+            <button type="button" onClick={() => attempt(restoreSave("undo"))}>
+              Отменить последний переход
+              <small>
+                {undo.title}, {timeOf(undo)}
+              </small>
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
-      <h3>Ещё</h3>
-      <a href={STATUS_PAGE} target="_blank" rel="noreferrer">
-        Где мы сейчас ↗
-      </a>
-      <button type="button" onClick={() => attempt(resetQuest())}>
-        Начать всё сначала
-        <small>И основной квест, и гномов. Это можно отменить.</small>
-      </button>
+      <section>
+        <h3>Ещё</h3>
+        <div className="author-card">
+          <a href={STATUS_PAGE} target="_blank" rel="noreferrer">
+            Где мы сейчас ↗
+          </a>
+          <button type="button" onClick={() => attempt(resetQuest())}>
+            Начать всё сначала
+            <small>И основной квест, и гномов. Это можно отменить.</small>
+          </button>
+        </div>
+      </section>
     </>
   );
 }

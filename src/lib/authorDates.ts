@@ -1,9 +1,10 @@
 import { afterTasteTwo, chapterTitle } from "../config/questChapters";
 import { appConfig } from "../config/app";
 import { plannedEvents } from "../config/events";
+import { questCafe } from "../config/questCafe";
 import { questCinema } from "../config/questCinema";
 import { questPaper } from "../config/questPaper";
-import { pupils } from "../config/questPupils";
+import { pupils, type Pupil } from "../config/questPupils";
 import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
 import { getBusiDays } from "../time/busiDays";
@@ -23,17 +24,33 @@ export type AuthorDate = {
   /** Where the app opens on that day. Without it the date is only in the plot so far. */
   hash?: string;
   /** What is done in the quest by then; nothing while the quest is shut. */
-  needs?: "chapter1" | "paperSent" | "chapter2";
+  needs?: "chapter1" | "paperSent" | "chapter2" | "chapter3";
   /** Not confirmed by the author yet. */
   draft?: boolean;
   /** A side quest, not a chapter. */
   side?: boolean;
+  /** Too late after it: red. */
+  limited?: boolean;
+  /** Not the quest: the survey and the other events. */
+  outside?: boolean;
   /** The plot names only the day, not the hour. */
   wholeDay?: boolean;
 };
 
+export type DateKind = "main" | "side" | "limited" | "other";
+
+export const kindOf = ({ limited, side, outside }: AuthorDate): DateKind =>
+  limited ? "limited" : side ? "side" : outside ? "other" : "main";
+
 const at = (wall: string) => wallStringToUtcMs(wall, appConfig.timeZone);
 const hash = (route: Route) => hrefFor(route).slice(1);
+
+/** The finished newspaper comes the morning after the first evening, if it is sent at once. */
+function paperBack(opensAt: string): number {
+  const morning = new Date(Date.parse(`${opensAt.slice(0, 10)}T12:00:00Z`) + 86_400_000);
+  const hour = String(questPaper.morningHour).padStart(2, "0");
+  return at(`${morning.toISOString().slice(0, 10)}T${hour}:00:00`);
+}
 
 function appDates(): AuthorDate[] {
   const dates: AuthorDate[] = getBusiDays(realNow(), appConfig.timeZone)
@@ -44,6 +61,7 @@ function appDates(): AuthorDate[] {
       title: `Вопрос анкеты ${day.day}`,
       note: day.day === 20 ? "Последний. После ответа в событиях открывается сюрприз." : undefined,
       hash: hash({ name: "busiDays" }),
+      outside: true,
     }));
 
   for (const event of plannedEvents) {
@@ -54,6 +72,7 @@ function appDates(): AuthorDate[] {
         title: event.look === "mystery" ? "Открывается квест" : event.title,
         note: event.look === "mystery" ? "Баннер «Что-то особенное» и кнопка «Начать»." : undefined,
         hash: hash({ name: "home" }),
+        outside: event.look !== "mystery",
       });
     } else if (event.date) {
       dates.push({
@@ -62,25 +81,23 @@ function appDates(): AuthorDate[] {
         title: event.title,
         note: "Главный баннер в событиях.",
         hash: hash({ name: "events" }),
+        outside: true,
       });
     }
   }
 
   if (questPaper.opensAt) {
-    const opens = at(questPaper.opensAt);
     dates.push({
       id: "paper",
-      at: opens,
+      at: at(questPaper.opensAt),
       title: `${chapterTitle(2)} (${questPaper.title})`,
       note: "Приходит письмо из редакции.",
       hash: hash({ name: "quest" }),
       needs: "chapter1",
     });
-    const morning = new Date(Date.parse(`${questPaper.opensAt.slice(0, 10)}T12:00:00Z`) + 86_400_000);
-    const hour = String(questPaper.morningHour).padStart(2, "0");
     dates.push({
       id: "paper-back",
-      at: at(`${morning.toISOString().slice(0, 10)}T${hour}:00:00`),
+      at: paperBack(questPaper.opensAt),
       title: "Приходит готовая газета",
       note: "Если отправить её в первый же вечер.",
       hash: hash({ name: "home" }),
@@ -95,6 +112,14 @@ function appDates(): AuthorDate[] {
     hash: hash({ name: "questTasks" }),
     needs: "chapter2",
   });
+  dates.push({
+    id: "cafe",
+    at: at(questCafe.opensAt),
+    title: `${chapterTitle(4)} (${questCafe.title})`,
+    note: "Новых следов нет. Засада в кофейне, вечером анимация.",
+    hash: hash({ name: "questTasks" }),
+    needs: "chapter3",
+  });
   for (const pupil of pupils) {
     dates.push({
       id: `pupil-${pupil.id}`,
@@ -106,7 +131,7 @@ function appDates(): AuthorDate[] {
       side: true,
     });
   }
-  const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true };
+  const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true, limited: true };
   dates.push(
     {
       ...tram,
@@ -136,7 +161,6 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 });
 
 export const storyDates = (): AuthorDate[] => [
-  story("2027-01-17", `${chapterTitle(4)} (Кофейня)`, { draft: true }),
   story("2027-01-21", `«${afterTasteTwo}» и взлом «Эндокарп»`, { draft: true }),
   story("2027-01-30", `${chapterTitle(5)} (Пластилин)`, { draft: true }),
   story("2027-02-12", `${chapterTitle(6)}: вопросы к ужину`, { draft: true }),
@@ -144,10 +168,42 @@ export const storyDates = (): AuthorDate[] => [
   story("2027-02-19", `${chapterTitle(7)} (Суд)`, { draft: true }),
 ];
 
-/** Side quests of the plot that have no day of their own. */
-export const undatedSideQuests = [
-  { title: "Его любимый фильм", note: "Открывается, когда салфетка на доске. Лучше до 17 января: в сцене спойлер названия главы 4." },
-];
+/** When a side quest opens: a day, or only what must be done before it. */
+export type SideTime = {
+  /** Not earlier than this. */
+  from?: number;
+  /** Instead of the day, when there is none. */
+  after?: string;
+  /** Too late from this moment on. */
+  until?: number;
+  note: string;
+};
+
+/** Новый доп. квест — новая строка здесь и на вкладке «Доп. квесты» в AuthorMenu. */
+export function sideTimes() {
+  const ads: Partial<SideTime> = questPaper.opensAt
+    ? { from: paperBack(questPaper.opensAt) }
+    : { after: "после газеты" };
+  const gnomes: SideTime = { after: "после главы 1", note: "Метки появляются на карте, когда пройдена глава 1." };
+  const tram: SideTime = {
+    ...ads,
+    until: at(questTram.until),
+    note: "Объявление в готовой газете: она приходит утром после отправки. Кто не сел в трамвай до полуночи 31 декабря, остался без билета.",
+  };
+  const yadviga: SideTime = {
+    ...ads,
+    note: "Объявление в готовой газете: она приходит утром после отправки. Срока нет.",
+  };
+  const film: SideTime = {
+    from: at(questCinema.opensAt),
+    note: "Открывается, когда салфетка из главы 3 висит на доске. Лучше до 17 января: в сцене спойлер названия главы 4.",
+  };
+  const pupil = ({ opensAt }: Pupil): SideTime => ({
+    from: at(opensAt),
+    note: "В этот день, если пройдена глава 2. Срока нет.",
+  });
+  return { gnomes, tram, yadviga, film, pupil };
+}
 
 /** Everything after the real today, nearest first. */
 export const authorDates = (): AuthorDate[] =>

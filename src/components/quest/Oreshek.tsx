@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { helperConfig as t } from "../../config/questHelper";
 import { navigate } from "../../hooks/useRoute";
-import { cinemaCall } from "../../lib/questCinema";
+import { chapterCall } from "../../lib/questCafe";
 import { formatLeft, type PointStatus } from "../../lib/questStatus";
 import { OreshekSprite } from "./OreshekSprite";
 import "../../styles/quest-helper.css";
@@ -197,13 +197,13 @@ export function OreshekGuide({ statuses, onShow }: GuideProps) {
   }, [onMap]);
 
   // an open chapter comes before every mark on the map, the urgent ones too
-  const chapter = cinemaCall();
+  const chapter = chapterCall();
   const advice = chapter ? { text: chapter.text } : advise(statuses);
   const next = () => setLine(((line ?? -1) + 1) % (t.chatter.length + 1));
   const answers: Answer[] = [{ text: t.next, onClick: next }];
   const pointId = advice.pointId;
   if (line === 0 && chapter) {
-    answers.unshift({ text: chapter.answer, onClick: () => navigate({ name: "questCinema" }) });
+    answers.unshift({ text: chapter.answer, onClick: () => navigate(chapter.route) });
   } else if (line === 0 && onShow && pointId) {
     answers.unshift({ text: t.show, onClick: () => onShow(pointId) });
   }

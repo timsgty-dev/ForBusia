@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { questCase, type ShotId } from "../../config/questCase";
 import { chapterTitle } from "../../config/questChapters";
 import { questMarket } from "../../config/questMarket";
+import { questCafe } from "../../config/questCafe";
 import { questCinema } from "../../config/questCinema";
 import { questPaper } from "../../config/questPaper";
 import { questTram } from "../../config/questTram";
@@ -9,7 +10,8 @@ import { questYadviga } from "../../config/questYadviga";
 import { navigate } from "../../hooks/useRoute";
 import { useTicker } from "../../hooks/useTicker";
 import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
-import { cinemaCall, isCinemaOpen } from "../../lib/questCinema";
+import { chapterCall, isCafeOpen } from "../../lib/questCafe";
+import { isCinemaOpen } from "../../lib/questCinema";
 import { filmCall } from "../../lib/questFilm";
 import { isPaperOpen } from "../../lib/questPaper";
 import { isTramMissed } from "../../lib/questTram";
@@ -52,6 +54,8 @@ function paperTrail(): Trail {
     if (!readYadviga().bakedAt) {
       return { text: questYadviga.nut, answer: go(questYadviga.nutAnswer, "questYadviga"), quiet: true };
     }
+    // cafeCall is silent by now: the chapter is either shut or done
+    if (isCafeOpen()) return { text: questCafe.nut.finished };
     return { text: isCinemaOpen() ? questCinema.nut.finished : questPaper.finished };
   }
   if (sent && !filmSeen) return { text: questPaper.peekNut, answer: go(questPaper.peekAnswer) };
@@ -66,12 +70,12 @@ function paperTrail(): Trail {
 /** What he says after the tutorial; with an answer it is a new trail. */
 function currentTrail(): Trail {
   // a new chapter comes before everything left over from the old ones
-  const cinema = cinemaCall();
-  if (cinema) {
+  const call = chapterCall();
+  if (call) {
     return {
-      text: cinema.text,
-      answer: { text: cinema.answer, onClick: () => navigate({ name: "questCinema" }) },
-      chapter: 3,
+      text: call.text,
+      answer: { text: call.answer, onClick: () => navigate(call.route) },
+      chapter: call.chapter,
     };
   }
   if (isPaperOpen()) return paperTrail();
@@ -91,17 +95,20 @@ export function OreshekTutorial({ step, error, onStep, onShoot }: Props) {
   const [open, setOpen] = useState(step !== "done" || Boolean(trail.answer && !trail.quiet));
   const [paperOpen, setPaperOpen] = useState(isPaperOpen);
   const [cinemaOpen, setCinemaOpen] = useState(isCinemaOpen);
+  const [cafeOpen, setCafeOpen] = useState(isCafeOpen);
   const nowMs = useTicker(15_000);
   useEffect(() => {
     // the letter, or the next chapter, has come while she was looking at the board
     const paperCame = !paperOpen && isPaperOpen();
     const cinemaCame = !cinemaOpen && isCinemaOpen();
-    if (!paperCame && !cinemaCame) return;
+    const cafeCame = !cafeOpen && isCafeOpen();
+    if (!paperCame && !cinemaCame && !cafeCame) return;
     setPaperOpen(isPaperOpen());
     setCinemaOpen(isCinemaOpen());
+    setCafeOpen(isCafeOpen());
     setTrail(currentTrail());
     setOpen(true);
-  }, [nowMs, paperOpen, cinemaOpen]);
+  }, [nowMs, paperOpen, cinemaOpen, cafeOpen]);
   const go = (text: string, next: CaseStep): Answer => ({ text, onClick: () => onStep(next) });
   const shoot = (shot: ShotId): Answer => ({ text: t.shoot, onClick: () => onShoot(shot) });
   const toChat: Answer = {

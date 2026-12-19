@@ -5,6 +5,7 @@ import { holdQuestMusic } from "../lib/questMusic";
 import "../styles/quest.css";
 import "../styles/quest-noir.css";
 import "../styles/quest-gnomes.css";
+import { QuestCafeScreen } from "./QuestCafeScreen";
 import { QuestChatScreen } from "./QuestChatScreen";
 import { QuestCinemaScreen } from "./QuestCinemaScreen";
 import { QuestChatsScreen } from "./QuestChatsScreen";
@@ -41,6 +42,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestTramScreen />;
     case "questCinema":
       return <QuestCinemaScreen />;
+    case "questCafe":
+      return <QuestCafeScreen />;
     case "questTasks":
       return <QuestTasksScreen />;
     case "questChats":

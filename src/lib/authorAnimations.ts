@@ -63,4 +63,5 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "yadvigaFilm", chapter: "Доп. задание «Секретный ингредиент»", side: true, title: "Фильм «Одолжил»", note: "Перед запиской Ядвиги на доске." },
   { id: "cinemaFilm", chapter: chapterTitle(3), title: "Фильм «После титров»", note: "После фото билетов. Своя музыка, озвучка: рассказчик, он и гном." },
   { id: "scenarist", chapter: "Доп. задание «Его любимый фильм»", side: true, title: "Сцена «Сценарист»", note: "После просмотра его любимого фильма и вскрытых прогнозов. Спойлер названия главы 4." },
+  { id: "gnomesFilm", chapter: chapterTitle(4), title: "Фильм «Гномы гадают»", note: "После засады, дома. Своя музыка и голоса. Часть «Перед бурей» ещё не добавлена." },
 ];

@@ -73,3 +73,15 @@ export function ScenaristFilm(props: ComponentProps<typeof Scenarist>) {
     </Suspense>
   );
 }
+
+const loadGnomes = () => import("./GnomesFilm");
+export const preloadGnomesFilmCode = ahead(loadGnomes);
+const Gnomes = lazy(() => loadGnomes().then((m) => ({ default: m.GnomesFilm })));
+
+export function GnomesFilm(props: ComponentProps<typeof Gnomes>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Gnomes {...props} />
+    </Suspense>
+  );
+}

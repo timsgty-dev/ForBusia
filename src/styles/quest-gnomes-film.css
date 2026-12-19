@@ -1,0 +1,14 @@
+/* The words of «Гномы гадают», over the look of "cinema": the crowd shouts, Papa is heavy, the dark voice whispers. */
+.gnomes-film .pe-words p { text-shadow: 0 2px 8px #000, 0 0 22px #000, 0 0 44px #000; }
+.gnomes-film .pe-words .is-crowd, .gnomes-film .pe-words .is-crowd2 { color: #ffd795; font: 700 clamp(1.3rem, 5.6vw, 2rem) / 1.25 "PT Serif", Georgia, serif; }
+.gnomes-film .pe-words .is-crowd { transform: rotate(-1.6deg) translateX(-3%); }
+.gnomes-film .pe-words .is-crowd2 { color: #f6b98a; transform: rotate(1.4deg) translateX(3%); }
+.gnomes-film .pe-words .is-crowd span, .gnomes-film .pe-words .is-crowd2 span { animation: cn-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(var(--i) * 45ms); }
+.gnomes-film .pe-words .is-crowd::after, .gnomes-film .pe-words .is-crowd2::after { display: none; }
+.gnomes-film .pe-words .is-papa { color: #ffe9c2; font: 400 clamp(1.5rem, 6.6vw, 2.4rem) / 1.2 "Yeseva One", Georgia, serif; }
+.gnomes-film .pe-words .is-dark { color: #e9dccb; font: italic 400 clamp(1.4rem, 6vw, 2.2rem) / 1.3 "PT Serif", Georgia, serif; letter-spacing: 0.04em; }
+.gnomes-film .pe-words .is-dark span { animation-duration: 1.5s; }
+.gnomes-film .pe-words .is-dark::after { background: linear-gradient(90deg, transparent, #b4141f, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .gnomes-film .pe-words p span { animation: none; }
+}

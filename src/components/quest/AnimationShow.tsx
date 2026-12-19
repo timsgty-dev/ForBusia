@@ -11,6 +11,7 @@ import { sampleMarket, samplePaper } from "../../lib/questMoments";
 import { silenceQuestMusic } from "../../lib/questMusic";
 import { sfxWhoosh } from "../../lib/sfx";
 import { playSnowmen } from "../../lib/snowmenSounds";
+import { readCafe } from "../../storage/questCafe";
 import { EventsScreen } from "../../screens/EventsScreen";
 import { HomeScreen } from "../../screens/HomeScreen";
 import { MysteryScreen } from "../../screens/MysteryScreen";
@@ -19,7 +20,7 @@ import { HomeEventCard } from "../home/HomeEventCard";
 import { SnowmenRun } from "../home/SnowmenRun";
 import { SurveyFinale } from "../SurveyFinale";
 import { Decoding } from "./Decoding";
-import { CinemaFilm, FlashFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
 import { PaperEditing } from "./PaperEditing";
@@ -130,6 +131,8 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <CinemaFilm onFinish={onDone} onClose={onDone} />;
     case "scenarist":
       return <ScenaristFilm onFinish={onDone} onClose={onDone} />;
+    case "gnomesFilm":
+      return <Gnomes onDone={onDone} />;
     case "tramFilm":
       return <TramFilm onFinish={onDone} onClose={onDone} />;
     case "yadvigaFilm":
@@ -238,6 +241,13 @@ function Lab({ onDone }: Done) {
 function Flash({ onDone }: Done) {
   const [{ photos }] = useState(sampleMarket);
   return <FlashFilm photos={photos} onFinish={onDone} onClose={onDone} />;
+}
+
+/** With her own photos if there are any. */
+function Gnomes({ onDone }: Done) {
+  const [{ photos }] = useState(sampleMarket);
+  const [{ chair }] = useState(readCafe);
+  return <GnomesFilm chair={chair} square={Object.values(photos)} onFinish={onDone} onClose={onDone} />;
 }
 
 function Kitchen({ onDone }: Done) {
