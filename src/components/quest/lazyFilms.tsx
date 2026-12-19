@@ -61,3 +61,15 @@ export function CinemaFilm(props: ComponentProps<typeof Cinema>) {
     </Suspense>
   );
 }
+
+const loadScenarist = () => import("./ScenaristFilm");
+export const preloadScenaristFilmCode = ahead(loadScenarist);
+const Scenarist = lazy(() => loadScenarist().then((m) => ({ default: m.ScenaristFilm })));
+
+export function ScenaristFilm(props: ComponentProps<typeof Scenarist>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Scenarist {...props} />
+    </Suspense>
+  );
+}

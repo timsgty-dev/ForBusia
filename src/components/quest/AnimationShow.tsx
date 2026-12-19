@@ -18,7 +18,7 @@ import { HomeEventCard } from "../home/HomeEventCard";
 import { SnowmenRun } from "../home/SnowmenRun";
 import { SurveyFinale } from "../SurveyFinale";
 import { Decoding } from "./Decoding";
-import { CinemaFilm, FlashFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { CinemaFilm, FlashFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
 import { PaperEditing } from "./PaperEditing";
@@ -133,6 +133,8 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <Tickets onDone={onDone} />;
     case "cinemaFilm":
       return <CinemaFilm onFinish={onDone} onClose={onDone} />;
+    case "scenarist":
+      return <ScenaristFilm onFinish={onDone} onClose={onDone} />;
     case "tramFilm":
       return <TramFilm onFinish={onDone} onClose={onDone} />;
     case "yadvigaFilm":

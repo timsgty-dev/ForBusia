@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Мои дела</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" />
+<style>
+:root { --snow: #e9eff8; --card: #fff; --ink: #1b2747; --soft: #55628a; --line: #d3ddec; --red: #b3202f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--snow); color: var(--ink); font: 400 1.0625rem/1.5 Nunito, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+h1, h2 { margin: 0; font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
+h2 { margin: 36px 0 12px; font-size: 1.5rem; }
+h2.late { color: var(--red); }
+p { margin: 4px 0 0; }
+a { color: #2a56b0; }
+.soft { color: var(--soft); }
+.next { margin-top: 24px; padding: 18px 22px; background: var(--ink); color: #fff; border-radius: 12px; font-size: 1.15rem; }
+.next b { display: block; color: #ffd27a; }
+ul { margin: 0; padding: 0; list-style: none; background: var(--card); border-radius: 12px; }
+li { display: grid; grid-template-columns: 28px 1fr 150px; gap: 0 14px; padding: 16px 22px; }
+li + li { border-top: 1px solid var(--line); }
+li > input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: #23723f; cursor: pointer; }
+label { font-weight: 800; cursor: pointer; }
+.tag { display: inline-block; margin-top: 6px; padding: 1px 10px; border-radius: 99px; font-size: .9rem; font-weight: 700; }
+.talk { background: #d5e2ff; color: #173a85; }
+.choose { background: #ffe9b8; color: #5c3f00; }
+.prepare { background: #cdeed6; color: #11502a; }
+.go { background: #f9d8e4; color: #7d1c42; }
+.when { text-align: right; }
+.when b { display: block; }
+.when .hot { color: var(--red); }
+.when input { width: 100%; margin-top: 4px; padding: 3px 6px; font: inherit; font-size: .9rem; color: var(--soft); background: none; border: 1px solid var(--line); border-radius: 6px; }
+.done label { text-decoration: line-through; font-weight: 400; color: var(--soft); }
+button { padding: 9px 16px; font: 700 1rem/1.3 Nunito, "Segoe UI", sans-serif; color: #fff; background: var(--ink); border: 0; border-radius: 8px; cursor: pointer; }
+button.plain { padding: 0; color: #2a56b0; background: none; text-decoration: underline; }
+form { display: flex; flex-wrap: wrap; gap: 10px; }
+form input { padding: 8px 12px; font: inherit; color: inherit; background: var(--card); border: 1px solid #9aa8c4; border-radius: 8px; }
+form input[type="text"] { flex: 1 1 260px; min-width: 0; }
+:focus-visible { outline: 3px solid #2a56b0; outline-offset: 2px; }
+@media (max-width: 600px) {
+  li { grid-template-columns: 28px 1fr; padding: 14px 16px; }
+  .when { grid-column: 2; margin-top: 8px; text-align: left; }
+  .when input { display: block; width: 160px; }
+}
+@media print { .when input, form, .tools, li button { display: none; } body { background: #fff; } li { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Мои дела</h1>
+  <p class="soft" id="count"></p>
+  <p class="next"><b id="nextWhen"></b><span id="next"></span></p>
+  <div id="lists"></div>
+
+  <h2>Добавить своё</h2>
+  <form id="add">
+    <input type="text" id="newTitle" aria-label="Что сделать" placeholder="Что сделать" required />
+    <input type="date" id="newBy" aria-label="До какого дня" />
+    <button>Добавить</button>
+  </form>
+
+  <div class="tools">
+    <h2>Напоминания на телефон</h2>
+    <p>Файл календаря со всеми несделанными делами. Открой его на телефоне: напомнит накануне и в сам день в 17:00. Названия там нейтральные, без слова «квест».</p>
+    <p style="margin-top:12px"><button type="button" id="ics">Скачать календарь</button></p>
+  </div>
+  <p class="soft" style="margin-top:36px"><span id="where">Галочки и сроки сохраняются в этом браузере.</span> <a href="./status.html">Где мы сейчас</a> · <a href="./story.html">Сюжет</a></p>
+</main>
+<script src="./todo-data.js"></script>
+<script>
+const KEY = "quest-todo";
+// там, где хранилище запрещено (просмотр внутри приложения), список всё равно виден
+let store = null;
+try { store = localStorage; } catch { document.getElementById("where").textContent = "Здесь галочки не сохранятся: открой файл в обычном браузере."; }
+const saved = { done: {}, by: {}, own: [], ...JSON.parse(store?.getItem(KEY) ?? "{}") };
+const kinds = { talk: "Договориться", choose: "Выбрать", prepare: "Подготовить", go: "Вместе с Бусей" };
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const save = () => { store?.setItem(KEY, JSON.stringify(saved)); draw(); };
+const tasks = () => [...window.todo, ...saved.own].map((t) => ({ ...t, by: saved.by[t.id] ?? t.by }));
+const parse = (day) => new Date(`${day}T12:00:00`);
+const left = (day) => Math.round((parse(day) - new Date().setHours(12, 0, 0, 0)) / 86400000);
+const plural = (n, one, few, many) => {
+  const form = new Intl.PluralRules("ru").select(n);
+  return `${n} ${form === "one" ? one : form === "few" ? few : many}`;
+};
+const days = (n) => plural(n, "день", "дня", "дней");
+const leftText = (n) => n < 0 ? `просрочено на ${days(-n)}` : n === 0 ? "сегодня" : n === 1 ? "завтра" : `через ${days(n)}`;
+const dayText = (day) => parse(day).toLocaleDateString("ru", { day: "numeric", month: "long", weekday: "short" });
+
+function row(task) {
+  const li = el("li", "", saved.done[task.id] ? "done" : "");
+  const box = el("input");
+  box.type = "checkbox";
+  box.id = `t-${task.id}`;
+  box.checked = Boolean(saved.done[task.id]);
+  box.onchange = () => { saved.done[task.id] = box.checked; save(); };
+  const body = el("div");
+  const label = el("label", task.title);
+  label.htmlFor = box.id;
+  body.append(label);
+  li.append(box, body);
+  if (box.checked) return li;
+
+  if (task.text) body.append(el("p", task.text));
+  if (task.link) {
+    const a = el("a", task.link[1]);
+    a.href = task.link[0];
+    body.append(a);
+  }
+  if (task.why) body.append(el("p", task.why, "soft"));
+  if (task.kind) body.append(el("span", kinds[task.kind], `tag ${task.kind}`));
+  if (task.own) {
+    const remove = el("button", "Удалить", "plain");
+    remove.type = "button";
+    remove.onclick = () => { saved.own = saved.own.filter((t) => t.id !== task.id); save(); };
+    body.append(remove);
+  }
+  const when = el("div", "", "when");
+  if (task.by) {
+    const n = left(task.by);
+    when.append(el("b", `до ${dayText(task.by)}`), el("span", leftText(n), n <= 3 ? "hot" : "soft"));
+    if (task.soft) when.append(el("div", "дата может сдвинуться", "soft"));
+  }
+  const date = el("input");
+  date.type = "date";
+  date.value = task.by ?? "";
+  date.setAttribute("aria-label", `Срок: ${task.title}`);
+  // по change дата перерисовала бы список посреди набора с клавиатуры
+  date.onblur = () => { if (date.value && date.value !== task.by) { saved.by[task.id] = date.value; save(); } };
+  when.append(date);
+  li.append(when);
+  return li;
+}
+
+function draw() {
+  const all = tasks();
+  const open = all.filter((t) => !saved.done[t.id]).sort((a, b) => (a.by ?? "9").localeCompare(b.by ?? "9"));
+  const done = all.filter((t) => saved.done[t.id]);
+  const groups = new Map();
+  const put = (name, task) => groups.set(name, [...(groups.get(name) ?? []), task]);
+  for (const task of open) {
+    if (!task.by) put("Без срока", task);
+    else if (left(task.by) < 0) put("Просрочено", task);
+    else if (left(task.by) <= 7) put("Ближайшая неделя", task);
+    else {
+      const month = parse(task.by).toLocaleDateString("ru", { month: "long" });
+      put(month[0].toUpperCase() + month.slice(1), task);
+    }
+  }
+  if (done.length) groups.set("Сделано", done);
+
+  document.getElementById("count").textContent = `Сделано ${done.length} из ${all.length}. Сегодня ${dayText(new Date().toLocaleDateString("sv"))}.`;
+  const first = open[0];
+  document.getElementById("nextWhen").textContent = !first ? "Всё сделано" : first.by ? `Сначала это: ${leftText(left(first.by))}` : "Сначала это";
+  document.getElementById("next").textContent = first?.title ?? "Можно отдыхать.";
+  document.getElementById("lists").replaceChildren(...[...groups].flatMap(([name, items]) => {
+    const list = el("ul");
+    list.append(...items.map(row));
+    return [el("h2", name, name === "Просрочено" ? "late" : ""), list];
+  }));
+}
+
+document.getElementById("add").onsubmit = (event) => {
+  event.preventDefault();
+  const title = document.getElementById("newTitle").value.trim();
+  if (!title) return;
+  saved.own.push({ id: `own-${Date.now()}`, title, by: document.getElementById("newBy").value || undefined, own: true });
+  event.target.reset();
+  save();
+};
+
+function calendar() {
+  const clean = (text) => text.replace(/[\\;,]/g, "\\$&");
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  const events = tasks().filter((t) => t.by && !saved.done[t.id] && left(t.by) >= 0).flatMap((t) => {
+    const day = t.by.replaceAll("-", "");
+    const alarm = (trigger) => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Напоминание", `TRIGGER:${trigger}`, "END:VALARM"];
+    return ["BEGIN:VEVENT", `UID:${t.id}@todo`, `DTSTAMP:${stamp}`, `DTSTART:${day}T170000`, `DTEND:${day}T173000`,
+      `SUMMARY:${clean(t.quiet ?? t.title)}`, ...alarm("-P1D"), ...alarm("PT0S"), "END:VEVENT"];
+  });
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//todo//RU", ...events, "END:VCALENDAR", ""].join("\r\n");
+}
+document.getElementById("ics").onclick = () => {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([calendar()], { type: "text/calendar" }));
+  a.download = "napominaniya.ics";
+  a.click();
+};
+draw();
+</script>
+</body>
+</html>

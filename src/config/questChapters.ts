@@ -30,8 +30,8 @@ export const questChapters = [
 /** Вторая часть главы 4, прямо перед взломом «Эндокарп». */
 export const afterTasteTwo = "Послевкусие 2.0 (Чёрный ход)";
 
-/** «Глава 1 · Негатив» */
+/** Глава 1 «Негатив» */
 export function chapterTitle(index: number): string {
   const chapter = questChapters[index];
-  return chapter ? `${chapter.label} · ${chapter.name}` : `Глава ${index}`;
+  return chapter ? `${chapter.label} «${chapter.name}»` : `Глава ${index}`;
 }

@@ -3,6 +3,7 @@ import { appConfig } from "../config/app";
 import { plannedEvents } from "../config/events";
 import { questCinema } from "../config/questCinema";
 import { questPaper } from "../config/questPaper";
+import { pupils } from "../config/questPupils";
 import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
 import { getBusiDays } from "../time/busiDays";
@@ -94,6 +95,17 @@ function appDates(): AuthorDate[] {
     hash: hash({ name: "questTasks" }),
     needs: "chapter2",
   });
+  for (const pupil of pupils) {
+    dates.push({
+      id: `pupil-${pupil.id}`,
+      at: at(pupil.opensAt),
+      title: `${pupil.name}, лицей № 14`,
+      note: "В задачах и на карте появляется лицей. Код с карточки вводится в поиск в чатах.",
+      hash: hash({ name: "questTasks" }),
+      needs: "chapter2",
+      side: true,
+    });
+  }
   const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true };
   dates.push(
     {
@@ -124,11 +136,8 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 });
 
 export const storyDates = (): AuthorDate[] => [
-  story("2027-01-05", "Даник, лицей № 14", { side: true }),
-  story("2027-01-11", "Гоша, лицей № 14", { side: true }),
-  story("2027-01-15", "Кароль, лицей № 14", { side: true }),
   story("2027-01-17", `${chapterTitle(4)} (Кофейня)`, { draft: true }),
-  story("2027-01-21", `${afterTasteTwo} и взлом «Эндокарп»`, { draft: true }),
+  story("2027-01-21", `«${afterTasteTwo}» и взлом «Эндокарп»`, { draft: true }),
   story("2027-01-30", `${chapterTitle(5)} (Пластилин)`, { draft: true }),
   story("2027-02-12", `${chapterTitle(6)}: вопросы к ужину`, { draft: true }),
   story("2027-02-14", `${chapterTitle(6)}: ужин 14 февраля`),

@@ -176,7 +176,7 @@ const danik: Pupil = {
   emoji: "🚪",
   color: "#4fd0dd",
   status: "был(а) недавно",
-  opensAt: "2027-01-05T08:00:00",
+  opensAt: "2027-01-07T08:00:00",
   code: "v0.3.1",
   place: { ...lyceum, lat: 51.1321, lon: 17.0789 },
   task: {
@@ -486,7 +486,7 @@ const karol: Pupil = {
   emoji: "🔑",
   color: "#cf9f63",
   status: "был(а) недавно",
-  opensAt: "2027-01-15T08:00:00",
+  opensAt: "2027-01-13T08:00:00",
   code: "felek",
   place: { ...lyceum, lat: 51.1327, lon: 17.0779 },
   task: {

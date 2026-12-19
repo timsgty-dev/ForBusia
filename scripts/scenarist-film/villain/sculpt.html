@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+// Turns every solid of man.glsl into a mesh: the field is sampled in slices, surface nets make
+// the skin, the points are pulled onto the true surface, every point gets its normal, its shade
+// and the two bones that carry it.
+const log=(m)=>fetch('/log',{method:'POST',body:String(m)});
+const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+// bones of the body: 0 the hips, 1 the chest, 2 the head, 3 the right shoulder (x < 0), 4 the left one
+const trunk=(x,y,z)=>{ if(y<.28) return [0,1,ss(-.12,.28,y)]; return [1,x<0?3:4,ss(.06,.16,Math.abs(x))*ss(.28,.36,y)*(1-ss(.46,.5,y))]; };
+const neck=(x,y,z)=>[1,2,ss(.49,.57,y)*.8];
+const head=()=>[2,2,0];
+// bones of the hand: 0 the palm, 1–12 the fingers (three to each), 13–14 the thumb, 15 the forearm
+const fingers=(x,y,z)=>{
+  if(y<.02) return [0,15,1-ss(-.035,.012,y)];
+  if(x>.024&&y<.098&&(x-.026)*1.1+(y-.02)*.35>.012){ const u=((x-.033)*.72+(y-.030)*.66)/.977; return u>.030?[13,14,ss(.034,.050,u)]:[0,13,ss(-.006,.012,u)]; }
+  const spread=(y-.093)*.07; let k=0,best=9; for(let i=0;i<4;i++){ const bx=.0315-i*.0208+(1.2-i)*spread, d=Math.abs(x-bx); if(d<best){best=d;k=i;} }
+  const len=[.92,1.04,.98,.78][k], by=.093-.0035*Math.abs(k-1.2)**2, j=1+k*3, a=by, b=by+.044*len, c=b+.028*len, r=.007;
+  if(y<a+r) return [0,j,ss(a-r*1.4,a+r,y)]; if(y<b+r) return [j,j+1,ss(b-r,b+r,y)]; return [j+1,j+2,ss(c-r,c+r,y)]; };
+const parts=[
+  // name, the solid, its box, the step of the grid, the bones
+  ['coat',0,[-.36,-1.04,-.30],[.36,.63,.30],.0128,(x,y,z)=>y>.46&&Math.hypot(x,z)<.19?[1,2,ss(.48,.62,y)*.3]:trunk(x,y,z)],
+  ['inner',1,[-.2,-.1,-.16],[.2,.47,.16],.012,trunk],
+  ['scarf',2,[-.16,.07,-.2],[.16,.62,.22],.0068,(x,y,z)=>y>.46&&Math.hypot(x,z)<.125?neck(x,y,z):[1,1,0]],
+  ['hat',3,[-.19,.64,-.22],[.19,.87,.22],.0068,head],
+  ['band',4,[-.13,.68,-.14],[.13,.78,.14],.0056,head],
+  ['skull',5,[-.1,.42,-.12],[.1,.78,.12],.0085,(x,y,z)=>[1,2,ss(.48,.57,y)]],
+  ['legs',6,[-.21,-1.2,-.12],[.21,-.25,.22],.016,(x)=>[x<0?3:4,0,0]],
+  ['brass',7,[-.13,-.33,-.17],[.13,.23,.25],.0055,trunk],
+  ['sleeve',8,[-.1,-.54,-.1],[.1,.1,.1],.0095,(x,y,z)=>[0,1,1-ss(-.35,-.23,y)]],
+  ['hand',9,[-.07,-.075,-.055],[.095,.22,.05],.0041,fingers],
+  ['machine',10,[-.2,-.02,-.2],[.2,.17,.2],.009,()=>[0,0,0]],
+];
+try{
+const cv=document.createElement('canvas'); const gl=cv.getContext('webgl2'); if(!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float');
+const model=await fetch('/man.glsl').then(r=>r.text());
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,model));gl.bindAttribLocation(pr,0,'a');gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const u=n=>gl.getUniformLocation(pr,n), fb=gl.createFramebuffer();
+const tex=(w,h,data)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,data);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);return t;};
+const run=(pass,w,h,target,read)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target,0);gl.viewport(0,0,w,h);gl.uniform1i(u('uPass'),pass);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,read);};
+const chunks=[], index=[]; let offset=0;
+for(const [name,solid,lo,hi,step,bones] of parts){
+  const [nx,ny,nz]=lo.map((v,i)=>Math.ceil((hi[i]-v)/step)+1);
+  gl.uniform1i(u('uSolid'),solid);gl.uniform3f(u('uFrom'),...lo);gl.uniform1f(u('uStep'),step);
+  const f=new Float32Array(nx*ny*nz), buf=new Float32Array(nx*ny*4), st=tex(nx,ny,null);
+  gl.bindTexture(gl.TEXTURE_2D,null);
+  for(let z=0;z<nz;z++){gl.uniform1f(u('uSlice'),z);run(0,nx,ny,st,buf);for(let i=0;i<nx*ny;i++)f[z*nx*ny+i]=buf[i*4];}
+  // surface nets
+  const id=new Int32Array(nx*ny*nz).fill(-1), P=[]; const at=(x,y,z)=>(z*ny+y)*nx+x;
+  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+    let n=0,sx=0,sy=0,sz=0; const c=[]; for(let k=0;k<8;k++)c.push(f[at(x+(k&1),y+(k>>1&1),z+(k>>2))]);
+    for(let a=0;a<8;a++)for(const d of [1,2,4]){const b=a|d;if(b===a)continue;if(c[a]<0!==c[b]<0){const q=c[a]/(c[a]-c[b]);n++;sx+=(a&1)+(d===1?q:0);sy+=(a>>1&1)+(d===2?q:0);sz+=(a>>2)+(d===4?q:0);}}
+    if(n){id[at(x,y,z)]=P.length/4;P.push(lo[0]+(x+sx/n)*step,lo[1]+(y+sy/n)*step,lo[2]+(z+sz/n)*step,0);}
+  }
+  const T=[]; const quad=(a,b,c,d,flip)=>{if(a<0||b<0||c<0||d<0)return;flip?T.push(a,c,b,a,d,c):T.push(a,b,c,a,c,d);};
+  for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){const s=f[at(x,y,z)]<0;
+    if(s!==f[at(x+1,y,z)]<0)quad(id[at(x,y-1,z-1)],id[at(x,y,z-1)],id[at(x,y,z)],id[at(x,y-1,z)],!s);
+    if(s!==f[at(x,y+1,z)]<0)quad(id[at(x-1,y,z-1)],id[at(x-1,y,z)],id[at(x,y,z)],id[at(x,y,z-1)],!s);
+    if(s!==f[at(x,y,z+1)]<0)quad(id[at(x-1,y-1,z)],id[at(x,y-1,z)],id[at(x,y,z)],id[at(x-1,y,z)],!s);}
+  const n=P.length/4; if(n>65000) throw new Error(name+' '+n);
+  const w=256,h=Math.ceil(n/w); const data=new Float32Array(w*h*4);data.set(P);
+  const src=tex(w,h,data),dst=tex(w,h,null),pos=new Float32Array(w*h*4),nor=new Float32Array(w*h*4),shade=new Float32Array(w*h*4);
+  gl.bindTexture(gl.TEXTURE_2D,src);run(1,w,h,dst,pos);gl.bindTexture(gl.TEXTURE_2D,dst);const t3=tex(w,h,null);gl.bindTexture(gl.TEXTURE_2D,dst);run(2,w,h,t3,nor);run(3,w,h,t3,shade);
+  // 16 bytes a point: the place in the box, the normal, the shade, two bones and the share of the second
+  const out=new DataView(new ArrayBuffer(n*16)); const size=hi.map((v,i)=>v-lo[i]+2*step), from=lo.map(v=>v-step);
+  for(let i=0;i<n;i++){const p=[0,1,2].map(k=>pos[i*4+k]);
+    p.forEach((v,k)=>out.setUint16(i*16+k*2,Math.round(Math.min(1,Math.max(0,(v-from[k])/size[k]))*65535),true));
+    for(let k=0;k<3;k++)out.setInt8(i*16+8+k,Math.round(nor[i*4+k]*127));
+    out.setUint8(i*16+11,Math.round(shade[i*4]*255)); const [a,b,q]=bones(...p);out.setUint8(i*16+12,a);out.setUint8(i*16+13,b);out.setUint8(i*16+14,Math.round(q*255));}
+  const tri=new Uint16Array(T.length+(T.length&1));tri.set(T);
+  index.push({name,n,tris:T.length/3,from:from.map(v=>+v.toFixed(5)),size:size.map(v=>+v.toFixed(5)),at:offset,faces:offset+n*16});
+  chunks.push(out.buffer,tri.buffer);offset+=n*16+tri.byteLength; await log(name+' '+n+' points, '+T.length/3+' triangles');
+}
+await fetch('/save?name=man.bin',{method:'POST',body:new Blob(chunks)});
+await fetch('/save?name=man.json',{method:'POST',body:JSON.stringify(index)});
+}catch(e){await log('ERROR '+e.message+'\n'+e.stack);}
+await fetch('/done',{method:'POST'});
+</script></body>
