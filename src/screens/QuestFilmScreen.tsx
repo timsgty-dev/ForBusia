@@ -193,9 +193,6 @@ export function QuestFilmScreen() {
                   {atEnd ? t.book.pin : t.book.toEnd}
                 </button>
               )}
-              <button type="button" className="tr-link" onClick={() => setWatching(true)}>
-                <NoteIcon /> {t.book.again}
-              </button>
             </div>
           </>
         ) : null}

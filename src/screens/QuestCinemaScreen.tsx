@@ -260,9 +260,6 @@ export function QuestCinemaScreen() {
                 {t.napkin.pin}
               </button>
             )}
-            <button type="button" className="tr-link" onClick={() => setWatching(true)}>
-              <NoteIcon /> {t.stub.again}
-            </button>
             <QuestShot photo={cinema.tickets} label={t.napkin.tickets} />
           </div>
         ) : null}
