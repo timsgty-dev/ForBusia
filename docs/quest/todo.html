@@ -25,6 +25,7 @@ li + li { border-top: 1px solid var(--line); }
 li > input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: #23723f; cursor: pointer; }
 label { font-weight: 800; cursor: pointer; }
 .tag { display: inline-block; margin-top: 6px; padding: 1px 10px; border-radius: 99px; font-size: .9rem; font-weight: 700; }
+.important { margin-right: 6px; background: var(--red); color: #fff; }
 .talk { background: #d5e2ff; color: #173a85; }
 .choose { background: #ffe9b8; color: #5c3f00; }
 .prepare { background: #cdeed6; color: #11502a; }
@@ -116,6 +117,7 @@ function row(task) {
     body.append(a);
   }
   if (task.why) body.append(el("p", task.why, "soft"));
+  if (task.chapter) body.append(el("span", `Важно: глава ${task.chapter}`, "tag important"));
   if (task.kind) body.append(el("span", kinds[task.kind], `tag ${task.kind}`));
   if (task.own) {
     const remove = el("button", "Удалить", "plain");
