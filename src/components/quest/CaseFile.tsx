@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useEscape } from "../../hooks/useEscape";
 import { questCase, type ShotId } from "../../config/questCase";
 import { keepsakes } from "../../lib/gnomeTrust";
 import type { CaseState } from "../../storage/questCase";
@@ -16,14 +17,8 @@ export function CaseFile({ photos, error, onRetake, onClose }: Props) {
   const [things] = useState(keepsakes);
   const shots = questCase.shots.filter((shot) => photos[shot.id]);
 
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
+  useEscape(onClose);
 
   return (
     <div className="dossier-backdrop" onClick={onClose}>

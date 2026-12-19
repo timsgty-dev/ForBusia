@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useEscape } from "../../hooks/useEscape";
 import type { Evidence } from "../../config/questIdeas";
 import { questCase } from "../../config/questCase";
 import { EvidenceFace } from "./Evidence";
@@ -23,14 +24,8 @@ export function Dossier({ item, evidence, from, onOpen, onClose }: Props) {
     ? questCase.fileLabel
     : `Улика № ${String(evidence.indexOf(item) + 1).padStart(2, "0")}`;
 
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
+  useEscape(onClose);
 
   return (
     <div className="dossier-backdrop" onClick={onClose}>

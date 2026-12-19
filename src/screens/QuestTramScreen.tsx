@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PhotoInput } from "../components/quest/PhotoInput";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestShot } from "../components/quest/QuestShot";
@@ -202,18 +203,7 @@ export function QuestTramScreen() {
 
       <QuestBottomBar active="questTasks" />
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={(event) => {
-          const picked = event.target.files?.[0];
-          event.target.value = "";
-          if (picked) void takePhoto(picked);
-        }}
-      />
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
     </section>
   );
 }

@@ -3,9 +3,9 @@ import { surveyQuestions } from "../config/survey";
 import { hrefFor } from "../hooks/useRoute";
 import {
   getLocalSurveyAnswers,
+  getSupabase,
   isRemoteSurveyConfigured,
   loadAllSurveyAnswers,
-  supabase,
   type SavedSurveyAnswer,
 } from "../lib/surveyAnswers";
 
@@ -35,24 +35,31 @@ export function SurveyAnswersScreen() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) {
+    if (!isRemoteSurveyConfigured) {
       if (import.meta.env.DEV) setAnswers(getLocalSurveyAnswers());
       return;
     }
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
+    getSupabase()
+      .then((supabase) => supabase?.auth.getSession())
+      .then((session) => {
+        if (!session?.data.session) return;
         setSignedIn(true);
         void refreshAnswers();
-      }
-    });
+      })
+      .catch(() => setError("Не удалось проверить вход. Проверь подключение и обнови страницу."));
   }, [refreshAnswers]);
 
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase) return;
     setLoading(true);
     setError("");
+    const supabase = await getSupabase().catch(() => null);
+    if (!supabase) {
+      setLoading(false);
+      setError("Не получилось подключиться. Проверь интернет и попробуй ещё раз.");
+      return;
+    }
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -68,7 +75,8 @@ export function SurveyAnswersScreen() {
   };
 
   const signOut = async () => {
-    if (supabase) await supabase.auth.signOut();
+    const supabase = await getSupabase();
+    await supabase?.auth.signOut();
     setSignedIn(false);
     setAnswers([]);
   };

@@ -1,3 +1,5 @@
+import { readObject, writeJson } from "./json";
+
 const KEY = "kotik.quest.pupils.v1";
 
 /** What she has done with one pupil of the lyceum. */
@@ -31,12 +33,7 @@ export const freshPupil: PupilState = {
 type Store = Record<string, Partial<PupilState>>;
 
 function readStore(): Store {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? (parsed as Store) : {};
-  } catch {
-    return {};
-  }
+  return (readObject(KEY) ?? {}) as Store;
 }
 
 export function readPupil(id: string): PupilState {
@@ -45,14 +42,7 @@ export function readPupil(id: string): PupilState {
 
 /** False when there was no room. */
 export function writePupil(id: string, change: Partial<PupilState>): boolean {
-  try {
-    const store = readStore();
-    store[id] = { ...readPupil(id), ...change };
-    window.localStorage.setItem(KEY, JSON.stringify(store));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, { ...readStore(), [id]: { ...readPupil(id), ...change } });
 }
 
 /** For the author's menu. */

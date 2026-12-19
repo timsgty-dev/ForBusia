@@ -167,3 +167,9 @@
 @media (prefers-reduced-motion: reduce) {
   .pe-look-cinema .pe-words p span, .pe-look-cinema .pe-words p::after { animation: none; }
 }
+
+/* the script as evidence («Его любимый фильм»): a stack of typed sheets, every size in --u */
+.ev-script { position: relative; display: block; box-sizing: border-box; width: calc(var(--u) * 22); height: calc(var(--u) * 28); padding: calc(var(--u) * 6) calc(var(--u) * 2) 0; background: #fbf5e4; color: #26221c; box-shadow: calc(var(--u) * 0.5) calc(var(--u) * 0.5) 0 #e6dabb, calc(var(--u) * 1) calc(var(--u) * 1) 0 #f4ebd3, calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 #d9caa5; font: 700 calc(var(--u) * 2.9) / 1.3 "Courier New", monospace; text-align: center; }
+.ev-script b { display: block; text-transform: uppercase; }
+.ev-script i { display: block; margin-bottom: calc(var(--u) * 1.6); font-style: normal; text-shadow: calc(var(--u) * 0.1) calc(var(--u) * 0.1) 0 #26221c; }
+.ev-script small { display: block; color: #bd1f29; font: 700 calc(var(--u) * 3) / 1.05 Caveat, "Segoe Print", cursive; transform: rotate(-4deg); }

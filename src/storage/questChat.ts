@@ -1,5 +1,6 @@
 import { chatContacts } from "../config/questChat";
 import { gnomeContacts } from "../config/questGnomes";
+import { readObject, writeJson } from "./json";
 
 export type ChatMessage = {
   id: string;
@@ -23,13 +24,7 @@ const KEY = "kotik.quest.chat.v1";
 type Store = Record<string, ChatMessage[]>;
 
 function readStore(): Store {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" ? (parsed as Store) : {};
-  } catch {
-    return {};
-  }
+  return (readObject(KEY) ?? {}) as Store;
 }
 
 /** Messages for a contact: saved history, or the config's starting messages. */
@@ -51,13 +46,8 @@ export function readChat(contactId: string): ChatMessage[] {
 }
 
 export function writeChat(contactId: string, messages: ChatMessage[]) {
-  try {
-    const store = readStore();
-    store[contactId] = messages;
-    window.localStorage.setItem(KEY, JSON.stringify(store));
-  } catch {
-    // storage unavailable: chat just won't persist
-  }
+  // storage unavailable: chat just won't persist
+  writeJson(KEY, { ...readStore(), [contactId]: messages });
 }
 
 /** For the author's menu: the chat starts again from the first message. */

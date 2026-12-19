@@ -1,4 +1,4 @@
-import { clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, seeded, smooth, sprite, type C, type Sprite } from "../editorFilm/art";
+import { at, clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, seeded, smooth, sprite, type C, type Sprite } from "../editorFilm/art";
 import {
   BLANK, BREATH, CALM, CHAPTER, CLOCK, COAT, CROSS, CRUMPLE, DING, DOOR, DOOR_SHUT, FADE, FAST, FAST_CUTS, FILM_END, HIT, HOVER,
   KEYS, LAMP, LAMP_OFF, LEVER, MORNING, NAME, NAME_BACK, PEAKS, SCENES, SCRIPT, SHADOW, SHEET, SHEET_IN, SIP, SPEED, STACK, STAND, STOP, TEAR,
@@ -165,14 +165,6 @@ export function makeFilm(text: ScenaristText): Film {
     c.fillStyle = style;
     c.fillRect(-hw - 200, -600, hw * 2 + 400, 1200);
     c.globalAlpha = 1;
-  };
-  const at = (c: C, x: number, y: number, k: number, draw: () => void, turn = 0) => {
-    c.save();
-    c.translate(x, y);
-    if (turn) c.rotate(turn);
-    c.scale(k, k);
-    draw();
-    c.restore();
   };
 
   /* ---------- light ---------- */

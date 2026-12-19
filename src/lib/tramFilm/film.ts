@@ -1,5 +1,5 @@
 import {
-  clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, roofsSprite, seeded,
+  at, clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, roofRow, roofsSprite, seeded,
   smooth, type C, type Photo, type Sprite,
 } from "../editorFilm/art";
 import { drawLamp, drawPalm } from "../flashFilm/art";
@@ -89,13 +89,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     c.fillRect(-hw - 60, -460, hw * 2 + 120, 920);
     c.globalAlpha = 1;
   };
-  const at = (c: C, x: number, y: number, k: number, draw: () => void) => {
-    c.save();
-    c.translate(x, y);
-    c.scale(k, k);
-    draw();
-    c.restore();
-  };
   const round = (c: C, x: number, y: number, w: number, h: number, r: number) => {
     c.beginPath();
     c.roundRect(x, y, w, h, r);
@@ -140,13 +133,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     g.addColorStop(1, "#24305a");
     fill(c, hw, g);
     drawGlow(c, warm, 0, HORIZON - 40, 520, 0.18 + glow);
-  };
-  const roofRow = (c: C, hw: number, image: Sprite, shift: number, y: number, k: number) => {
-    const w = 2000 * k;
-    const from = -(((shift % w) + w) % w);
-    for (let x = from - w; x < hw + 60; x += w) {
-      if (x + w > -hw - 60) c.drawImage(image, x, y, w + 1, 420 * k);
-    }
   };
   /** Wet stones that mirror every light; rails go to the point at the horizon. */
   const street = (c: C, hw: number, run: number, rails = true) => {

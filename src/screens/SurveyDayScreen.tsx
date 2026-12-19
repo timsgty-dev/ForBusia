@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   surveyQuestions,
   type SurveyAnswer,
@@ -12,6 +12,7 @@ import { sfxSelect, sfxSuccess } from "../lib/sfx";
 import {
   getLocalSurveyAnswers,
   isRemoteSurveyConfigured,
+  preloadSupabase,
   saveSurveyAnswer,
 } from "../lib/surveyAnswers";
 
@@ -43,6 +44,8 @@ export function SurveyDayScreen({ day }: Props) {
   const [saved, setSaved] = useState(previouslySaved !== null);
   const [error, setError] = useState("");
   const [finale, setFinale] = useState(false);
+
+  useEffect(preloadSupabase, []);
 
   if (!question) {
     return (

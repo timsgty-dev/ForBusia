@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import type { Evidence } from "../../config/questIdeas";
 import { creditsFilm, questCinema, withMovies } from "../../config/questCinema";
+import { questFilm } from "../../config/questFilm";
 import { questPaper } from "../../config/questPaper";
 import { questTram } from "../../config/questTram";
 import { thiefNote } from "../../config/questYadviga";
-import { projectLatLon, wroclawMap } from "../../data/wroclawMap";
+import { LoadGuard } from "../LoadGuard";
+import { MapScrapArt } from "./lazyMap";
 import { assetUrl } from "../../lib/assets";
 import { snapshotUrl } from "../../lib/flashFilm/snapshot";
 import "../../styles/quest-paper.css";
@@ -122,27 +125,14 @@ function GnomeArt() {
   );
 }
 
-const mapSpot = projectLatLon(51.1145, 17.0425);
-
 function MapScrap() {
-  const { x, y } = mapSpot;
   return (
     <span className="ev-map">
-      <svg viewBox={`${x - 36} ${y - 32} 72 72`} aria-hidden="true">
-        <rect x={x - 60} y={y - 60} width="120" height="120" fill="#efe0b9" />
-        <path d={wroclawMap.water} fill="#a9c6c4" />
-        <path d={wroclawMap.rivers} fill="none" stroke="#a9c6c4" strokeWidth="2.5" />
-        <path
-          d={wroclawMap.roads.tertiary + wroclawMap.roads.secondary + wroclawMap.roads.primary}
-          fill="none"
-          stroke="#b79a68"
-          strokeWidth=".9"
-        />
-        <g fill="none" stroke="#c8242b" strokeLinecap="round">
-          <ellipse cx={x} cy={y} rx="17" ry="13" strokeWidth="1.3" />
-          <path d={`M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`} strokeWidth="2.4" />
-        </g>
-      </svg>
+      <LoadGuard quiet>
+        <Suspense fallback={null}>
+          <MapScrapArt />
+        </Suspense>
+      </LoadGuard>
     </span>
   );
 }
@@ -215,6 +205,14 @@ export function EvidenceFace({ item }: { item: Evidence }) {
             )}
           </span>
           <span className="ev-napkin-caption">{item.caption}</span>
+        </span>
+      );
+    case "script":
+      return (
+        <span className="ev-script">
+          <b>{questFilm.book.cover}</b>
+          <i>{questFilm.book.crossed}</i>
+          <small>{item.caption}</small>
         </span>
       );
     case "tram":

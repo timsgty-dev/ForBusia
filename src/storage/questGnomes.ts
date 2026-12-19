@@ -1,4 +1,5 @@
 import { gnomeContacts } from "../config/questGnomes";
+import { readObject, writeJson } from "./json";
 
 const KEY = "kotik.quest.gnomes.v1";
 
@@ -28,12 +29,7 @@ const fresh: GnomeProgress = { hearts: 1, polite: 0 };
 type Store = Record<string, Partial<GnomeProgress>>;
 
 function readStore(): Store {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? (parsed as Store) : {};
-  } catch {
-    return {};
-  }
+  return (readObject(KEY) ?? {}) as Store;
 }
 
 export function readGnome(id: string): GnomeProgress {
@@ -52,12 +48,6 @@ export function resetGnome(id: string, progress: Partial<GnomeProgress>) {
 
 /** False when the phone has no room left for the photo. */
 export function writeGnome(id: string, change: Partial<GnomeProgress>): boolean {
-  try {
-    const store = readStore();
-    store[id] = { ...store[id], ...change };
-    window.localStorage.setItem(KEY, JSON.stringify(store));
-    return true;
-  } catch {
-    return false;
-  }
+  const store = readStore();
+  return writeJson(KEY, { ...store, [id]: { ...store[id], ...change } });
 }

@@ -855,3 +855,22 @@ export function drawPress(c: C, turn: number, light: number) {
     }
   }
 }
+
+/** Draws at a place, scaled and turned; the canvas is left as it was. */
+export const at = (c: C, x: number, y: number, k: number, draw: () => void, turn = 0) => {
+  c.save();
+  c.translate(x, y);
+  if (turn) c.rotate(turn);
+  c.scale(k, k);
+  draw();
+  c.restore();
+};
+
+/** A row of roofs that goes on for ever. */
+export const roofRow = (c: C, hw: number, image: Sprite, shift: number, y: number, k: number) => {
+  const w = 2000 * k;
+  const from = -(((shift % w) + w) % w);
+  for (let x = from - w; x < hw + 60; x += w) {
+    if (x + w > -hw - 60) c.drawImage(image, x, y, w + 1, 420 * k);
+  }
+};

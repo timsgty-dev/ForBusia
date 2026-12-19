@@ -8,7 +8,6 @@ import { drawStranger } from "../film/stranger";
 
 export type Rgb = readonly [number, number, number];
 export const COLD = "#b9ccff";
-export const AMBER = "#ffcf84";
 export const HAND = 'Caveat, "Segoe Print", cursive';
 
 export const mixRgb = (a: Rgb, b: Rgb, p: number): Rgb => [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)];

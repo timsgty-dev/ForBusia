@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SurveyAnswer } from "../config/survey";
 import { surveyAnswersKey as answersKey } from "../storage/surveyLocal";
 import { isClockMoved } from "./authorClock";
@@ -17,12 +17,27 @@ const respondentKey = "kotik.survey.respondent.v1";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const supabase =
-  supabaseUrl && publishableKey
-    ? createClient(supabaseUrl, publishableKey)
-    : null;
+export const isRemoteSurveyConfigured = Boolean(supabaseUrl && publishableKey);
 
-export const isRemoteSurveyConfigured = supabase !== null;
+let client: Promise<SupabaseClient> | null = null;
+
+/** The database; its big library is fetched only for the survey. Null when it is not set up. */
+export async function getSupabase(): Promise<SupabaseClient | null> {
+  if (!supabaseUrl || !publishableKey) return null;
+  client ??= import("@supabase/supabase-js").then((m) => m.createClient(supabaseUrl, publishableKey));
+  try {
+    return await client;
+  } catch (error) {
+    // no connection: the next call tries again
+    client = null;
+    throw error;
+  }
+}
+
+/** Called ahead, so that the first answer is saved without a wait. */
+export function preloadSupabase() {
+  getSupabase().catch(() => null);
+}
 
 export function getRespondentId(): string {
   const existing = localStorage.getItem(respondentKey);
@@ -48,7 +63,7 @@ export async function saveSurveyAnswer(
   answer: SurveyAnswer,
 ): Promise<void> {
   // an answer given on a tried-out day must not get among the real ones
-  const remote = isClockMoved() ? null : supabase;
+  const remote = isClockMoved() ? null : await getSupabase();
   const record: SavedSurveyAnswer = {
     respondent_id: getRespondentId(),
     day,
@@ -75,6 +90,7 @@ export async function saveSurveyAnswer(
 }
 
 export async function loadAllSurveyAnswers(): Promise<SavedSurveyAnswer[]> {
+  const supabase = await getSupabase();
   if (!supabase) return getLocalSurveyAnswers();
 
   const { data, error } = await supabase

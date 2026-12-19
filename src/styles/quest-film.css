@@ -1,0 +1,136 @@
+/* Side task «Его любимый фильм»: sealed predictions, the dark room, his script. */
+
+.quest-page.is-film { background: radial-gradient(90% 55% at 50% 0%, #5a3a1e, #24160f 58%, #0d0907); transition: background 1s; }
+.quest-page.is-film.is-after, .quest-page.is-film.is-photo { background: radial-gradient(110% 60% at 50% 10%, #1b1e33, #08070d 70%); }
+.quest-page.is-film.is-show { background: #000; }
+.ff-body { overflow-x: hidden; }
+.ff-body h2 { margin: 0; color: #fff3d6; font: 400 1.5rem/1.2 "Yeseva One", Georgia, serif; text-align: center; }
+.ff-body .ff-red { color: #ff7a74; font: 700 1.6rem/1.15 Caveat, "Segoe Print", cursive; text-align: center; transform: rotate(-1.5deg); animation: ff-in 0.35s ease-out; }
+.ff-body .ff-hint { color: #e3d3b4; text-align: center; }
+@keyframes ff-in { from { opacity: 0; transform: translateY(8px) rotate(-1.5deg); } }
+
+/* ---------- a sheet of his paper ---------- */
+
+.ff-sheet { position: relative; display: grid; gap: 18px; margin-block: auto; padding: 26px 22px 22px; background: linear-gradient(178deg, #fbf4e2, #efe4c8); color: #2b2620; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5); }
+.ff-sheet h2 { color: #2b2620; }
+.ff-body .ff-sheet .ff-red { color: #bd1f29; }
+.ff-rules { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ff-rules button { display: flex; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 6px 2px; border: 0; background: none; color: #bd1f29; font: 700 1.55rem/1.1 Caveat, "Segoe Print", cursive; text-align: left; cursor: pointer; }
+.ff-rules i { flex: none; width: 28px; height: 28px; border: 2px solid #bd1f29; border-radius: 5px 8px 4px 7px; }
+.ff-rules svg { overflow: visible; width: 100%; height: 100%; fill: none; stroke: #bd1f29; stroke-width: 4; stroke-linecap: round; }
+.ff-rules path { stroke-dasharray: 30; stroke-dashoffset: 31; transition: stroke-dashoffset 0.3s; }
+.ff-rules [aria-pressed="true"] path { stroke-dashoffset: 0; }
+
+/* ---------- the table under the lamp ---------- */
+
+.ff-table { position: relative; display: grid; gap: 20px; padding-top: 134px; }
+.ff-lamp { position: absolute; z-index: 1; top: -14px; left: 50%; width: 150px; height: 70px; margin-left: -75px; background: linear-gradient(#7c2a25, #b2463a); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.ff-table::before { content: ""; position: absolute; top: 56px; left: 50%; width: 560px; height: 480px; margin-left: -280px; background: radial-gradient(farthest-side at 50% 0, rgba(255, 214, 130, 0.42), transparent); clip-path: polygon(37% 0, 63% 0, 100% 100%, 0 100%); pointer-events: none; }
+.ff-head { position: relative; display: grid; gap: 6px; text-align: center; }
+.ff-cord { position: absolute; z-index: 2; top: 52px; left: calc(50% + 34px); width: 48px; height: 78px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; transform: translateY(var(--drop)); }
+/* the string goes on up under the shade, so it has no end when it is pulled */
+.ff-cord::before { content: ""; position: absolute; left: 23px; bottom: 24px; width: 2px; height: calc(54px + var(--drop)); background: #e8d2a0; }
+.ff-cord i { position: absolute; left: 15px; bottom: 4px; width: 18px; height: 24px; border-radius: 9px 9px 11px 11px; background: linear-gradient(100deg, #ffe6ad, #c58f3c); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4); animation: ff-nudge 2.6s ease-in-out infinite; }
+@keyframes ff-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(6px); } 90% { transform: translateY(-1px); } }
+
+.ff-letters { position: relative; display: grid; gap: 14px; justify-items: center; }
+.ff-letter { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(330px, 94%); min-height: 92px; padding: 12px 18px 12px 22px; border: 0; background: linear-gradient(172deg, transparent 49.6%, rgba(120, 90, 40, 0.25) 50%, transparent 51%), linear-gradient(#fbf1d9, #e7d8b4); color: #bd1f29; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.42); font: 700 1.55rem/1.1 Caveat, "Segoe Print", cursive; text-align: left; cursor: pointer; transform: rotate(var(--turn, -2deg)); animation: ff-fall 0.55s calc(var(--i, 0) * 0.18s) cubic-bezier(0.3, 1.3, 0.6, 1) backwards; }
+.ff-letter:nth-child(2) { --turn: 1.6deg; }
+.ff-letter:nth-child(3) { --turn: -0.8deg; }
+@keyframes ff-fall { from { opacity: 0; transform: translateY(-120px) rotate(9deg) scale(1.2); } }
+/* already on the table: they do not fall again */
+.is-touched .ff-letter { animation: none; }
+.is-touched .ff-letter.is-shy { animation: ff-shy 0.6s ease-in-out; }
+@keyframes ff-shy { 35% { transform: translateX(46px) rotate(5deg); } 70% { transform: translateX(-8px) rotate(-3deg); } }
+.ff-letter.is-big { flex-direction: column; justify-content: center; gap: 22px; width: min(310px, 92%); min-height: 270px; justify-self: center; font-size: 1.9rem; text-align: center; }
+.ff-letter.is-big .ff-seal { width: 112px; }
+.ff-letter.is-big.is-cracked { animation: ff-jolt 0.3s; }
+@keyframes ff-jolt { 25% { transform: rotate(-4deg); } 60% { transform: rotate(1deg); } }
+
+.ff-seal { flex: none; display: block; width: 62px; filter: drop-shadow(0 3px 4px rgba(60, 0, 0, 0.5)); }
+.ff-seal svg { display: block; }
+.ff-wax { fill: #a81823; }
+.ff-seal circle { fill: #8c101b; stroke: #c93a41; stroke-width: 1.5; }
+.ff-mark { fill: #c2353d; }
+.ff-crack { fill: none; stroke: #f3e7c9; stroke-width: 2; }
+
+.ff-dark { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: #000; }
+/* the 25th frame: one blink, never explained */
+.ff-shadow { position: relative; width: min(70vw, 320px); opacity: 0; fill: #07080c; animation: ff-frame 2.2s linear; }
+.ff-dark::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #8e98ad, #20242e 60%); opacity: 0; animation: ff-frame 2.2s linear; }
+@keyframes ff-frame { 0%, 54% { opacity: 0; } 54.1%, 57.5% { opacity: 1; } 57.6%, 100% { opacity: 0; } }
+
+/* ---------- the film is on ---------- */
+
+.is-film.is-show .tg-icon-btn, .is-film.is-show .tg-header-title { color: #6d685f; }
+.tr-body > .ff-show { flex: 1; display: grid; grid-template-rows: 1fr auto; gap: 14px; }
+.ff-black { display: grid; place-content: center; justify-items: center; gap: 22px; border: 0; background: none; color: #9a9488; font: inherit; line-height: 1.45; cursor: default; }
+.ff-black i { width: 10px; height: 10px; border-radius: 50%; background: #c8202c; animation: ff-rec 2.4s ease-in-out infinite; }
+.ff-black span { animation: ff-fade 0.6s; }
+@keyframes ff-rec { 50% { opacity: 0.25; } }
+@keyframes ff-fade { from { opacity: 0; } }
+.ff-over, .ff-ask button { min-height: 48px; padding: 8px 20px; border: 1px solid #4a463f; border-radius: 10px; background: none; color: #b9b2a4; font: inherit; font-weight: 700; cursor: pointer; }
+.ff-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; color: #b9b2a4; text-align: center; }
+.ff-ask p { grid-column: 1 / -1; }
+
+/* ---------- the predictions are opened ---------- */
+
+.ff-opening { display: grid; gap: 16px; margin-block: auto; }
+.ff-unfolded { min-height: 250px; margin: 0; align-content: center; transform-origin: 50% 0; animation: ff-unfold 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+@keyframes ff-unfold { from { transform: perspective(700px) rotateX(-80deg); opacity: 0.4; } }
+.ff-body .ff-hand { color: #bd1f29; font: 700 1.9rem/1.15 Caveat, "Segoe Print", cursive; text-align: center; }
+.ff-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tr-button.ff-miss { background: #2b2620; color: #f4ead5; }
+.ff-stamp { justify-self: center; padding: 4px 16px; border: 4px solid #2c7a4b; border-radius: 8px; color: #2c7a4b; font: 400 1.5rem/1.1 "Yeseva One", Georgia, serif; text-transform: uppercase; transform: rotate(-8deg); animation: ff-stamp 0.3s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.ff-stamp.is-miss { border-color: #6b6257; color: #6b6257; }
+@keyframes ff-stamp { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } }
+.ff-result { text-align: center; }
+.ff-score { display: flex; justify-content: center; gap: 12px; }
+.ff-score span { display: grid; place-items: center; width: 46px; height: 46px; border: 3px solid #6b6257; border-radius: 50%; color: #6b6257; font-size: 1.4rem; font-weight: 800; }
+.ff-score .is-hit { border-color: #2c7a4b; color: #2c7a4b; }
+
+.ff-invite, .ff-photo { margin-block: auto; }
+.ff-photo svg { width: min(300px, 90%); margin: 0 auto; }
+
+/* ---------- the script ---------- */
+
+.is-film.is-script .tr-body { overflow: hidden; gap: 10px; padding: 8px 12px 10px; }
+.tr-body > .ff-book { flex: 1; display: flex; min-height: 300px; width: min(440px, 100%); }
+.ff-book .np-flip { flex: 1; }
+.ff-book .np-scroll { background: linear-gradient(176deg, #fbf5e4, #f0e6cc); }
+.ff-page { position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 100%; padding: 48px 26px 30px 34px; color: #26221c; font: 1.02rem/1.5 "Courier New", Courier, monospace; }
+.ff-number { position: absolute; top: 18px; right: 24px; }
+.ff-body .ff-page h2 { color: #26221c; font: 700 1.9rem/1.2 "Courier New", Courier, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+.ff-page h3 { margin: 0 0 6px; font: 700 1.05rem/1.4 "Courier New", Courier, monospace; text-transform: uppercase; }
+.ff-body .ff-page .ff-red { align-self: center; color: #bd1f29; }
+.ff-page.is-cover { align-items: center; justify-content: center; text-align: center; }
+.ff-crossed { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.02em; text-shadow: 1px 1px 0 rgba(38, 34, 28, 0.6), -1px 0 0 rgba(38, 34, 28, 0.4); }
+.ff-printed { padding-top: 26px; font-size: 0.9rem; }
+.ff-found { position: absolute; inset: auto 24px 24px; color: #6a5b40; font-size: 0.86rem; }
+.ff-still { align-self: center; width: min(210px, 74%); aspect-ratio: 4 / 3; object-fit: cover; border: 7px solid #fffdf6; box-shadow: 0 4px 12px rgba(40, 25, 5, 0.35); filter: sepia(0.25) contrast(1.05); transform: rotate(-2deg); }
+.ff-line { text-align: center; }
+.ff-line s { text-decoration: 3px line-through #bd1f29; }
+/* his last line is typed while she looks at it */
+.ff-typed { display: inline-block; overflow: hidden; vertical-align: bottom; width: 19ch; white-space: nowrap; text-align: left; }
+.np-leaf:not([inert]) .ff-typed { animation: ff-type 2.2s 0.9s steps(19) backwards; }
+@keyframes ff-type { from { width: 0; } }
+
+.ff-page.is-blank { justify-content: center; }
+.ff-blank { position: relative; margin: 0 -18px 0 -22px; }
+.ff-blank canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; }
+.ff-blank canvas.is-done { cursor: auto; touch-action: auto; }
+/* for the keyboard only: with a finger she shades it herself */
+.ff-rub-all { position: absolute; left: 50%; bottom: 0; padding: 8px 12px; white-space: nowrap; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.ff-rub-all:focus-visible { opacity: 1; }
+.ff-digits { min-height: 118px; text-align: center; }
+.ff-read { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ff-read p { grid-column: 1 / -1; font-size: 0.94rem; }
+.ff-read input { min-width: 0; min-height: 44px; box-sizing: border-box; padding: 6px 10px; border: 0; border-bottom: 2px solid #26221c; background: rgba(255, 255, 255, 0.6); color: inherit; font: 700 1.2rem "Courier New", monospace; letter-spacing: 0.2em; text-transform: uppercase; }
+.ff-read button { padding: 0 14px; border: 0; border-radius: 8px; background: #26221c; color: #f4ead5; font: 700 0.95rem Nunito, sans-serif; cursor: pointer; }
+.ff-read button:disabled { opacity: 0.45; }
+.ff-end { gap: 2px; }
+.ff-end .tr-link { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-letter, .ff-letter.is-shy, .ff-letter.is-big.is-cracked, .ff-cord i, .ff-shadow, .ff-dark::before, .ff-black i, .ff-unfolded, .ff-stamp, .ff-body .ff-red, .np-leaf:not([inert]) .ff-typed { animation: none; }
+}

@@ -1,4 +1,5 @@
 import type { SwapId, TraceId } from "../config/questYadviga";
+import { readObject, writeJson } from "./json";
 
 const KEY = "kotik.quest.yadviga.v1";
 
@@ -34,22 +35,12 @@ export const freshYadviga: YadvigaState = {
 };
 
 export function readYadviga(): YadvigaState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? { ...freshYadviga, ...parsed } : freshYadviga;
-  } catch {
-    return freshYadviga;
-  }
+  return { ...freshYadviga, ...readObject(KEY) };
 }
 
 /** False when the phone has no room left. */
 export function writeYadviga(change: Partial<YadvigaState>): boolean {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...readYadviga(), ...change }));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, { ...readYadviga(), ...change });
 }
 
 /** For the author's menu: starts again from this. */

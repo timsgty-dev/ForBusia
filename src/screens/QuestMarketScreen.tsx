@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PhotoInput } from "../components/quest/PhotoInput";
 import { Decoding } from "../components/quest/Decoding";
 import { FlashFilm } from "../components/quest/lazyFilms";
 import { Interrogation } from "../components/quest/Interrogation";
@@ -156,17 +157,7 @@ export function QuestMarketScreen() {
 
       <QuestBottomBar active="questMap" />
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const picked = event.target.files?.[0];
-          event.target.value = "";
-          if (picked) void takePhoto(picked);
-        }}
-      />
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} />
 
       {active ? (
         <div className="quest-sheet-backdrop" onClick={() => setActiveId(null)}>

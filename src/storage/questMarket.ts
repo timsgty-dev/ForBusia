@@ -1,4 +1,5 @@
 import type { InterrogationScene, MarketPlaceId } from "../config/questMarket";
+import { readObject, writeJson } from "./json";
 
 const KEY = "kotik.quest.market.v1";
 
@@ -26,20 +27,10 @@ const fresh: MarketState = {
 };
 
 export function readMarket(): MarketState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? { ...fresh, ...parsed } : fresh;
-  } catch {
-    return fresh;
-  }
+  return { ...fresh, ...readObject(KEY) };
 }
 
 /** False when the phone has no room left for the photos. */
 export function writeMarket(state: MarketState): boolean {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, state);
 }

@@ -26,27 +26,3 @@ export function formatHms(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 }
-
-export function isScheduleConfigured(
-  items: { startsAt: string | null }[],
-): boolean {
-  return items.some((item) => Boolean(item.startsAt));
-}
-
-export function getCurrentScheduledItem<T extends { startsAt: string | null }>(
-  items: T[],
-  nowMs: number,
-  timeZone: string,
-): T | null {
-  const started = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => isMomentReached(nowMs, item.startsAt, timeZone))
-    .sort((a, b) => {
-      const aMs = wallStringToUtcMs(a.item.startsAt as string, timeZone);
-      const bMs = wallStringToUtcMs(b.item.startsAt as string, timeZone);
-      if (aMs !== bMs) return aMs - bMs;
-      return a.index - b.index;
-    });
-
-  return started.at(-1)?.item ?? null;
-}

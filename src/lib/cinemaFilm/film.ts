@@ -1,5 +1,5 @@
 import {
-  clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, seeded, smooth,
+  at, clamp, drawGlow, easeIn, easeOut, glowSprite, grainSprite, lerp, part, seeded, smooth,
   type C,
 } from "../editorFilm/art";
 import { drawBreath, drawSprout, drawStranger, drawWitness, pixelate, SCARF } from "../film/stranger";
@@ -87,14 +87,6 @@ export function makeFilm(text: CinemaFilmText): Film {
     c.fillStyle = style;
     c.fillRect(-hw - 80, -480, hw * 2 + 160, 960);
     c.globalAlpha = 1;
-  };
-  const at = (c: C, x: number, y: number, k: number, draw: () => void, turn = 0) => {
-    c.save();
-    c.translate(x, y);
-    if (turn) c.rotate(turn);
-    c.scale(k, k);
-    draw();
-    c.restore();
   };
   const snow = (c: C, hw: number, t: number, alpha: number, big = 1) => {
     if (alpha <= 0) return;

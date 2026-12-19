@@ -17,6 +17,9 @@ import { bakingSteps, traces, yadviga, YADVIGA_ID } from "../config/questYadviga
 import { readYadviga, resetYadviga, type YadvigaState } from "../storage/questYadviga";
 import { greetFrom, type AdTalk } from "./adTalk";
 import { drawLine, greet, isTramMissed } from "./questTram";
+import { predictions } from "../config/questFilm";
+import { readFilm, resetFilm, type FilmState } from "../storage/questFilm";
+import { filmStage, type FilmStage } from "./questFilm";
 import { isBaked } from "./questYadviga";
 import { isMarketDone } from "./questMarket";
 import { isMysteryOpen } from "./upcomingEvents";
@@ -38,7 +41,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1"];
 
 export type Moment = {
   id: string;
@@ -485,6 +488,53 @@ async function moveYadviga(index: number) {
   reopen(yadvigaStages[index].hash);
 }
 
+/* ---------- the side quest: his favourite film ---------- */
+
+export type FilmStep = {
+  title: string;
+  stage: FilmStage | "pinned";
+  /** Adds to what the steps before it have done. */
+  progress: (photo: PhotoFor) => Partial<FilmState>;
+};
+
+const HOUR = 3_600_000;
+
+export const filmSteps: FilmStep[] = [
+  { title: "Приглашение на киновечер", stage: "invite", progress: () => ({}) },
+  { title: "Условия редактора", stage: "rules", progress: () => ({ invited: true }) },
+  { title: "Прогнозы под сургучом", stage: "sealed", progress: () => ({ ready: true }) },
+  { title: "Сеанс идёт, тёмный экран", stage: "show", progress: () => ({ startedAt: Date.now() - 2 * HOUR }) },
+  { title: "Досмотрели, вскрываем прогнозы", stage: "open", progress: () => ({ endedAt: Date.now() }) },
+  {
+    title: "Прогнозы сбылись, нужен кадр",
+    stage: "photo",
+    progress: () => ({ marks: Object.fromEntries(predictions.map(({ id }) => [id, true])), judged: true }),
+  },
+  { title: "Перед сценой «Сценарист»", stage: "after", progress: (photo) => ({ photo: photo("film-evening", "Киновечер") }) },
+  { title: "Сценарий в руках", stage: "script", progress: () => ({ sceneSeen: true }) },
+  { title: "Сценарий висит на доске", stage: "pinned", progress: () => ({ rubbed: true, pinned: true }) },
+];
+
+/** How far she has got: an index in filmSteps. */
+export function filmStep(): number {
+  const film = readFilm();
+  const stage = film.pinned ? "pinned" : filmStage(film);
+  return filmSteps.findIndex((step) => step.stage === stage);
+}
+
+async function moveFilm(index: number) {
+  await saveMoment("undo");
+  const photo = photoSource();
+  openAds(photo);
+  if (!readPaper().pinned) changePaper({ pinned: true });
+  // the film comes after chapter 3
+  moments.filter(({ chapter }) => chapter === chapterTitle(3)).forEach((moment) => moment.apply(photo));
+  const film: Partial<FilmState> = {};
+  for (const step of filmSteps.slice(0, index + 1)) Object.assign(film, step.progress(photo));
+  resetFilm(film);
+  reopen(filmSteps[index].stage === "pinned" ? "/quest" : "/quest/film");
+}
+
 /* ---------- the side quests: the pupils of the lyceum ---------- */
 
 export type PupilStage = {
@@ -586,6 +636,7 @@ function ownPhotos(): Record<string, string | undefined> {
   };
   for (const [id, item] of Object.entries(readPaper().items)) photos[`paper-${id}`] = item?.photo;
   photos["cinema-tickets"] = readCinema().tickets;
+  photos["film-evening"] = readFilm().photo;
   for (const { id } of gnomeContacts) {
     photos[id] = readGnome(id).photo;
     photos[`${id}-errand`] = readGnome(id).errand;
@@ -655,6 +706,7 @@ export const jumpTo = (index: number) => once(() => jump(index));
 export const setGnomes = (ids: string[], stage: number) => once(() => moveGnomes(ids, stage));
 export const setTram = (stage: number) => once(() => moveTram(stage));
 export const setYadviga = (stage: number) => once(() => moveYadviga(stage));
+export const setFilm = (stage: number) => once(() => moveFilm(stage));
 export const setPupil = (id: string, stage: number) => once(() => movePupil(id, stage));
 export const resetQuest = () => once(reset);
 export const travelTo = (date: AuthorDate) => once(() => travel(date));

@@ -7,8 +7,6 @@
  * The storyboard is docs/quest/scenarist.md. node reads this file too (scripts/film-sounds/scenarist.mjs).
  */
 
-/** Where the film begins in the song. */
-export const SONG_FROM = 65;
 /** One beat of the song once the bass is in. */
 export const BEAT = 0.779;
 /** The heavy bass comes in: the beats are counted from here. */

@@ -13,8 +13,6 @@ export type SurveyQuestion = {
   placeholder?: string;
 };
 
-export const surveyTitle = "Узнаём друг друга лучше";
-
 export const surveyQuestions: SurveyQuestion[] = [
   {
     day: 1,

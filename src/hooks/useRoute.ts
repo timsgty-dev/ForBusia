@@ -17,6 +17,7 @@ export type Route =
   | { name: "questTram" }
   | { name: "questCinema" }
   | { name: "questYadviga" }
+  | { name: "questFilm" }
   | { name: "questTasks" }
   | { name: "questChats" }
   | { name: "questChat"; id: string }
@@ -44,6 +45,7 @@ function parseHash(hash: string): Route {
   if (clean === "/quest/tram") return { name: "questTram" };
   if (clean === "/quest/kino") return { name: "questCinema" };
   if (clean === "/quest/yadviga") return { name: "questYadviga" };
+  if (clean === "/quest/film") return { name: "questFilm" };
   if (clean === "/quest/tasks") return { name: "questTasks" };
   if (clean === "/quest/chat") return { name: "questChats" };
   if (clean === "/quest/ideas") return { name: "questIdeas" };
@@ -79,6 +81,7 @@ export function hrefFor(route: Route): string {
   if (route.name === "questTram") return "#/quest/tram";
   if (route.name === "questCinema") return "#/quest/kino";
   if (route.name === "questYadviga") return "#/quest/yadviga";
+  if (route.name === "questFilm") return "#/quest/film";
   if (route.name === "questTasks") return "#/quest/tasks";
   if (route.name === "questChats") return "#/quest/chat";
   if (route.name === "questIdeas") return "#/quest/ideas";

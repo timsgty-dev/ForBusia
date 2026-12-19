@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { PhotoInput } from "./PhotoInput";
+import { useEscape } from "../../hooks/useEscape";
 import { gnomeTexts as t, type GnomeFriend } from "../../config/questGnomes";
 import { hrefFor } from "../../hooks/useRoute";
 import { sfxOops, sfxRustle, sfxSelect } from "../../lib/sfx";
@@ -29,13 +31,7 @@ export function GnomeMeeting({ gnome, onFound, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   const takePhoto = async (picked: File) => {
     let next: string;
@@ -140,18 +136,7 @@ export function GnomeMeeting({ gnome, onFound, onClose }: Props) {
         ) : null}
       </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={(event) => {
-          const picked = event.target.files?.[0];
-          event.target.value = "";
-          if (picked) void takePhoto(picked);
-        }}
-      />
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
     </div>
   );
 }

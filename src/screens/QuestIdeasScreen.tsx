@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { PhotoInput } from "../components/quest/PhotoInput";
 import { CaseFile } from "../components/quest/CaseFile";
 import { Dossier } from "../components/quest/Dossier";
 import { EvidenceFace } from "../components/quest/Evidence";
@@ -12,6 +13,7 @@ import { boardItems } from "../lib/questMarket";
 import { paperClues } from "../lib/questPaper";
 import { tramClues } from "../lib/questTram";
 import { cinemaClues } from "../lib/questCinema";
+import { filmClues } from "../lib/questFilm";
 import { yadvigaClues } from "../lib/questYadviga";
 import { shrinkPhoto } from "../lib/shrinkPhoto";
 import { sfxRustle } from "../lib/sfx";
@@ -34,7 +36,7 @@ type Opened = { item: Evidence; from: { x: number; y: number } };
 export function QuestIdeasScreen() {
   const [{ evidence, stranger }] = useState(() => {
     const board = boardItems();
-    return { ...board, evidence: [...board.evidence, ...paperClues(), ...cinemaClues(), ...tramClues(), ...yadvigaClues()] };
+    return { ...board, evidence: [...board.evidence, ...paperClues(), ...cinemaClues(), ...tramClues(), ...yadvigaClues(), ...filmClues()] };
   });
   const [opened, setOpened] = useState<Opened | null>(null);
   const close = useCallback(() => setOpened(null), []);
@@ -164,18 +166,7 @@ export function QuestIdeasScreen() {
               onShoot={shoot}
             />
           )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(event) => {
-              const picked = event.target.files?.[0];
-              event.target.value = "";
-              if (picked) void takePhoto(picked);
-            }}
-          />
+          <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
         </div>
       </div>
 

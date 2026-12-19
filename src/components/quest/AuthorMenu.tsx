@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { useEscape } from "../../hooks/useEscape";
 import { appConfig } from "../../config/app";
 import { gnomeFriends } from "../../config/questGnomes";
 import { pupils } from "../../config/questPupils";
@@ -25,6 +26,9 @@ import {
   saveMoment,
   setGnomes,
   setTram,
+  filmStep,
+  filmSteps,
+  setFilm,
   setYadviga,
   setPupil,
   pupilStage,
@@ -202,13 +206,7 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
     setTab(id);
   };
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="author-menu" role="dialog" aria-label="Меню автора">
@@ -470,6 +468,7 @@ function SideQuests({ attempt }: TabProps) {
   );
   const [tramAt] = useState(tramStage);
   const [yadvigaAt] = useState(yadvigaStage);
+  const [filmAt] = useState(filmStep);
   const [pupilsAt] = useState(() => pupils.map((p) => pupilStage(p.id)));
   const [picked, setPicked] = useState(() => window.sessionStorage.getItem(GNOME_KEY) ?? ALL);
   const one = gnomes.find((gnome) => gnome.id === picked);
@@ -513,6 +512,23 @@ function SideQuests({ attempt }: TabProps) {
           {stage.title}
         </button>
       ))}
+
+      <h3>Его любимый фильм</h3>
+      {filmSteps.map((step, i) => (
+        <button
+          key={step.title}
+          type="button"
+          className="author-stage"
+          aria-current={filmAt === i ? "step" : undefined}
+          onClick={() => attempt(setFilm(i))}
+        >
+          {step.title}
+        </button>
+      ))}
+      <p className="author-hint">
+        Глава 3 засчитается, если ещё не пройдена. Цифры на пустой странице можно прочитать после
+        урока Гоши.
+      </p>
 
       {pupils.map((pupil, k) => (
         <Fragment key={pupil.id}>

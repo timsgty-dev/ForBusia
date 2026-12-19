@@ -4,9 +4,6 @@
  * music, the things and the picture all take their seconds from here.
  */
 
-/** The song beats about once a second here. */
-export const BEAT = 1;
-
 /** The bass goes away: Yadviga's lamp goes out, only the moon is left. */
 export const DARK = 4.45;
 /** A huge shadow in a hat crawls over the wall. */

@@ -559,13 +559,6 @@ export function sfxSting(delayS = 0) {
   tone(at, 155.6, { type: "triangle", peak: 0.04, attack: 0.3, length: 2.4 });
 }
 
-/** A barely heard tick for every whispered letter. */
-export function sfxWhisper() {
-  const r = ready();
-  if (!r) return;
-  hiss(r.now, { filter: "highpass", from: 3800, peak: 0.035, length: 0.04 });
-}
-
 const ruVowels = /[аеёиоуыэюя]/gi;
 const whisperVowels: [number, number][] = [[700, 1200], [450, 2200], [550, 900], [350, 2600], [600, 1700]];
 

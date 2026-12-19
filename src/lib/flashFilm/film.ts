@@ -1,6 +1,6 @@
 import {
-  clamp, dialSprite, drawBust, drawDial, drawGlow, drawManBack, drawTower, easeIn, easeOut, glowSprite,
-  grainSprite, lerp, part, roofsSprite, seeded, smooth, type C, type Photo, type Sprite,
+  at, clamp, dialSprite, drawBust, drawDial, drawGlow, drawManBack, drawTower, easeIn, easeOut, glowSprite,
+  grainSprite, lerp, part, roofRow, roofsSprite, seeded, smooth, type C, type Photo,
 } from "../editorFilm/art";
 import {
   cameraSideSprite, cameraSprite, drawBird, drawFist, drawFredro, drawHouses, drawLamp, drawMan, drawPalm, drawPeg,
@@ -123,21 +123,6 @@ export function makeFilm(photos: Prints): Film {
       c.lineTo(hw + 60, y);
       c.stroke();
     }
-  };
-  /** A row of roofs that goes on for ever. */
-  const roofRow = (c: C, hw: number, image: Sprite, shift: number, y: number, k: number) => {
-    const w = 2000 * k;
-    const from = -(((shift % w) + w) % w);
-    for (let x = from - w; x < hw + 60; x += w) {
-      if (x + w > -hw - 60) c.drawImage(image, x, y, w + 1, 420 * k);
-    }
-  };
-  const at = (c: C, x: number, y: number, k: number, draw: () => void) => {
-    c.save();
-    c.translate(x, y);
-    c.scale(k, k);
-    draw();
-    c.restore();
   };
 
   /* ---------- the shots ---------- */

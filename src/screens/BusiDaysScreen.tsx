@@ -7,9 +7,9 @@ import { appConfig } from "../config/app";
 import { surveyQuestions } from "../config/survey";
 import {
   getLocalSurveyAnswers,
+  getSupabase,
   isRemoteSurveyConfigured,
   loadAllSurveyAnswers,
-  supabase,
 } from "../lib/surveyAnswers";
 
 type Props = {
@@ -25,13 +25,13 @@ export function BusiDaysScreen({ nowMs }: Props) {
   const localPreview = import.meta.env.DEV && !isClockMoved();
 
   useEffect(() => {
-    if (!supabase) return;
-
     let active = true;
-    void supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session) return;
-
+    void (async () => {
       try {
+        const supabase = await getSupabase();
+        const session = await supabase?.auth.getSession();
+        if (!session?.data.session) return;
+
         const savedAnswers = await loadAllSurveyAnswers();
         if (active) {
           setRemoteAnsweredDays([
@@ -41,7 +41,7 @@ export function BusiDaysScreen({ nowMs }: Props) {
       } catch {
         // Keep the local respondent status visible if remote loading fails.
       }
-    });
+    })();
 
     return () => {
       active = false;

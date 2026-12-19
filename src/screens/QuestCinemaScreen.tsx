@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PhotoInput } from "../components/quest/PhotoInput";
 import { NapkinStudy, ReviewForm, SeatPicker, SnackPick, type Seats } from "../components/quest/CinemaSteps";
 import { EvidenceFace } from "../components/quest/Evidence";
 import { CinemaFilm, preloadCinemaFilmCode } from "../components/quest/lazyFilms";
@@ -285,18 +286,7 @@ export function QuestCinemaScreen() {
         />
       ) : null}
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={(event) => {
-          const picked = event.target.files?.[0];
-          event.target.value = "";
-          if (picked) void takePhoto(picked);
-        }}
-      />
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
     </section>
   );
 }

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { PhotoInput } from "./PhotoInput";
+import { useEscape } from "../../hooks/useEscape";
 import { questPaper as t } from "../../config/questPaper";
 import { keepPhoto, usePaperPhoto } from "../../lib/paperPhotos";
 import { sfxRustle } from "../../lib/sfx";
@@ -11,13 +13,7 @@ const SAVE_AFTER_MS = 500;
 type SheetProps = { label: string; onClose: () => void; children: ReactNode };
 
 export function Sheet({ label, onClose, children }: SheetProps) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="quest-sheet-backdrop" onClick={onClose}>
@@ -191,17 +187,7 @@ export function StorySheet(props: StoryProps) {
           <RemoveButton onRemove={onRemove} />
         </div>
       ) : null}
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const picked = event.target.files?.[0];
-          event.target.value = "";
-          if (picked) void takePhoto(picked);
-        }}
-      />
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} />
     </Sheet>
   );
 }

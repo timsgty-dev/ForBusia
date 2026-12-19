@@ -1,3 +1,5 @@
+import { readObject, writeJson } from "./json";
+
 const KEY = "kotik.quest.cinema.v1";
 
 /** Chapter 3: the cinema. The photo is a data URL or "idb:…", see lib/paperPhotos. */
@@ -28,20 +30,10 @@ export type CinemaState = {
 export const freshCinema: CinemaState = { filmSeen: false, pinned: false };
 
 export function readCinema(): CinemaState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? { ...freshCinema, ...parsed } : freshCinema;
-  } catch {
-    return freshCinema;
-  }
+  return { ...freshCinema, ...readObject(KEY) };
 }
 
 /** False when the phone has no room left. */
 export function writeCinema(change: Partial<CinemaState>): boolean {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...readCinema(), ...change }));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, { ...readCinema(), ...change });
 }

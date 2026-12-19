@@ -10,6 +10,7 @@ import { navigate } from "../../hooks/useRoute";
 import { useTicker } from "../../hooks/useTicker";
 import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
 import { cinemaCall, isCinemaOpen } from "../../lib/questCinema";
+import { filmCall } from "../../lib/questFilm";
 import { isPaperOpen } from "../../lib/questPaper";
 import { isTramMissed } from "../../lib/questTram";
 import type { CaseStep } from "../../storage/questCase";
@@ -37,7 +38,7 @@ function paperTrail(): Trail {
   const { started, sent, filmSeen, received, pinned } = readPaper();
   const go = (text: string): Answer => ({ text, onClick: () => navigate({ name: "questPaper" }) });
   if (pinned) {
-    const go = (text: string, name: "questTram" | "questYadviga"): Answer => ({
+    const go = (text: string, name: "questTram" | "questYadviga" | "questFilm"): Answer => ({
       text,
       onClick: () => navigate({ name }),
     });
@@ -46,6 +47,8 @@ function paperTrail(): Trail {
     if (!tram.endedAt && !isTramMissed(tram)) {
       return { text: questTram.nut, answer: go(questTram.nutAnswer, "questTram"), quiet: true };
     }
+    const film = filmCall();
+    if (film) return { text: film.text, answer: go(film.answer, "questFilm"), quiet: film.quiet };
     if (!readYadviga().bakedAt) {
       return { text: questYadviga.nut, answer: go(questYadviga.nutAnswer, "questYadviga"), quiet: true };
     }

@@ -1,4 +1,5 @@
 import type { ShotId } from "../config/questCase";
+import { readObject, writeJson } from "./json";
 
 const KEY = "kotik.quest.case.v1";
 
@@ -15,23 +16,12 @@ export type CaseState = {
 const fresh: CaseState = { opened: false, step: "board", photos: {} };
 
 export function readCase(): CaseState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    if (!parsed || typeof parsed !== "object") return fresh;
-    const state: CaseState = { ...fresh, ...parsed };
-    // an older draft also asked for a photo of the seal
-    return (state.step as string) === "wax" ? { ...state, step: "useful" } : state;
-  } catch {
-    return fresh;
-  }
+  const state: CaseState = { ...fresh, ...readObject(KEY) };
+  // an older draft also asked for a photo of the seal
+  return (state.step as string) === "wax" ? { ...state, step: "useful" } : state;
 }
 
 /** False when the phone has no room left for the photo. */
 export function writeCase(state: CaseState): boolean {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, state);
 }

@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-Для GitHub Pages репозитория `kotik`:
+Для GitHub Pages репозитория `ForBusia`:
 
 ```bash
 npm run build:gh
@@ -27,10 +27,10 @@ npm run build:gh
 Либо задайте путь вручную:
 
 ```bash
-npx vite build --base /kotik/
+npx vite build --base /ForBusia/
 ```
 
-На GitHub: Settings → Pages → Deploy from a branch, ветка `main`, папка `/docs` **или** GitHub Actions, которая публикует `dist`. После сборки с `--base /kotik/` файлы из `dist` должны лежать в корне Pages-сайта этого репозитория.
+На GitHub сайт собирает и публикует GitHub Actions (`.github/workflows/pages.yml`) после каждого push в `main`.
 
 В `public/` лежит `.nojekyll`, чтобы GitHub Pages не игнорировал файлы, начинающиеся с `_`. Картинки кладите в `public/images/` и указывайте путь вида `images/caprese.jpg` в конфиге — `base` подставится сам.
 
@@ -62,13 +62,12 @@ http://localhost:5173/?preview=1
 - `at=2026-10-24T23:59:50` — подставить «сейчас» как варшавское время
 - `main=open` / `main=closed` — открыть или закрыть переход в меню
 - `dishes=all` / `dishes=none` — все карточки открыты или закрыты
-- `schedule=demo` — показать одну явно помеченную демо-карточку расписания
 
 На экране появится тёмная панель «Режим preview». Это не защита: ссылку с `?preview=1` можно переслать, поэтому в production флаг игнорируется.
 
 ## Локальная анкета
 
-Все 20 вопросов доступны в локальном preview: запустите `npm run dev` и откройте `http://127.0.0.1:5173/`. Эта работа находится только в ветке `codex/local-preview`; опубликованная версия в `main` не менялась.
+Все 20 вопросов доступны в локальном preview: запустите `npm run dev` и откройте `http://127.0.0.1:5173/`.
 
 В локальном preview без Supabase ответы сохраняются в `localStorage` и видны только в том же браузере. В production анкета не принимает ответы, пока не подключена база: это защищает от тихой потери ответов. Чтобы смотреть ответы участников на другом устройстве:
 

@@ -8,7 +8,7 @@ import { playRecording, recording } from "../film/recording";
 import { prepareLines, type Levels } from "../film/voice";
 import { CLICK, HIT, PICTURE, STILL, PULL } from "./times";
 
-/* Both recordings are made by makeSounds.ts and are as long as the film. */
+/* Both recordings are as long as the film. */
 
 /** Shutters, flashes, lamps, steps and the thread. */
 export const flashSounds = recording(soundsUrl, 1.05);

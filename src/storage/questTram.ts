@@ -1,3 +1,5 @@
+import { readObject, writeJson } from "./json";
+
 const KEY = "kotik.quest.tram.v1";
 
 /** The side task from the ad: one random tram, ridden together. Photos: see lib/paperPhotos. */
@@ -39,22 +41,12 @@ export const freshTram: TramState = {
 };
 
 export function readTram(): TramState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    return parsed && typeof parsed === "object" ? { ...freshTram, ...parsed } : freshTram;
-  } catch {
-    return freshTram;
-  }
+  return { ...freshTram, ...readObject(KEY) };
 }
 
 /** False when the phone has no room left. */
 export function writeTram(change: Partial<TramState>): boolean {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...readTram(), ...change }));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(KEY, { ...readTram(), ...change });
 }
 
 /** For the author's menu: starts again from this. */

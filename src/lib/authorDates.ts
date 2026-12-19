@@ -146,7 +146,7 @@ export const storyDates = (): AuthorDate[] => [
 
 /** Side quests of the plot that have no day of their own. */
 export const undatedSideQuests = [
-  { title: "Его любимый фильм", note: "Киновечер и сцена после титров." },
+  { title: "Его любимый фильм", note: "Открывается, когда салфетка на доске. Лучше до 17 января: в сцене спойлер названия главы 4." },
 ];
 
 /** Everything after the real today, nearest first. */

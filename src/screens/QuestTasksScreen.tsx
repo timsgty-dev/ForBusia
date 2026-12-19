@@ -7,6 +7,7 @@ import { questCase } from "../config/questCase";
 import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
+import { questFilm } from "../config/questFilm";
 import { questPoints } from "../config/quest";
 import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
 import { marketPlaces, questMarket } from "../config/questMarket";
@@ -17,6 +18,7 @@ import { bakingSteps, questYadviga, YADVIGA_ID } from "../config/questYadviga";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
 import { isCinemaOpen } from "../lib/questCinema";
+import { canReadDigits, filmStage, isFilmOpen } from "../lib/questFilm";
 import { isMarketOpen } from "../lib/questMarket";
 import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
 import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
@@ -24,6 +26,7 @@ import { isBaked } from "../lib/questYadviga";
 import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
 import { readCase } from "../storage/questCase";
 import { readCinema } from "../storage/questCinema";
+import { readFilm } from "../storage/questFilm";
 import { readGnome } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
@@ -319,6 +322,34 @@ function yadvigaTasks(): CaseTask[] {
   ];
 }
 
+/** His favourite film, at home: comes with the napkin of chapter 3, no last day. */
+function filmTasks(): CaseTask[] {
+  if (!isFilmOpen()) return [];
+  const film = readFilm();
+  const t = questFilm.task;
+  const texts = {
+    invite: t.fresh,
+    rules: t.fresh,
+    sealed: t.waiting,
+    show: t.playing,
+    open: t.open,
+    photo: t.photo,
+    after: t.after,
+    script: t.pin,
+  };
+  return [
+    {
+      id: "film",
+      emoji: "📽️",
+      title: t.title,
+      text: film.pinned ? (canReadDigits(film) ? t.cipher : t.done) : texts[filmStage(film)],
+      done: film.pinned,
+      again: true,
+      go: { text: t.go, href: hrefFor({ name: "questFilm" }) },
+    },
+  ];
+}
+
 /** The pupils of the lyceum: no last day, side tasks. */
 function pupilTasks(): CaseTask[] {
   return openPupils().map((pupil) => {
@@ -366,7 +397,7 @@ function sideTasks(): CaseTask[] {
         };
       })
     : [];
-  return [...tramTasks(), ...pupilTasks(), ...yadvigaTasks(), ...gnomes];
+  return [...tramTasks(), ...filmTasks(), ...pupilTasks(), ...yadvigaTasks(), ...gnomes];
 }
 
 /** The colours of importance are the same as on the map: see config/questMarkers. */

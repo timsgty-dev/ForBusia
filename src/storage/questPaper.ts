@@ -1,6 +1,7 @@
 import { appConfig } from "../config/app";
 import { questPaper, type RubricId } from "../config/questPaper";
 import { getZoneOffsetMs, wallTimeToUtcMs } from "../time/warsaw";
+import { readObject, writeJson } from "./json";
 
 export const PAPER_KEY = "kotik.quest.paper.v1";
 
@@ -59,23 +60,12 @@ function arrivesAt(sentAt: number): number {
 }
 
 export function readPaper(): PaperState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(PAPER_KEY) ?? "null");
-    if (!parsed || typeof parsed !== "object") return fresh;
-    const state: PaperState = { ...fresh, ...parsed };
-    const arrived = state.sent && Date.now() >= arrivesAt(state.sentAt ?? 0);
-    return { ...state, received: state.received || arrived };
-  } catch {
-    return fresh;
-  }
+  const state: PaperState = { ...fresh, ...readObject(PAPER_KEY) };
+  const arrived = state.sent && Date.now() >= arrivesAt(state.sentAt ?? 0);
+  return { ...state, received: state.received || arrived };
 }
 
 /** False when the phone has no room left for the photos. */
 export function writePaper(state: PaperState): boolean {
-  try {
-    window.localStorage.setItem(PAPER_KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeJson(PAPER_KEY, state);
 }

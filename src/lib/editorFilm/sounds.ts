@@ -10,8 +10,7 @@ import { prepareLines } from "../film/voice";
 
 /*
  * Wind, paper, the clock, the presses and the pen: everything that is heard in
- * the film besides his theme. It is one recording as long as the film; it was
- * made by makeSounds.ts, shot by shot. Next to his theme: the things are heard,
+ * the film besides his theme. It is one recording as long as the film. Next to his theme: the things are heard,
  * the hits do not crackle.
  */
 export const editorSounds = recording(soundsUrl, 1.35);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "../../hooks/useEscape";
 import { plannedEvents, type PlannedEvent } from "../../config/events";
 import { surveyQuestions } from "../../config/survey";
 import type { AuthorAnimation } from "../../lib/authorAnimations";
@@ -45,13 +46,7 @@ type Props = {
 export function AnimationShow({ animation, before, after, onPlay, onClose }: Props) {
   useEffect(() => silenceQuestMusic(), []);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   const stay = (event: MouseEvent) => {
     if (!(event.target as Element).closest("a")) return;
