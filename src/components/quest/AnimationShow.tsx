@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "../../hooks/useEscape";
+import { chapterBanners } from "../../config/chapterBanners";
 import { plannedEvents, type PlannedEvent } from "../../config/events";
 import { surveyQuestions } from "../../config/survey";
 import type { AuthorAnimation } from "../../lib/authorAnimations";
 import { drawLine } from "../../lib/questTram";
+import { chapterEvent } from "../../lib/upcomingEvents";
 import { tramLines } from "../../config/questTram";
 import type { TraceId } from "../../config/questYadviga";
 import { sampleMarket, samplePaper } from "../../lib/questMoments";
@@ -109,6 +111,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
     case "rink":
     case "yarn":
       return <Banner look={id} />;
+    case "banner-2":
+    case "banner-3":
+    case "banner-4":
+      return <NewChapter chapter={Number(id.slice("banner-".length))} />;
     case "chocolates":
       return <Banner look="gift" />;
     case "mystery":
@@ -192,6 +198,23 @@ function Banner({ look }: { look: PlannedEvent["banner"] }) {
   return (
     <div className="app-shell">
       <EventsScreen only={event} />
+    </div>
+  );
+}
+
+/** First as it looks three days before, then the chapter opens. */
+function NewChapter({ chapter }: { chapter: number }) {
+  const [opensAtMs, setOpensAtMs] = useState(() => Date.now() + 2.5 * 86_400_000);
+  useEffect(() => {
+    const id = window.setTimeout(() => setOpensAtMs(Date.now()), 10_000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const plan = chapterBanners.find((banner) => banner.chapter === chapter);
+  const event = plan && chapterEvent(plan);
+  if (!event?.newChapter) return null;
+  return (
+    <div className="app-shell">
+      <EventsScreen only={{ ...event, newChapter: { ...event.newChapter, opensAtMs, preview: true } }} />
     </div>
   );
 }

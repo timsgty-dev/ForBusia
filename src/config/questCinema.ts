@@ -1,9 +1,10 @@
+import { chapterOpens } from "./chapterBanners";
 import type { Evidence } from "./questIdeas";
 
 /**
  * Глава 3 «Кино» (база, 15.12.2026). Сюжет: docs/quest/story-data.js, глава 3.
  *
- * opensAt — с этого времени глава видна, если пройдена глава 2 (решено: 4 января 2027).
+ * opensAt — дата в chapterBanners.ts: с этого времени глава видна, если пройдена глава 2 (решено: 4 января 2027).
  * movie   — фильм из его правки в газете. Решено сменить «Голодные игры» на фильм,
  *           который точно идёт в январе; какой — пока не выбрано. Тот же фильм назван
  *           в правке газеты (config/questPaper.ts, filmRemark).
@@ -12,7 +13,7 @@ import type { Evidence } from "./questIdeas";
  * Кофейня выбирается в главе 4; на салфетке её название размыто кофе (cafe — что видно).
  */
 export const questCinema = {
-  opensAt: "2027-01-04T10:00:00",
+  opensAt: chapterOpens[3],
   title: "Кино",
   movie: "Голодные игры",
   favorite: "…",

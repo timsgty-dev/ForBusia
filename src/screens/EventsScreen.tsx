@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
+import { ChapterBanner } from "../components/events/ChapterBanner";
 import { GiftBanner } from "../components/events/GiftBanner";
 import { NewYearBanner } from "../components/events/NewYearBanner";
 import { RinkBanner } from "../components/events/RinkBanner";
 import { YarnBanner } from "../components/events/YarnBanner";
 import { useMysteryPortal } from "../components/events/useMysteryPortal";
 import { eventKinds, eventsConfig } from "../config/events";
-import type { EventKind, PlannedEvent } from "../config/events";
+import type { EventKind, PlannedEvent, ShownEvent } from "../config/events";
 import { hrefFor } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
 import {
@@ -33,20 +34,29 @@ type ItemProps = { event: PlannedEvent; todayKey: string };
  * Read-only banner with upcoming events; the list lives in config/events.ts.
  * `only` is for the author's menu: this banner, whatever the day is.
  */
-export function EventsScreen({ only }: { only?: PlannedEvent }) {
+export function EventsScreen({ only }: { only?: ShownEvent }) {
   const nowMs = useTicker(30_000);
   const todayKey = only?.date ?? toDateKey(nowMs);
   const [next, ...later] = only ? [only] : upcomingEvents(nowMs);
   const isNewYear = next?.banner === "newYear";
   const isYarn = next?.banner === "yarn";
+  const chapter = next?.newChapter;
+  const look = isNewYear
+    ? " is-new-year"
+    : isYarn
+      ? " is-yarn"
+      : chapter
+        ? ` is-chapter is-${chapter.look}`
+        : "";
 
   return (
     <section
-      className={`screen ev-screen${isNewYear ? " is-new-year" : isYarn ? " is-yarn" : ""}`}
+      className={`screen ev-screen${look}`}
       aria-labelledby="ev-title"
     >
       {isNewYear ? <div className="ny-backdrop" aria-hidden="true" /> : null}
       {isYarn ? <div className="ym-backdrop" aria-hidden="true" /> : null}
+      {chapter ? <div className="cb-backdrop" aria-hidden="true" /> : null}
       <header className="ev-header">
         <a className="ev-back" href={hrefFor({ name: "home" })} aria-label="Назад">
           ←
@@ -54,7 +64,9 @@ export function EventsScreen({ only }: { only?: PlannedEvent }) {
         <h1 id="ev-title">{eventsConfig.title}</h1>
       </header>
 
-      {next && isNewYear ? (
+      {chapter ? (
+        <ChapterBanner key={chapter.chapter} {...chapter} />
+      ) : next && isNewYear ? (
         <NewYearBanner event={next} todayKey={todayKey} />
       ) : next?.banner === "gift" ? (
         <GiftBanner event={next} todayKey={todayKey} />

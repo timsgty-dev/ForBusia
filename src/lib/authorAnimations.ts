@@ -55,13 +55,16 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "interrogation", chapter: chapterTitle(1), title: "Допрос гнома", note: "С выбором места." },
   { id: "decoding", chapter: chapterTitle(1), title: "Расшифровка снимков" },
   { id: "flash", chapter: chapterTitle(1), title: "Фильм «Вспышка»" },
+  { id: "banner-2", chapter: chapterTitle(2), title: "Баннер главы 2 в событиях", note: "С 15 декабря. Через 10 секунд показывает, как глава открывается." },
   { id: "editor", chapter: chapterTitle(2), title: "Фильм «За циферблатом»" },
   // after chapter 2 the newspaper is printed: its ads open the two side tasks
   { id: "tram", chapter: "Доп. задание «Случайный маршрут»", side: true, title: "Билетный автомат", note: "Из объявления в газете после главы 2. Нажми «Получить билет»." },
   { id: "tramFilm", chapter: "Доп. задание «Случайный маршрут»", side: true, title: "Фильм «Последний рейс»", note: "Перед билетом на доске." },
   { id: "kitchen", chapter: "Доп. задание «Секретный ингредиент»", side: true, title: "Тёмная кухня", note: "Из объявления Ядвиги в газете после главы 2. Води пальцем: это фонарик." },
   { id: "yadvigaFilm", chapter: "Доп. задание «Секретный ингредиент»", side: true, title: "Фильм «Одолжил»", note: "Перед запиской Ядвиги на доске." },
+  { id: "banner-3", chapter: chapterTitle(3), title: "Баннер главы 3 в событиях", note: "С 28 декабря. На плёнке есть скрытый кадр. Через 10 секунд глава открывается." },
   { id: "cinemaFilm", chapter: chapterTitle(3), title: "Фильм «После титров»", note: "После фото билетов. Своя музыка, озвучка: рассказчик, он и гном." },
   { id: "scenarist", chapter: "Доп. задание «Его любимый фильм»", side: true, title: "Сцена «Сценарист»", note: "После просмотра его любимого фильма и вскрытых прогнозов. Спойлер названия главы 4." },
+  { id: "banner-4", chapter: chapterTitle(4), title: "Баннер главы 4 в событиях", note: "С 10 января. О второй части ни слова. Через 10 секунд глава открывается." },
   { id: "gnomesFilm", chapter: chapterTitle(4), title: "Фильм «Гномы гадают»", note: "После засады, дома. Своя музыка и голоса. Часть «Перед бурей» ещё не добавлена." },
 ];

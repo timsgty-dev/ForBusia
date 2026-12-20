@@ -1,3 +1,5 @@
+import type { ChapterBannerPlan } from "./chapterBanners";
+
 /**
  * События для баннера «События». Меняются только здесь, в приложении
  * их можно лишь посмотреть. Порядок в списке не важен: приложение само
@@ -35,7 +37,17 @@ export type PlannedEvent = {
 };
 
 /** Событие, каким его видно сейчас: у закрытого сюрприза — тизер. */
-export type ShownEvent = PlannedEvent & { locked?: boolean };
+export type ShownEvent = PlannedEvent & {
+  locked?: boolean;
+  /** Баннер новой главы: собирается сам по config/chapterBanners.ts. */
+  newChapter?: NewChapter;
+};
+
+export type NewChapter = ChapterBannerPlan & {
+  opensAtMs: number;
+  /** В меню автора: как будто всё до этой главы пройдено. */
+  preview?: boolean;
+};
 
 export const plannedEvents: PlannedEvent[] = [
   {

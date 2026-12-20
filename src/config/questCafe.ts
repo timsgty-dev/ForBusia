@@ -1,3 +1,4 @@
+import { chapterOpens } from "./chapterBanners";
 import type { Evidence } from "./questIdeas";
 
 /**
@@ -6,12 +7,12 @@ import type { Evidence } from "./questIdeas";
  * Вечером в кофейне не случается ничего, и это правильно: новых следов в текстах быть не должно.
  * Орехов, скорлупы и намёков, что это не Тим, здесь тоже быть не должно.
  *
- * opensAt — с этого времени глава видна, если пройдена глава 3.
+ * opensAt — дата в chapterBanners.ts: с этого времени глава видна, если пройдена глава 3.
  * place   — кофейня. Пока не выбрана: метки на карте нет, подойдёт любая с видом на дверь.
  *           Выбрана — вписать { title, lat, lon, where }.
  */
 export const questCafe = {
-  opensAt: "2027-01-17T10:00:00",
+  opensAt: chapterOpens[4],
   title: "Кофейня",
   place: null as { title: string; lat: number; lon: number; where: string } | null,
   anyPlace: "Подойдёт любая кофейня, где есть столик с видом на дверь.",
