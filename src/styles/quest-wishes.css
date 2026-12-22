@@ -1,0 +1,300 @@
+/* The window of wishes: the night outside, the paper lanterns and the note. */
+
+.wl {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: #0d1030;
+  color: #fff3d6;
+}
+.wl > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.wl > header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+  color: #ffe2a0;
+}
+.wl > header span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1e7c9;
+  color: #3a2a1d;
+  font-weight: 800;
+}
+.wl > header button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 16px;
+}
+.wl-body {
+  flex: 1;
+  overflow-y: auto;
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+/* the frame and the shutters that swing open */
+.wl-window {
+  position: relative;
+  overflow: hidden;
+  margin: 0 10px;
+  border: 7px solid #7b4f2c;
+  border-bottom-width: 12px;
+  border-radius: 150px 150px 8px 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 0 0 2px #4d2f1a;
+  perspective: 900px;
+}
+.wl-sky {
+  display: block;
+  width: 100%;
+}
+.wl-shutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: repeating-linear-gradient(0deg, #8f5e36 0 18px, #6d4426 18px 20px);
+  pointer-events: none;
+  animation: wl-open 1.1s cubic-bezier(0.5, 0, 0.3, 1) 0.15s both;
+}
+.wl-shutter.is-left {
+  left: 0;
+  transform-origin: left;
+  border-right: 3px solid #4d2f1a;
+}
+.wl-shutter.is-right {
+  right: 0;
+  transform-origin: right;
+  border-left: 3px solid #4d2f1a;
+  --turn: -105deg;
+}
+@keyframes wl-open {
+  to {
+    transform: rotateY(var(--turn, 105deg));
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* the lanterns in the sky */
+.wl-fly {
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.5s ease-out;
+}
+.wl-fly.is-pulled {
+  transition: transform 0.9s linear;
+}
+.wl-fly.is-far {
+  opacity: 0.55;
+}
+.wl-fly.is-chosen {
+  opacity: 1;
+  filter: drop-shadow(0 0 10px #ffd57a);
+}
+.wl-fly:focus-visible {
+  filter: drop-shadow(0 0 6px #fff);
+}
+.wl-bob {
+  animation: wl-bob 5s ease-in-out infinite;
+}
+@keyframes wl-bob {
+  50% {
+    transform: translate(5px, -10px) rotate(3deg);
+  }
+}
+.wl-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hq-flicker 0.4s ease-in-out infinite alternate;
+}
+.wl-tag {
+  fill: rgba(10, 14, 40, 0.75);
+}
+.wl-fly.is-chosen .wl-tag {
+  fill: #f1e7c9;
+}
+.wl-price {
+  font: 800 10px system-ui, sans-serif;
+  fill: #ffe2a0;
+}
+.wl-fly.is-chosen .wl-price {
+  fill: #3a2a1d;
+}
+
+.wl-sill {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 14px;
+  padding: 12px 2px 4px;
+  border-top: 2px solid #e9dfc2;
+  margin-top: 14px;
+}
+.wl-sill button {
+  flex: none;
+  padding: 8px 12px;
+  border: 2px dashed #a97a1f;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #f7d77e, #ffe9ae);
+  color: #3a2a1d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  animation: wl-bob 6s ease-in-out infinite;
+}
+
+.wl-panel {
+  padding: 12px 16px 28px;
+  text-align: center;
+  animation: wl-rise 0.35s ease-out;
+}
+@keyframes wl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.wl-panel h3 {
+  margin: 0 0 6px;
+  color: #ffe2a0;
+}
+.wl-panel p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wl-panel .ln-hold {
+  width: 100%;
+}
+.wl-lack {
+  color: #c9c3f0;
+  font-style: italic;
+}
+.wl-panel details {
+  margin-top: 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.wl-panel summary {
+  color: #ffd57a;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.wl-panel ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wl-panel li {
+  padding: 6px 0;
+  border-top: 1px dashed rgba(255, 213, 122, 0.3);
+}
+.wl-kept {
+  margin-top: 12px;
+}
+
+/* the caught lantern and its note */
+.wl-note {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #3a3170, #0a0c22 75%);
+  color: #fff3d6;
+  text-align: center;
+}
+.wl-note .hq-main {
+  width: min(100%, 300px);
+  position: relative;
+}
+.wl-kicker {
+  margin: 0;
+  font: 800 13px "Courier New", monospace;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.wl-arrive {
+  width: 190px;
+  animation: wl-arrive 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.wl-arrive svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  animation: wl-bob 4s ease-in-out 1.8s infinite;
+}
+.wl-note.is-open .wl-arrive {
+  width: 100px;
+  animation: none;
+}
+@keyframes wl-arrive {
+  from {
+    opacity: 0;
+    transform: translate(70px, -46vh) scale(0.25) rotate(14deg);
+  }
+}
+.wl-paper {
+  position: relative;
+  width: min(100%, 290px);
+  padding: 18px 20px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#f8f0da 0 25px, #e6d9b8 25px 26px);
+  box-shadow: 0 0 40px rgba(255, 213, 122, 0.45);
+  color: #3a2a1d;
+  transform-origin: 50% 0;
+  animation: wl-unfold 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.wl-paper > span {
+  font-size: 46px;
+}
+.wl-paper h3 {
+  margin: 4px 0 8px;
+}
+.wl-paper p {
+  margin: 0 0 10px;
+}
+@keyframes wl-unfold {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-95deg) scaleY(0.4);
+  }
+}
+.wl-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffd57a;
+  pointer-events: none;
+  animation: wl-burst 1.3s ease-out both;
+}
+@keyframes wl-burst {
+  from {
+    transform: rotate(var(--a)) translateX(20px);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d));
+  }
+}

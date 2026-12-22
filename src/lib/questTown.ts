@@ -1,5 +1,5 @@
 import { fireplaceBonus, townCases, townReward } from "../config/questTown";
-import { decor, wishEvery, wishes, type DecorId, type WishId } from "../config/questWishes";
+import { decor, wishEvery, wishes, wishTiers, type DecorId, type TierId } from "../config/questWishes";
 import { writeHQ, type HQState } from "../storage/questHQ";
 import { dark, daysLeft } from "./questBills";
 import { cityShare } from "./questLanterns";
@@ -74,12 +74,21 @@ export function wishWait(hq: HQState): number {
   return last ? Math.max(0, wishEvery + daysLeft(new Date(last.bought).toDateString())) : 0;
 }
 
-export const buyWish = (id: WishId) =>
+/** What may fall out: nothing she is still waiting for, unless that is all there is. */
+export function lotOf(hq: HQState, tier: TierId) {
+  const all = wishes.filter((w) => w.tier === tier);
+  const fresh = all.filter((w) => !hq.wishes.some((got) => got.id === w.id && !got.kept));
+  return fresh.length ? fresh : all;
+}
+
+export const buyWish = (tier: TierId) =>
   change((hq) => {
-    const wish = wishes.find((w) => w.id === id)!;
-    if (dark(hq) || wishWait(hq) || hq.money < wish.price) return false;
-    hq.money -= wish.price;
-    hq.wishes.push({ id, bought: Date.now() });
+    const { price } = wishTiers.find((x) => x.id === tier)!;
+    if (dark(hq) || wishWait(hq) || hq.money < price) return false;
+    const lot = lotOf(hq, tier);
+    hq.money -= price;
+    // drawn and saved at once: closing the screen does not draw again
+    hq.wishes.push({ id: lot[Math.floor(Math.random() * lot.length)].id, bought: Date.now() });
   });
 
 /** He has kept his promise. */

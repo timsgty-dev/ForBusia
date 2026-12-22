@@ -1,5 +1,5 @@
 import { wishes } from "../../config/questWishes";
-import { Ticket } from "./hq/Ticket";
+import { WishNote } from "./hq/WishNote";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "../../hooks/useEscape";
@@ -155,7 +155,7 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
     case "hqDesk":
       return <DeskAssembly desk={3} worker={{ color: "#3f7ac9", emoji: "✈️" }} onClose={onDone} />;
     case "hqWish":
-      return <Ticket wish={wishes.find((w) => w.id === "film")!} bought={Date.now()} onKept={onDone} onClose={onDone} />;
+      return <WishNote wish={wishes.find((w) => w.id === "tale")!} bought={Date.now()} onKept={onDone} onClose={onDone} />;
     case "hqLanterns":
       return (
         <div className="ln" onClick={onDone}>

@@ -22,46 +22,11 @@ import { shrinkPhoto } from "../../../lib/shrinkPhoto";
 import { PhotoInput } from "../PhotoInput";
 import "../../../styles/quest-lanterns.css";
 import { Embankment } from "./Embankment";
-
-const HOLD_MS = 900;
+import { HoldButton } from "./HoldButton";
 
 const districtOf = (id: string) => gnomeFriends.find((g) => g.id === id)?.district ?? "город";
 
 const gnomeOf = (task: LanternTask) => gnomeContacts.find((g) => g.id === task.gnome)!;
-
-/** A button that has to be held: lighting a lantern is not a stray tap. */
-function HoldButton({ onDone, children }: { onDone: () => void; children: React.ReactNode }) {
-  const timer = useRef(0);
-  const [holding, setHolding] = useState(false);
-  const stop = () => {
-    window.clearTimeout(timer.current);
-    setHolding(false);
-  };
-  return (
-    <button
-      type="button"
-      className={`ln-hold${holding ? " is-holding" : ""}`}
-      onPointerDown={() => {
-        sfxTick();
-        setHolding(true);
-        timer.current = window.setTimeout(() => {
-          setHolding(false);
-          onDone();
-        }, HOLD_MS);
-      }}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onContextMenu={(e) => e.preventDefault()}
-      // the keyboard has no holding: Enter lights at once
-      onClick={(e) => {
-        if (e.detail === 0) onDone();
-      }}
-    >
-      <span>{children}</span>
-    </button>
-  );
-}
 
 /** The day's five: the night embankment on top, a card from each gnome below. */
 export function Lanterns({ onChange, onClose }: { onChange: () => void; onClose: () => void }) {

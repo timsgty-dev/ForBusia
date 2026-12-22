@@ -66,7 +66,7 @@ export function FloorDecor({ has }: { has: Has }) {
   return (
     <g pointerEvents="none">
       {has("rug") ? (
-        <g transform="translate(195 428)">
+        <g transform="translate(195 492) scale(0.66 1)">
           <ellipse rx="120" ry="44" fill="#8c2f36" />
           <ellipse rx="104" ry="36" fill="none" stroke="#e2c88a" strokeWidth="3" strokeDasharray="7 5" />
           <ellipse rx="66" ry="22" fill="#a4473f" />
@@ -77,12 +77,12 @@ export function FloorDecor({ has }: { has: Has }) {
   );
 }
 
-/** In front of the desks. */
+/** The front of the floor and the corners, clear of the desks. */
 export function FrontDecor({ has }: { has: Has }) {
   return (
     <g pointerEvents="none">
       {has("plant") ? (
-        <g transform="translate(362 560)">
+        <g transform="translate(30 648)">
           <ellipse cy="2" rx="24" ry="5" fill="#000" opacity="0.35" />
           <path d="M-15-26H15L11 2H-11Z" fill="#a85b3b" />
           <rect x="-17" y="-30" width="34" height="6" rx="2" fill="#c06c48" />
@@ -92,7 +92,7 @@ export function FrontDecor({ has }: { has: Has }) {
         </g>
       ) : null}
       {has("teapot") ? (
-        <g transform="translate(34 560)">
+        <g transform="translate(272 308) scale(0.85)">
           <ellipse cy="2" rx="26" ry="5" fill="#000" opacity="0.35" />
           <rect x="-22" y="-26" width="44" height="5" rx="2" fill="#a8713f" />
           <path d="M-18-21V2M18-21V2" stroke="#6d4426" strokeWidth="4" />
@@ -107,7 +107,7 @@ export function FrontDecor({ has }: { has: Has }) {
         </g>
       ) : null}
       {has("cat") ? (
-        <g transform="translate(92 582)">
+        <g transform="translate(103 652)">
           <ellipse cy="3" rx="30" ry="6" fill="#000" opacity="0.35" />
           <g className="hq-cat">
             <ellipse cy="-10" rx="25" ry="14" fill="#d9822b" />

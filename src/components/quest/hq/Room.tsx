@@ -6,6 +6,7 @@ import { dark } from "../../../lib/questBills";
 import { townWaits } from "../../../lib/questTown";
 import { FloorDecor, FrontDecor, WallDecor } from "./Decor";
 import { Gnome } from "./Gnome";
+import { HerDesk } from "./HerDesk";
 
 export type Spot = "board" | "archive" | "office" | "boss" | "wishes" | { desk: number };
 
@@ -17,12 +18,12 @@ type Props = {
   onOpen: (spot: Spot) => void;
 };
 
-/** The four desks by the board: where each stands and how near it is. */
+/** The four desks of the workers: where each stands and how near it is. */
 const DESKS = [
-  { x: 108, y: 378, s: 0.82 },
-  { x: 282, y: 378, s: 0.82 },
-  { x: 88, y: 468, s: 1 },
-  { x: 302, y: 468, s: 1 },
+  { x: 61, y: 438, s: 0.8 },
+  { x: 329, y: 438, s: 0.8 },
+  { x: 61, y: 529, s: 0.84 },
+  { x: 329, y: 529, s: 0.84 },
 ];
 
 /** A thing of the room that can be tapped. */
@@ -103,7 +104,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
   };
 
   return (
-    <svg className="hq-room" viewBox="0 0 390 600" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Комната штаба">
+    <svg className="hq-room" viewBox="0 -10 390 700" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Комната штаба">
       <defs>
         <linearGradient id="hq-wall" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#3c4a52" />
@@ -120,13 +121,13 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       </defs>
 
       {/* walls and floor in perspective */}
-      <rect x="0" y="0" width="390" height="600" fill="url(#hq-wall)" />
+      <rect x="0" y="-10" width="390" height="700" fill="url(#hq-wall)" />
       <path d="M0 0L26 34V300L0 345Z" fill="#000" opacity="0.28" />
       <path d="M390 0L364 34V300L390 345Z" fill="#000" opacity="0.28" />
-      <path d="M0 0H390L364 34H26Z" fill="#2b353b" />
-      <path d="M26 300H364L390 345V600H0V345Z" fill="url(#hq-floor)" />
+      <path d="M0-10H390V0L364 34H26L0 0Z" fill="#2b353b" />
+      <path d="M26 300H364L390 345V690H0V345Z" fill="url(#hq-floor)" />
       {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => (
-        <path key={i} d={`M${195 + i * 38} 300L${195 + i * 105} 600`} stroke="#000" opacity="0.14" />
+        <path key={i} d={`M${195 + i * 38} 300L${195 + i * 127} 690`} stroke="#000" opacity="0.14" />
       ))}
       <path d="M26 292H364V300H26Z" fill="#3a2a1d" />
 
@@ -161,6 +162,10 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
         {[[47, 92], [75, 86], [53, 116], [78, 120], [70, 98]].map(([x, y], i) => (
           <circle key={x} className="hq-twinkle" cx={x} cy={y} r="1.3" fill="#fff" style={{ animationDelay: `${i * 0.5}s` }} />
         ))}
+        <g className="wl-bob">
+          <path d="M45 106q6-3 12 0q2 7-2 12h-8q-4-5-2-12Z" fill="#ffc46a" />
+          <path d="M47 118h8" stroke="#3a2a1d" strokeWidth="1.5" />
+        </g>
         <g className="hq-shooting">
           <path d="M70 84l-16 9" stroke="#ffe9ae" strokeWidth="1.5" strokeLinecap="round" />
           <circle cx="71" cy="83.4" r="2.2" fill="#fff3c4" />
@@ -239,6 +244,9 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
         ) : null}
       </g>
 
+      {/* her desk: the farthest back, before the fireplace, with an aisle down to the boss */}
+      <HerDesk tickets={promised} />
+
       {/* four desks of the workers */}
       {DESKS.map((place, desk) => {
         const worker = hq.staff.find((w) => w.desk === desk);
@@ -308,7 +316,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       })}
 
       {/* the boss, the farthest from the board */}
-      <g transform="translate(195 543)" {...spot(hq.boss ? boss.name : "Стол начальника", () => onOpen("boss"))}>
+      <g transform="translate(195 575) scale(0.9)" {...spot(hq.boss ? boss.name : "Стол начальника", () => onOpen("boss"))}>
         <ellipse cx="0" cy="54" rx="88" ry="10" fill="#000" opacity="0.32" />
         {hq.boss ? (
           <g transform="translate(0 -2) scale(1.18)">
@@ -334,7 +342,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
         ) : null}
       </g>
       <FrontDecor has={has} />
-      {dark(hq) ? <rect className="hq-dark" width="390" height="600" pointerEvents="none" /> : null}
+      {dark(hq) ? <rect className="hq-dark" y="-10" width="390" height="700" pointerEvents="none" /> : null}
     </svg>
   );
 }

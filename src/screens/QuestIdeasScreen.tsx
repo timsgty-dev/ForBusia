@@ -33,6 +33,7 @@ import "../styles/quest-ideas.css";
 import "../styles/quest-market.css";
 import "../styles/quest-hq.css";
 import "../styles/quest-lanterns.css";
+import "../styles/quest-wishes.css";
 
 type Opened = { item: Evidence; from: { x: number; y: number } };
 

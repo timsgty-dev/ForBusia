@@ -1110,29 +1110,6 @@
   animation: hq-steam 3.4s ease-out infinite;
 }
 
-.hq-wish {
-  display: grid;
-  grid-template-columns: 40px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  padding: 10px;
-  border: 1px solid #e2c88a;
-  border-radius: 14px;
-  background: linear-gradient(100deg, #fffaf0, #fdf0d2);
-  color: #3a2a1d;
-}
-.hq-wish > span {
-  font-size: 28px;
-  text-align: center;
-}
-.hq-wish b,
-.hq-wish small {
-  display: block;
-}
-.hq-wish.is-far > span {
-  filter: grayscale(0.7);
-}
 .hq-stub {
   display: grid;
   grid-template-columns: 34px 1fr auto;
@@ -1501,4 +1478,10 @@
   font: 800 12px "Courier New", monospace;
   letter-spacing: 2px;
   text-transform: uppercase;
+}
+
+.hq-her-plate {
+  font: 800 7px "Courier New", monospace;
+  fill: #3a2a1d;
+  letter-spacing: 0.5px;
 }
