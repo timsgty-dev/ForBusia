@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GlobeArt } from "../components/quest/GlobeArt";
 import { BagArt, LetterArt, RinkArt, SquareArt, TowerArt } from "../components/quest/PrologueArt";
+import { PassButton } from "../components/quest/QuestPass";
 import { questIntro, type PrologueScene } from "../config/questIntro";
 import { hrefFor } from "../hooks/useRoute";
 import {
@@ -386,6 +387,7 @@ export function QuestIntroScreen({ from, onDone }: Props) {
         <a href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
+        {onDone ? null : <PassButton />}
       </nav>
 
       {scene === "case" ? (

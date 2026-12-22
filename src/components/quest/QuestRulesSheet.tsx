@@ -1,4 +1,5 @@
 import { markerMeta, markerOrder, questRulesConfig } from "../../config/questMarkers";
+import { PassSection } from "./QuestPass";
 import { QuestPinIcon } from "./QuestPin";
 import { RestoreQuest } from "./RestoreQuest";
 
@@ -47,6 +48,7 @@ export function QuestRulesSheet({ onClose }: Props) {
           })}
         </ol>
 
+        <PassSection />
         <RestoreQuest />
 
         <button type="button" className="quest-sheet-close" onClick={onClose}>

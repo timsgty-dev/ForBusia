@@ -62,6 +62,8 @@ const AuthorMenu = import.meta.env.DEV
     )
   : null;
 
+const PassNotice = lazy(() => import("./components/quest/QuestPass"));
+
 const EventsScreen = lazy(() =>
   import("./screens/EventsScreen").then((m) => ({ default: m.EventsScreen })),
 );
@@ -247,6 +249,14 @@ export default function App() {
       <PreviewBar preview={preview} />
       <LoadGuard key={isQuest ? "quest" : route.name}>{screen}</LoadGuard>
       {afterAuthorJump ? null : <ComplimentPopup />}
+      {/* never over a film or a talk */}
+      {questOpen && ["quest", "questMap", "questTasks"].includes(route.name) ? (
+        <LoadGuard quiet>
+          <Suspense fallback={null}>
+            <PassNotice />
+          </Suspense>
+        </LoadGuard>
+      ) : null}
       {AuthorMenu && (isQuest || route.name === "home" || isClockMoved()) ? (
         <Suspense fallback={null}>
           <AuthorMenu inPrologue={route.name === "questIntro"} />

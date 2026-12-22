@@ -8,6 +8,15 @@ import "./index.css";
 if (import.meta.env.DEV) installAuthorClock();
 installSfx();
 
+// her progress has a copy in the cloud, see lib/questPass
+try {
+  if (import.meta.env.PROD && window.localStorage.getItem("kotik.pass.on.v1")) {
+    import("./lib/questPass").then((m) => m.startPass()).catch(() => {});
+  }
+} catch {
+  // the storage is closed (private mode): there is nothing to copy
+}
+
 const root = document.getElementById("root");
 if (!root) {
   throw new Error("Root element #root is missing");
