@@ -63,6 +63,19 @@ function PassBody() {
       </>
     );
   }
+  if (pass.kind === "choice" && pass.isNew) {
+    return (
+      <div className="qp-pass">
+        <p>{t.main}</p>
+        <button type="button" className="is-main" onClick={() => void choosePass("cloud")}>
+          {t.mainCloud} {when(pass.at)}
+        </button>
+        <button type="button" onClick={() => void choosePass("here")}>
+          {t.mainHere}
+        </button>
+      </div>
+    );
+  }
   if (pass.kind === "choice") {
     return (
       <div className="qp-pass">
@@ -127,8 +140,9 @@ export default function PassNotice() {
   const [closed, setClosed] = useState<string | null>(null);
   if ((pass.kind !== "choice" && pass.kind !== "lost") || closed === pass.kind) return null;
   const close = () => setClosed(pass.kind);
+  const title = pass.kind !== "choice" ? t.open : pass.isNew ? t.mainTitle : t.choiceTitle;
   return (
-    <Sheet label={pass.kind === "choice" ? t.choiceTitle : t.open} onClose={close}>
+    <Sheet label={title} onClose={close}>
       <PassBody />
       <button type="button" className="quest-sheet-close" onClick={close}>
         {t.later}

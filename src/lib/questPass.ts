@@ -22,7 +22,8 @@ const RETRY_MS = 60_000;
 export type PassState =
   | { kind: "off" | "checking" | "offline" | "full" | "lost" }
   | { kind: "saved"; at?: string }
-  | { kind: "choice"; at: string };
+  /** isNew: the phrase has just been said on a device where something was begun already. */
+  | { kind: "choice"; at: string; isNew: boolean };
 
 /** The cloud save this device agrees with, and the fingerprint of the progress in it. */
 type Base = { id: number; mark: string };
@@ -279,7 +280,7 @@ async function compare(choice?: Choice) {
       continue;
     }
     compared = here.raw;
-    setState({ kind: "choice", at: head.created_at });
+    setState({ kind: "choice", at: head.created_at, isNew: !base });
     return;
   }
   setState({ kind: "offline" });
