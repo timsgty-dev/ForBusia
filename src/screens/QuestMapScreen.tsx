@@ -7,6 +7,7 @@ import { QuestRulesSheet } from "../components/quest/QuestRulesSheet";
 import { questConfig } from "../config/quest";
 import { questCase } from "../config/questCase";
 import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
+import { boss } from "../config/questHQ";
 import { questMarket } from "../config/questMarket";
 import { markerMeta } from "../config/questMarkers";
 import { useTicker } from "../hooks/useTicker";
@@ -290,8 +291,8 @@ export function QuestMapScreen({ focusId }: Props) {
   };
 
   const closeMeeting = useCallback(() => setMeetingId(null), []);
-  const meeting = gnomeFriends.find((gnome) => gnome.id === meetingId);
-  const activeIsGnome = gnomeFriends.some((gnome) => gnome.id === activeId);
+  const meeting = [...gnomeFriends, { ...boss, title: boss.name }].find((gnome) => gnome.id === meetingId);
+  const activeIsGnome = activeId === boss.id || gnomeFriends.some((gnome) => gnome.id === activeId);
 
   const openPin = (id: string) => {
     if (moved.current) return;
@@ -593,6 +594,7 @@ export function QuestMapScreen({ focusId }: Props) {
         <GnomeMeeting
           key={meeting.id}
           gnome={meeting}
+          next={meeting.id === boss.id ? { text: "В штаб", href: hrefFor({ name: "questIdeas" }) } : undefined}
           onFound={() => {
             if (!done.includes(meeting.id)) toggleDone(meeting.id);
           }}

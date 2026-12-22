@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Пролог: раскадровка</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Yeseva+One&display=swap" />
+<style>
+:root {
+  --snow: #e9eff8;
+  --card: #ffffff;
+  --ink: #1b2747;
+  --soft: #55628a;
+  --line: #d3ddec;
+  --thread: #c9283a;
+  --ask: #ffe9b8;
+  --ask-ink: #5c3f00;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: linear-gradient(#d8e3f4, var(--snow) 420px) var(--snow);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 Nunito, "Segoe UI", sans-serif;
+}
+button { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+:focus-visible { outline: 3px solid #3d6fd6; outline-offset: 3px; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+h1, h2, .name { font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+svg.ico { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- the thread ---------- */
+
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 72px; }
+header { padding-left: 84px; margin-bottom: 36px; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); }
+header p { margin-top: 8px; color: var(--soft); }
+
+.story { margin: 0; padding: 0; list-style: none; }
+.story > li { position: relative; padding: 0 0 28px 84px; }
+/* the red thread of the story ties every evening to the next one */
+.story > li::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: -28px;
+  width: 3px;
+  background: var(--thread);
+}
+.story > li:last-child::before { display: none; }
+.knot {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 57px;
+  height: 57px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--thread);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--thread);
+}
+.knot svg { width: 31px; height: 31px; }
+
+.ch, .side {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--card);
+  transition: box-shadow .18s, transform .18s;
+}
+.ch {
+  padding: 18px 22px 20px;
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(38, 62, 115, .1);
+}
+.ch:hover, .side:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(38, 62, 115, .18); }
+.ch span, .side span { display: block; }
+.meta { color: var(--soft); font-size: .95rem; font-weight: 600; }
+.meta b { color: var(--thread); font-weight: 800; }
+.ch .name { margin: 2px 0 5px; font-size: 1.6rem; }
+.ch .ask, .side .ask { display: inline-block; }
+.ask {
+  margin-top: 10px;
+  padding: 2px 11px;
+  border-radius: 99px;
+  background: var(--ask);
+  color: var(--ask-ink);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.sides { margin-top: 14px; }
+.sides h3 { margin: 0 0 8px 4px; color: var(--soft); font-size: .95rem; font-weight: 700; }
+.sides > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.side {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fbff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.side .pic { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c) 28%, #fff); color: var(--ink); }
+.side .pic svg { width: 25px; height: 25px; }
+.side .label { font-weight: 800; line-height: 1.3; }
+.side .text { color: var(--soft); font-size: .95rem; line-height: 1.4; }
+.side .ask { margin-top: 6px; font-size: .85rem; }
+
+/* ---------- an opened chapter ---------- */
+
+dialog {
+  width: min(740px, calc(100% - 32px));
+  max-height: min(92dvh, 1000px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b9c7de transparent;
+}
+dialog::backdrop { background: rgba(20, 32, 66, .5); }
+.body { padding: 30px 34px 28px; }
+.close {
+  position: sticky;
+  float: right;
+  top: 14px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  margin: 14px 14px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--snow);
+}
+.close svg { width: 20px; height: 20px; }
+.body h2 { margin: 3px 0 6px; font-size: 2.1rem; }
+.body .lead { color: var(--soft); }
+.body h3 { margin: 28px 0 10px; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+.body ul, .body ol { padding-left: 1.3em; }
+.body li + li { margin-top: 6px; }
+
+.steps { counter-reset: step; list-style: none; }
+.body ol.steps { padding: 0; }
+.steps > li { position: relative; padding-left: 42px; counter-increment: step; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--snow);
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 27px;
+  text-align: center;
+}
+.body .steps > li + li { margin-top: 11px; }
+
+.box { margin-top: 18px; padding: 15px 18px 17px; border-radius: 14px; }
+.body .box h3 { margin: 0 0 4px; font-size: 1rem; }
+.clue { margin-top: 28px; background: #fdeaec; }
+.clue h3 { color: #9c1728; }
+.idea { background: var(--snow); }
+.open { background: var(--ask); color: var(--ask-ink); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 18px; }
+.two .box { margin: 0; box-shadow: inset 0 0 0 1px var(--line); }
+
+.nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.nav button { min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--snow); font-weight: 700; line-height: 1.25; }
+.nav button:last-child { margin-left: auto; text-align: right; }
+.nav button:hover, .close:hover { background: #d8e3f4; }
+
+/* ---------- the prologue ---------- */
+
+.body ol.frames { padding: 0; list-style: none; }
+.body .frames > li + li { margin-top: 18px; }
+.shot { padding: 16px 20px 18px; border-radius: 14px; background: #17223f; color: #eaf0fb; }
+.shot time { color: #ffd68a; font-weight: 800; font-size: .95rem; }
+.shot .title { margin: 3px 0 6px; font: 400 1.3rem/1.25 "Yeseva One", Georgia, serif; }
+.shot .pic { margin-top: 3px; }
+.shot .move, .shot .sound { margin-top: 9px; color: #b4c4e6; font-size: .97rem; }
+.means { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; padding: 10px 20px 0; font-size: .97rem; }
+.means b { display: block; }
+details { margin-top: 10px; border-radius: 14px; background: var(--snow); }
+summary { padding: 13px 18px; font-weight: 700; cursor: pointer; }
+details > :not(summary) { margin-inline: 18px; }
+details > :last-child { margin-bottom: 16px; }
+.rows > div { display: grid; grid-template-columns: 170px 1fr; gap: 2px 18px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rows dt { font-weight: 700; overflow-wrap: anywhere; }
+.keys { overflow-x: auto; }
+.keys table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: .95rem; }
+.keys th, .keys td { padding: 8px 14px 8px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+@media (max-width: 599px) {
+  main { padding: 30px 12px 48px; }
+  header { padding-left: 4px; margin-bottom: 26px; }
+  .story > li { padding-left: 54px; }
+  .story > li::before { left: 20px; }
+  .knot { width: 43px; height: 43px; }
+  .knot svg { width: 24px; height: 24px; }
+  .ch { padding: 14px 16px 16px; }
+  .ch .name { font-size: 1.4rem; }
+  dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  .body { padding: 22px 18px 24px; }
+  .body h2 { font-size: 1.75rem; }
+  .rows > div { grid-template-columns: 1fr; }
+  .nav button { padding-inline: 14px; font-size: .97rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ch, .side { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <p style="margin-bottom:24px"><a href="./story.html">← К карте истории</a></p>
+  <article id="page"></article>
+</main>
+<script src="./prologue.js"></script>
+<script>
+const big = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const list = (tag, items, cls = "") => `<${tag}${cls ? ` class="${cls}"` : ""}>${items.map((i) => `<li>${i}</li>`).join("")}</${tag}>`;
+const box = (cls, title, html) => (html ? `<section class="box ${cls}"><h3>${title}</h3>${html}</section>` : "");
+const text = (s) => (s ? `<p>${s}</p>` : "");
+const openBox = (items) => (items.length
+  ? box("open", "Нужен твой ответ", list("ul", items.map((q) => big(q.replace(/^Ответа пока нет: /, ""))))) : "");
+
+const rows = (items) => `<dl class="rows">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+
+function globeHtml(g) {
+  return `
+    <h3>Снежный шар: раскадровка</h3>
+    <p>${g.idea}</p>
+    ${box("idea", "На чём держится сцена", list("ul", g.wow))}
+    <ol class="frames" style="margin-top:18px">${g.shots.map((f) => `
+      <li><div class="shot"><time>${f.t} мс</time><p class="title">${f.title}</p><p class="pic">${f.pic}</p><p class="move">${f.move}</p><p class="sound">♪ ${f.sound}</p></div></li>`).join("")}</ol>
+    <h3>Шар в финале</h3>${list("ul", g.finale)}
+    <h3>Для анимации</h3>
+    <details><summary>Слои</summary>${rows(g.layers)}</details>
+    <details><summary>Движения и цифры</summary><div class="keys"><table>
+      <tr><th>Что</th><th>Свойство</th><th>Ключи, мс: значение</th><th>Плавность</th></tr>
+      ${g.keys.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div></details>
+    <details><summary>Склейка с часами</summary>${list("ul", g.cut)}</details>
+    <details><summary>Куда что добавить в коде</summary>${rows(g.code)}</details>
+    <details><summary>Как проверить, что получилось</summary>${list("ul", g.check)}</details>`;
+}
+
+function prologueHtml(p) {
+  return `
+    <p class="meta"><b>Пролог</b> · дома, после катка</p>
+    <h2 id="card-title" tabindex="-1" style="outline:0">Анимация пролога</h2>
+    <p class="lead">Около 75 секунд. Каждая деталь говорит «это он», а в финале оказывается, что всё это было про Орешка.</p>
+    ${box("idea", "Как она его видит", text(p.bridge))}
+    ${openBox(p.open)}
+    <h3>Кадр за кадром</h3>
+    <ol class="frames">${p.frames.map((f) => `
+      <li><div class="shot"><time>${f.t}</time>${f.text ? `<p class="title">${f.text}</p>` : ""}<p class="pic">${f.pic}</p>${f.sound ? `<p class="sound">♪ ${f.sound}</p>` : ""}</div>
+        ${f.she || f.end ? `<div class="means">${f.she ? `<p><b>Она подумает</b>${f.she}</p>` : ""}${f.end ? `<p><b>В финале</b>${f.end}</p>` : ""}</div>` : ""}</li>`).join("")}</ol>
+    ${p.globe ? globeHtml(p.globe) : ""}
+    <h3>Пролог повторяется в финале</h3>${list("ol", p.mirror, "steps")}
+    <h3>Что подготовить</h3>${list("ul", p.prep)}`;
+}
+
+document.getElementById("page").innerHTML = prologueHtml(window.prologue);
+</script>
+</body>
+</html>

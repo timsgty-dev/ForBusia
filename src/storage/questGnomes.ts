@@ -11,8 +11,6 @@ export type GnomeProgress = {
   hearts: number;
   /** Polite phrases said in the current talk. */
   polite: number;
-  /** Phrases off his topic said since the last polite one. */
-  offTopic?: number;
   /** The talk about his theme is over: he has given his errand. */
   warm?: boolean;
   /** Her photo for his errand, and when she sent it. */
@@ -22,6 +20,16 @@ export type GnomeProgress = {
   checkIn?: "new" | "read";
   /** The fifth heart has been earned: his keepsake lies in the case file. */
   friend?: boolean;
+  /** Friendship points towards the next heart, 0–99. Missing in saves from the old rules. */
+  points?: number;
+  /** His keepsake has been given: it stays in the file even if the friendship cools. */
+  gift?: boolean;
+  /** The talk of the day waiting for her answer: an index in dayTalks. */
+  topic?: number;
+  /** The last day he brought one up. */
+  talkDay?: string;
+  /** He has written something she has not looked at. */
+  news?: boolean;
 };
 
 const fresh: GnomeProgress = { hearts: 1, polite: 0 };
@@ -37,8 +45,8 @@ export function readGnome(id: string): GnomeProgress {
   const fixed = gnomeContacts.find((g) => g.id === id)?.fixedHearts;
   if (fixed === undefined) return progress;
   // his trust stands still, so nothing that comes with more hearts has happened
-  const { photo, answered, polite, offTopic, warm } = progress;
-  return { photo, answered, polite, offTopic, warm, hearts: fixed };
+  const { photo, answered, polite, warm, checkIn, topic, talkDay } = progress;
+  return { photo, answered, polite, warm, checkIn, topic, talkDay, hearts: fixed };
 }
 
 /** For the author's menu: forgets everything about the gnome and starts from this. */

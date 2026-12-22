@@ -33,17 +33,23 @@ import {
   filmStep,
   filmSteps,
   setFilm,
+  setTalk,
   setYadviga,
   setPupil,
   pupilStage,
   pupilStages,
   yadvigaStage,
   yadvigaStages,
+  talkStep,
+  talkSteps,
   tramStage,
   tramStages,
   travelTo,
   type Save,
 } from "../../lib/questMoments";
+import { author as hq } from "../../lib/questHQ";
+import { almost } from "../../lib/questLanterns";
+import { townTomorrow } from "../../lib/questTown";
 import { readGnome } from "../../storage/questGnomes";
 import "../../styles/quest-author.css";
 
@@ -53,6 +59,7 @@ const AnimationShow = lazy(() =>
 );
 
 const STATUS_PAGE = "/docs/quest/status.html";
+const MAP_PAGE = "/docs/quest/story.html";
 /** The tab stays chosen through the reloads of every jump. */
 const TAB_KEY = "kotik.author.tab";
 const GNOME_KEY = "kotik.author.gnome";
@@ -631,15 +638,60 @@ function Quest({ title, time, children }: { title: string; time: SideTime; child
 }
 
 /** Every side quest, folded, in the order they open. The main quest stays where it is. */
+/** The headquarters: shortcuts for checking it without waiting. */
+function HQTools({ attempt }: TabProps) {
+  const run = (action: () => unknown) =>
+    attempt(
+      saveMoment("undo").then(() => {
+        action();
+        window.location.hash = "/quest";
+        window.location.reload();
+      }),
+    );
+  return (
+    <section>
+      <h3 className="is-side">Штаб</h3>
+      <div className="author-card">
+        {(
+          [
+            ["+500 звяков в кассу", hq.money],
+            ["Всем найденным гномам 3 сердечка", hq.hearts],
+            ["Обучение штаба заново", hq.tour],
+            ["Открыть все столы", hq.desks],
+            ["Фонари: серия 2, остался один", almost],
+            ["Дело горожан: наступило завтра", townTomorrow],
+            ["Прислать счета", hq.bill],
+            ["Просрочить счета", hq.overdue],
+            ["Обнулить кассу", hq.broke],
+            ["Считать главу 4 пройденной", hq.chapter4],
+            ["Банкир найден", hq.findBoss],
+            ["Закончить все расшифровки", hq.finish],
+            ["Все улики с доски в архив", hq.archive],
+            ["Зарплата не выдана 3 дня", hq.unpaid],
+            ["Совещания заново", hq.meetings],
+          ] as const
+        ).map(([title, action]) => (
+          <button key={title} type="button" className="author-animation is-side" onClick={() => run(action)}>
+            <span>{title}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function SideQuests({ attempt }: TabProps) {
   const [times] = useState(sideTimes);
   const [tramAt] = useState(tramStage);
   const [yadvigaAt] = useState(yadvigaStage);
   const [filmAt] = useState(filmStep);
+  const [talkAt] = useState(talkStep);
   const [pupilsAt] = useState(() => pupils.map((p) => pupilStage(p.id)));
 
   return (
     <>
+      <HQTools attempt={attempt} />
+
       <Quest title="Гномы" time={times.gnomes}>
         <Gnomes attempt={attempt} />
       </Quest>
@@ -663,6 +715,11 @@ function SideQuests({ attempt }: TabProps) {
           Глава 3 засчитается, если ещё не пройдена. Цифры на пустой странице можно прочитать после
           урока Гоши.
         </p>
+      </Quest>
+
+      <Quest title="Разговор с Орешком" time={times.talk}>
+        <Stages stages={talkSteps} current={talkAt} onPick={(i) => attempt(setTalk(i))} />
+        <p className="author-hint">Главы 3 и 4 засчитаются, если ещё не пройдены.</p>
       </Quest>
 
       {pupils.map((pupil, k) => (
@@ -785,6 +842,9 @@ function Saves({ attempt }: TabProps) {
       <section>
         <h3>Ещё</h3>
         <div className="author-card">
+          <a href={MAP_PAGE} target="_blank" rel="noreferrer">
+            Карта истории ↗
+          </a>
           <a href={STATUS_PAGE} target="_blank" rel="noreferrer">
             Где мы сейчас ↗
           </a>

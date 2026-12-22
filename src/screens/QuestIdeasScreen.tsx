@@ -1,52 +1,73 @@
 import { useCallback, useRef, useState } from "react";
+import { coins } from "../config/questHQ";
 import { PhotoInput } from "../components/quest/PhotoInput";
 import { CaseFile } from "../components/quest/CaseFile";
 import { Dossier } from "../components/quest/Dossier";
-import { EvidenceFace } from "../components/quest/Evidence";
+import { Archive } from "../components/quest/hq/Archive";
+import { Board } from "../components/quest/hq/Board";
+import { Lanterns } from "../components/quest/hq/Lanterns";
+import { Meeting } from "../components/quest/hq/Meeting";
+import { Office } from "../components/quest/hq/Office";
+import { Room, type Spot } from "../components/quest/hq/Room";
+import { BossSheet, DeskSheet } from "../components/quest/hq/Staff";
+import { Tour } from "../components/quest/hq/Tour";
+import { Grumble } from "../components/quest/hq/Grumble";
+import { Wishes } from "../components/quest/hq/Wishes";
 import { OreshekTutorial } from "../components/quest/OreshekTutorial";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { questCase, type ShotId } from "../config/questCase";
 import type { Evidence } from "../config/questIdeas";
 import { hrefFor } from "../hooks/useRoute";
+import { useTicker } from "../hooks/useTicker";
+import { closeMeeting, dueMeeting, pin, pinnedClues, setToured, syncHQ } from "../lib/questHQ";
+import { billFace, daysLeft } from "../lib/questBills";
+import { lanternsCalling, readLanterns } from "../lib/questLanterns";
+import { deliverCheckIns } from "../lib/gnomeTrust";
 import { boardItems } from "../lib/questMarket";
-import { paperClues } from "../lib/questPaper";
-import { tramClues } from "../lib/questTram";
-import { cinemaClues } from "../lib/questCinema";
-import { cafeClues } from "../lib/questCafe";
-import { filmClues } from "../lib/questFilm";
-import { yadvigaClues } from "../lib/questYadviga";
 import { shrinkPhoto } from "../lib/shrinkPhoto";
 import { sfxRustle } from "../lib/sfx";
 import { readCase, writeCase, type CaseState } from "../storage/questCase";
+import type { HQState } from "../storage/questHQ";
 import "../styles/quest-ideas.css";
 import "../styles/quest-market.css";
-
-/** All strings meet behind the stranger's photo. */
-const KNOT = { x: 50, y: 47 };
-
-/** Slightly sagging string from a pin to the stranger. */
-function stringPath({ x, y }: Evidence) {
-  const sag = 2.5 + Math.abs(x - KNOT.x) * 0.06;
-  return `M${x} ${y}Q${(x + KNOT.x) / 2} ${(y + KNOT.y) / 2 + sag} ${KNOT.x} ${KNOT.y}`;
-}
+import "../styles/quest-hq.css";
+import "../styles/quest-lanterns.css";
 
 type Opened = { item: Evidence; from: { x: number; y: number } };
 
-/** Detective cork board: evidence tied with red string to an unknown person. */
+/** The headquarters: the room, and behind each thing in it its own screen. */
 export function QuestIdeasScreen() {
-  const [{ evidence, stranger }] = useState(() => {
-    const board = boardItems();
-    return { ...board, evidence: [...board.evidence, ...paperClues(), ...cinemaClues(), ...cafeClues(), ...tramClues(), ...yadvigaClues(), ...filmClues()] };
+  const [stranger] = useState(() => boardItems().stranger);
+  const [hq, setHQ] = useState<HQState>(() => {
+    deliverCheckIns();
+    return syncHQ();
   });
-  const [opened, setOpened] = useState<Opened | null>(null);
-  const close = useCallback(() => setOpened(null), []);
   const [file, setFile] = useState<CaseState>(readCase);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [spot, setSpot] = useState<Exclude<Spot, "board"> | null>(null);
+  const [meeting, setMeeting] = useState<number | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
   const [fileOpen, setFileOpen] = useState(false);
-  const closeFile = useCallback(() => setFileOpen(false), []);
+  const [lanternsOpen, setLanternsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const shotRef = useRef<ShotId>("envelope");
+  const close = useCallback(() => setOpened(null), []);
+  const closeFile = useCallback(() => setFileOpen(false), []);
+  const closeSpot = useCallback(() => setSpot(null), []);
+  const closeSheets = useCallback(() => setMeeting(null), []);
+
+  // decodings end and wages fall due while she looks at the room
+  const now = useTicker(15_000);
+  const [seen, setSeen] = useState(now);
+  if (now !== seen) {
+    setSeen(now);
+    setHQ(syncHQ());
+  }
+
+  const pinned = pinnedClues(hq);
+  const lanterns = readLanterns();
 
   const save = (next: CaseState) => {
     if (!writeCase(next)) return false;
@@ -86,92 +107,127 @@ export function QuestIdeasScreen() {
     });
   };
 
-  const card = (item: Evidence) => (
-    <button
-      key={item.id}
-      type="button"
-      className={`board-card is-${item.look}${item.y < KNOT.y - 25 ? " is-above" : ""}`}
-      style={
-        { left: `${item.x}%`, top: `${item.y}%`, "--tilt": `${item.tilt}deg` } as React.CSSProperties
-      }
-      aria-label={`Открыть досье: ${item.title}`}
-      onClick={(event) => openCard(item, event.currentTarget)}
-    >
-      <EvidenceFace item={item} />
-    </button>
+  // the first visit after the prologue: nothing else is open yet
+  const touring = !hq.toured && file.step === "done" && !boardOpen && spot === null && !lanternsOpen;
+  const nut = opened || touring ? null : (
+    <OreshekTutorial step={file.step} error={error} onStep={(step) => save({ ...readCase(), step })} onShoot={shoot} />
   );
+  const toArchive = () => setSpot("archive");
 
   return (
     <section className="quest-page" aria-labelledby="ideas-title">
       <header className="tg-header">
-        <a className="tg-icon-btn" 
-          href={hrefFor({ name: "home" })}
-          aria-label="На главный экран"
-        >
-          ←
-        </a>
+        {boardOpen ? (
+          <button type="button" className="tg-icon-btn" aria-label="Назад в штаб" onClick={() => setBoardOpen(false)}>
+            ←
+          </button>
+        ) : (
+          <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">
+            ←
+          </a>
+        )}
         <h1 id="ideas-title" className="tg-header-title">
-          Доска
+          {boardOpen ? "Доска" : "Штаб"}
         </h1>
+        {boardOpen || file.step !== "done" ? null : (
+          <button type="button" className="tg-icon-btn" aria-label="Обучение" onClick={() => setHQ(setToured(false))}>
+            ?
+          </button>
+        )}
         <MusicToggle />
       </header>
 
-      <div className="board-frame">
-        <div className="board">
-          {evidence.map(card)}
-
-          <svg
-            className="board-strings"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {evidence.map((item) => (
-              <g key={item.id} className={item.side ? "is-side" : undefined}>
-                <path className="string-shadow" d={stringPath(item)} />
-                <path className="string" d={stringPath(item)} />
-              </g>
-            ))}
-          </svg>
-
-          {card(stranger)}
-
-          {[...evidence, stranger].map((item) => (
-            <span
-              key={item.id}
-              className={`board-pin${item.side ? " is-side" : ""}`}
-              style={{ left: `${item.x}%`, top: `${item.y}%` }}
-              aria-hidden="true"
-            />
-          ))}
-
+      {boardOpen ? (
+        <Board hq={hq} pinned={pinned} stranger={stranger} onChange={setHQ} onOpen={openCard}>
+          {nut}
+        </Board>
+      ) : (
+        <div className="hq-stage">
+          <Room
+            hq={hq}
+            pinned={pinned}
+            stranger={stranger}
+            meeting={Boolean(hq.boss && dueMeeting(hq))}
+            onOpen={(next) => (next === "board" ? setBoardOpen(true) : setSpot(next))}
+          />
+          <span className="hq-cash">{coins(hq.money)}</span>
           <button
             type="button"
-            className="board-case"
-            aria-label={`Открыть: ${questCase.fileLabel}`}
-            onClick={() => setFileOpen(true)}
+            className={`hq-lanterns${lanternsCalling(lanterns) ? " is-calling" : ""}`}
+            aria-label={`Фонари: горят ${lanterns.lit.length} из ${lanterns.ids.length}`}
+            onClick={() => setLanternsOpen(true)}
           >
-            {questCase.shots.map((shot) =>
-              file.photos[shot.id] ? (
-                <img key={`${shot.id}-${file.photos[shot.id]?.length}`} src={file.photos[shot.id]} alt="" />
-              ) : null,
-            )}
-            <b>{questCase.fileLabel}</b>
+            Фонари
+            {lanterns.ids.map((id, i) => (
+              <i key={id} className={i < lanterns.lit.length ? "is-on" : undefined} />
+            ))}
           </button>
-          {/* under the dossier he walks by himself */}
-          {opened ? null : (
-            <OreshekTutorial
-              step={file.step}
-              error={error}
-              onStep={(step) => save({ ...readCase(), step })}
-              onShoot={shoot}
-            />
-          )}
-          <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
+          {hq.bills.length && !touring ? (
+            <button type="button" className={`hq-due${daysLeft(hq.bills[0].due) < 0 ? " is-late" : ""}`} onClick={() => setSpot("office")}>
+              {billFace(hq.bills[0]).emoji}{" "}
+              {daysLeft(hq.bills[0].due) < 0 ? "Нет света: есть неоплаченный счёт" : `Счёт на ${coins(hq.bills.reduce((n, b) => n + b.amount, 0))}`}
+            </button>
+          ) : null}
+          {touring || spot || lanternsOpen || file.step !== "done" ? null : <Grumble lanterns={lanterns} />}
+          {nut}
         </div>
-      </div>
+      )}
+      <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
+      {touring ? <Tour onDone={() => setHQ(setToured(true))} /> : null}
 
-      <QuestBottomBar active="questIdeas" />
+      <QuestBottomBar
+        active="questIdeas"
+        onReselect={() => {
+          setBoardOpen(false);
+          setSpot(null);
+          setLanternsOpen(false);
+        }}
+      />
+
+      {lanternsOpen ? <Lanterns onChange={() => setHQ(syncHQ())} onClose={() => setLanternsOpen(false)} /> : null}
+
+      {spot === "archive" ? (
+        <Archive
+          hq={hq}
+          onChange={setHQ}
+          onPin={(clue) => {
+            setHQ(pin(clue));
+            setSpot(null);
+            setBoardOpen(true);
+            sfxRustle();
+          }}
+          onCaseFile={() => setFileOpen(true)}
+          onClose={closeSpot}
+        />
+      ) : null}
+      {spot === "wishes" ? <Wishes hq={hq} onChange={setHQ} onClose={closeSpot} /> : null}
+      {spot === "office" ? <Office hq={hq} onChange={setHQ} onClose={closeSpot} /> : null}
+      {spot === "boss" ? (
+        <BossSheet
+          hq={hq}
+          onChange={setHQ}
+          onArchive={toArchive}
+          onClose={closeSpot}
+          onMeeting={() => {
+            setSpot(null);
+            setMeeting(dueMeeting(hq)?.chapter ?? null);
+          }}
+        />
+      ) : null}
+      {spot && typeof spot === "object" ? (
+        <DeskSheet desk={spot.desk} hq={hq} onChange={setHQ} onArchive={toArchive} onClose={closeSpot} />
+      ) : null}
+      {meeting !== null ? (
+        <Meeting
+          chapter={meeting}
+          staff={hq.staff.map((w) => w.id)}
+          onDone={() => {
+            setHQ(closeMeeting(meeting));
+            setMeeting(null);
+          }}
+          onClose={closeSheets}
+        />
+      ) : null}
 
       {fileOpen ? (
         <CaseFile photos={file.photos} error={error} onRetake={shoot} onClose={closeFile} />
@@ -181,7 +237,7 @@ export function QuestIdeasScreen() {
         <Dossier
           key={opened.item.id}
           item={opened.item}
-          evidence={evidence}
+          evidence={pinned}
           from={opened.from}
           onOpen={(item) => setOpened({ item, from: { x: 0, y: 0 } })}
           onClose={close}

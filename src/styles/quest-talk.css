@@ -1,0 +1,79 @@
+/* Side task «Разговор с Орешком»: a kitchen table at night under one lamp. */
+
+.quest-page.is-talk { background: radial-gradient(85% 46% at 50% 4%, #7b4a24, #33200f 52%, #120a06); color: #f6e8cf; }
+.is-talk h2 { margin: 0; color: #fff3d6; font: 400 1.6rem/1.15 "Yeseva One", Georgia, serif; text-align: center; text-wrap: balance; }
+.tk-body > div { display: grid; gap: 16px; }
+.tk-body > .tk-table { gap: 11px; }
+.tk-body .tk-count { color: #e2c08d; font-size: 0.92rem; text-align: center; }
+
+/* ---------- him and his words ---------- */
+
+.tk-nut { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 10px; }
+.tk-nut-figure { width: 112px; height: 116px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tk-body .tk-says { margin-right: 4px; padding: 12px 14px; background: #fff6e0; box-shadow: 0 -4px 0 0 #4a3317, 0 4px 0 0 #4a3317, -4px 0 0 0 #4a3317, 4px 0 0 0 #4a3317; color: #4a3317; font-weight: 700; animation: nut-pop 0.34s cubic-bezier(0.2, 1.5, 0.5, 1); transform-origin: 0 60%; }
+
+.tk-body > .tk-hello { flex: 1 0 auto; align-content: center; gap: 22px; }
+.tk-lamp { position: relative; justify-self: center; width: 190px; height: 150px; background: radial-gradient(60px 22px at 50% 64%, #fff1c4, rgba(255, 220, 140, 0)), linear-gradient(#1c110a, #1c110a) 50% 0 / 4px 58px no-repeat; }
+.tk-lamp::before { content: ""; position: absolute; inset: 54px 25px auto; height: 42px; background: #a33327; clip-path: polygon(32% 0, 68% 0, 100% 100%, 0 100%); }
+
+/* ---------- the clue under the lamp ---------- */
+
+.tk-clue { --u: min(2.1vw, 1dvh, 9px); color: #3a2415; --hand: Caveat, "Segoe Print", cursive; --type: "Courier New", Courier, monospace; display: grid; place-items: center; min-height: calc(var(--u) * 33); animation: tk-lay 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.tk-clue > * { transform: rotate(-2.5deg); box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
+@keyframes tk-lay { from { opacity: 0; transform: translateY(-40px) rotate(9deg) scale(1.12); } }
+.tk-options { display: grid; gap: 10px; }
+.tk-options button, .tk-slips button { min-height: 52px; padding: 8px 14px; border: 0; border-radius: 4px; background: #f3e6cf; color: #3a2415; font: 700 1.45rem/1.1 Caveat, "Segoe Print", cursive; cursor: pointer; }
+.tk-options button:hover, .tk-slips button:hover { background: #fff6e0; }
+.tk-options button[aria-pressed="true"], .tk-slips button[aria-pressed="true"] { background: #fff6e0; box-shadow: inset 0 -5px 0 #c8242b; }
+
+/* ---------- the theatre ---------- */
+
+.tk-bill { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tk-bill button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 18px; border: 0; border-radius: 10px; background: #e5a655; color: #2a140b; font: 400 1.25rem/1.2 "Yeseva One", Georgia, serif; text-align: left; cursor: pointer; }
+.tk-bill button:hover { background: #f4bf74; }
+.tk-bill button:disabled { background: #4a2d1a; color: #d9b98f; cursor: default; }
+.tk-bill b { font-weight: 400; }
+.tk-bill span { font: 700 0.95rem/1 Nunito, sans-serif; }
+.tk-play { margin: 0 -8px; }
+.tk-play canvas { display: block; width: 100%; aspect-ratio: 360 / 340; border-radius: 12px; background: #000; }
+.tk-play figcaption { display: grid; place-items: center; min-height: 3.2em; padding-top: 8px; color: #fff3d6; font-size: 1.1rem; font-weight: 700; line-height: 1.35; text-align: center; text-wrap: balance; }
+
+/* ---------- the bet ---------- */
+
+.tk-bet > p { text-align: center; }
+.tk-slips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tk-slips button { min-height: 64px; }
+/* the slip drops in, the pocket hides its lower part, then the flap and the seal */
+.tk-envelope { position: relative; width: 250px; height: 156px; margin: 60px auto 10px; background: #cbb184; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
+.tk-envelope::after { content: ""; position: absolute; inset: 0; background: #e7d3ab; clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%); }
+.tk-envelope i { position: absolute; z-index: 1; inset: 0 0 auto; height: 92px; background: #f3e4c4; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; }
+.tk-envelope i.is-closing { animation: tk-close 0.5s 0.95s ease-in both; }
+.tk-slip { position: absolute; left: 34px; right: 34px; top: 14px; display: grid; place-items: center; height: 92px; background: #fff6e0; color: #3a2415; font: 700 1.8rem/1 Caveat, "Segoe Print", cursive; animation: tk-drop 0.8s 0.15s ease-in both; }
+.tk-envelope b, .tk-seal { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 48% 52% 50% 46%; background: radial-gradient(circle at 38% 32%, #d8434a, #9b1620 62%); box-shadow: inset 0 0 0 6px rgba(90, 5, 12, 0.35), 0 3px 6px rgba(0, 0, 0, 0.4); color: #ffd9c9; font: 400 1.6rem/1 "Yeseva One", Georgia, serif; }
+.tk-envelope b { position: absolute; z-index: 2; left: calc(50% - 27px); top: 62px; }
+.tk-envelope b.is-stamping { animation: tk-stamp 0.32s 1.45s ease-in both; }
+@keyframes tk-drop { from { transform: translateY(-72px); } }
+@keyframes tk-close { from { transform: scaleY(-1); } }
+@keyframes tk-stamp { from { opacity: 0; transform: scale(2.6) rotate(-20deg); } }
+
+/* he speaks only when the seal is on */
+.tk-envelope:has(.is-stamping) ~ .tk-nut .tk-says { animation-delay: 1.9s; animation-fill-mode: both; }
+
+/* ---------- the report ---------- */
+
+.tk-report { position: relative; padding: 24px 20px 30px; border-radius: 3px; background: #f3e6cf; color: #3a2415; box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45); }
+.is-talk .tk-report h2 { color: #3a2415; }
+.tk-report dl { display: grid; gap: 4px; margin: 0; }
+.tk-report dt { margin-top: 10px; color: #6f5440; font-size: 0.9rem; font-weight: 700; }
+.tk-report dd { margin: 0; font: 700 1.5rem/1.2 Caveat, "Segoe Print", cursive; }
+.tk-report .is-blank { border-bottom: 2px dotted #8d7056; }
+.tk-report ul { display: grid; gap: 2px; margin: 0; padding-left: 1.1em; }
+.tk-seal { position: absolute; right: 22px; bottom: 20px; transform: rotate(9deg); }
+
+/* the lamp buzzes twice and goes out */
+.tk-dark { position: fixed; inset: 0; z-index: 60; background: #000; animation: tk-out 0.9s steps(1) both; }
+@keyframes tk-out { 0% { opacity: 0.5; } 22% { opacity: 0; } 40% { opacity: 0.7; } 52% { opacity: 0.1; } 68%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-clue, .tk-body .tk-says, .tk-slip, .tk-envelope i.is-closing, .tk-envelope b.is-stamping, .tk-dark { animation: none; }
+}

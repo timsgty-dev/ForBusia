@@ -17,6 +17,9 @@ import { bakingSteps, traces, yadviga, YADVIGA_ID } from "../config/questYadviga
 import { readYadviga, resetYadviga, type YadvigaState } from "../storage/questYadviga";
 import { greetFrom, type AdTalk } from "./adTalk";
 import { drawLine, greet, isTramMissed } from "./questTram";
+import { clueReadings, versions } from "../config/questTalk";
+import { readTalk, resetTalk, type TalkState } from "../storage/questTalk";
+import { talkStage, type TalkStage } from "./questTalk";
 import { predictions } from "../config/questFilm";
 import { readFilm, resetFilm, type FilmState } from "../storage/questFilm";
 import { filmStage, type FilmStage } from "./questFilm";
@@ -44,7 +47,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1", "kotik.quest.talk.v1", "kotik.quest.hq.v1"];
 
 export type Moment = {
   id: string;
@@ -355,28 +358,30 @@ export const gnomeStages: GnomeStage[] = [
     opens: "map",
     progress: (id, title, photo) => ({ photo: photo(id, title), answered: true }),
   },
-  { title: "Найден, открыт чат", hearts: 1, opens: "chat", progress: () => ({ hearts: 1 }) },
+  { title: "Найден, открыт чат", hearts: 1, opens: "chat", progress: () => ({ hearts: 1, points: 0 }) },
   {
     title: "Ждёт поручения",
     hearts: 2,
     opens: "chat",
-    progress: () => ({ warm: true, hearts: 2 }),
+    progress: () => ({ warm: true, hearts: 1, points: 60 }),
   },
   {
     title: "Следующий день, пишет сам",
-    hearts: 4,
+    hearts: 2,
     opens: "chat",
     progress: (id, _title, photo) => ({
       errand: photo(`${id}-errand`, "Поручение"),
       errandAt: Date.now() - 86_400_000,
-      hearts: 4,
+      warm: true,
+      hearts: 2,
+      points: 30,
     }),
   },
   {
     title: "Друг, подарил вещь",
     hearts: 5,
     opens: "chat",
-    progress: () => ({ checkIn: "read", friend: true, hearts: 5 }),
+    progress: () => ({ checkIn: "read", friend: true, gift: true, hearts: 5, points: 0 }),
   },
 ];
 
@@ -608,6 +613,53 @@ async function moveFilm(index: number) {
   reopen(filmSteps[index].stage === "pinned" ? "/quest" : "/quest/film");
 }
 
+/* ---------- the side quest: the talk with Орешек ---------- */
+
+export type TalkStep = {
+  title: string;
+  stage: TalkStage | "closed";
+  /** Adds to what the steps before it have done. */
+  progress: () => Partial<TalkState>;
+};
+
+export const talkSteps: TalkStep[] = [
+  { title: "Орешек не спит", stage: "hello", progress: () => ({}) },
+  { title: "Улики на столе", stage: "table", progress: () => ({ begun: true }) },
+  {
+    title: "Театр теней, четыре версии",
+    stage: "theatre",
+    progress: () => ({ readings: Object.fromEntries(Object.keys(clueReadings).map((id) => [id, 0])), laid: true }),
+  },
+  { title: "Пари", stage: "bet", progress: () => ({ seen: versions.map(({ id }) => id), shown: true }) },
+  { title: "Отчёт, гаснет лампа", stage: "report", progress: () => ({ bet: "busy", sealed: true }) },
+  { title: "Отчёт лежит в деле", stage: "closed", progress: () => ({ closed: true }) },
+];
+
+/** How far she has got: an index in talkSteps. */
+export function talkStep(): number {
+  const talk = readTalk();
+  const stage = talk.closed ? "closed" : talkStage(talk);
+  return talkSteps.findIndex((step) => step.stage === stage);
+}
+
+async function moveTalk(index: number) {
+  await saveMoment("undo");
+  const photo = photoSource();
+  openAds(photo);
+  if (!readPaper().pinned) changePaper({ pinned: true });
+  // the talk comes after the stakeout; what is done already stays
+  if (!readCafe().pinned) {
+    const before = [chapterTitle(3), chapterTitle(4)];
+    moments.filter(({ chapter }) => before.includes(chapter)).forEach((moment) => moment.apply(photo));
+  }
+  openCinemaEarly();
+  openCafeEarly();
+  const talk: Partial<TalkState> = {};
+  for (const step of talkSteps.slice(0, index + 1)) Object.assign(talk, step.progress());
+  resetTalk(talk);
+  reopen(talkSteps[index].stage === "closed" ? "/quest/tasks" : "/quest/talk");
+}
+
 /* ---------- the side quests: the pupils of the lyceum ---------- */
 
 export type PupilStage = {
@@ -782,6 +834,7 @@ export const setGnomes = (ids: string[], stage: number) => once(() => moveGnomes
 export const setTram = (stage: number) => once(() => moveTram(stage));
 export const setYadviga = (stage: number) => once(() => moveYadviga(stage));
 export const setFilm = (stage: number) => once(() => moveFilm(stage));
+export const setTalk = (stage: number) => once(() => moveTalk(stage));
 export const setPupil = (id: string, stage: number) => once(() => movePupil(id, stage));
 export const resetQuest = () => once(reset);
 export const travelTo = (date: AuthorDate) => once(() => travel(date));

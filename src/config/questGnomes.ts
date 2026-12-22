@@ -42,6 +42,7 @@ export type GnomeGame = { title: string; text: string; win: string } & (
   | { kind: "mix"; button: string }
   | { kind: "rhythm"; lanes: [string, string] }
   | { kind: "tune" }
+  | { kind: "ledger" }
 );
 
 export type GnomeErrand = { ask: string; thanks: string };

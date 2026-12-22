@@ -1,3 +1,5 @@
+import { wishes } from "../../config/questWishes";
+import { Ticket } from "./hq/Ticket";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "../../hooks/useEscape";
@@ -8,6 +10,7 @@ import type { AuthorAnimation } from "../../lib/authorAnimations";
 import { drawLine } from "../../lib/questTram";
 import { chapterEvent } from "../../lib/upcomingEvents";
 import { tramLines } from "../../config/questTram";
+import type { VersionId } from "../../config/questTalk";
 import type { TraceId } from "../../config/questYadviga";
 import { sampleMarket, samplePaper } from "../../lib/questMoments";
 import { silenceQuestMusic } from "../../lib/questMusic";
@@ -22,9 +25,14 @@ import { HomeEventCard } from "../home/HomeEventCard";
 import { SnowmenRun } from "../home/SnowmenRun";
 import { SurveyFinale } from "../SurveyFinale";
 import { Decoding } from "./Decoding";
+import { DeskAssembly } from "./hq/DeskAssembly";
+import { Embankment } from "./hq/Embankment";
+import "../../styles/quest-lanterns.css";
+import { Meeting } from "./hq/Meeting";
 import { CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
+import { ShadowPlay } from "./ShadowPlay";
 import { PaperEditing } from "./PaperEditing";
 import { TicketMachine } from "./TicketMachine";
 import "../../styles/quest.css";
@@ -33,6 +41,7 @@ import "../../styles/quest-market.css";
 import "../../styles/quest-paper.css";
 import "../../styles/quest-tram.css";
 import "../../styles/quest-yadviga.css";
+import "../../styles/quest-talk.css";
 
 type Props = {
   animation: AuthorAnimation;
@@ -143,6 +152,35 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <TramFilm onFinish={onDone} onClose={onDone} />;
     case "yadvigaFilm":
       return <YadvigaFilm onFinish={onDone} onClose={onDone} />;
+    case "hqDesk":
+      return <DeskAssembly desk={3} worker={{ color: "#3f7ac9", emoji: "✈️" }} onClose={onDone} />;
+    case "hqWish":
+      return <Ticket wish={wishes.find((w) => w.id === "film")!} bought={Date.now()} onKept={onDone} onClose={onDone} />;
+    case "hqLanterns":
+      return (
+        <div className="ln" onClick={onDone}>
+          <div className="ln-body">
+            <Embankment
+              full
+              posts={["🎸", "✈️", "🗺️", "🍲", "📖"].map((emoji) => ({ color: "#3f7ac9", emoji, lit: true }))}
+            />
+          </div>
+        </div>
+      );
+    case "hqMeeting":
+      return (
+        <Meeting
+          chapter={1}
+          staff={["friend-szczepin", "friend-borek", "friend-biskupin", "friend-zalesie"]}
+          onDone={onDone}
+          onClose={onDone}
+        />
+      );
+    case "shadow-scared":
+    case "shadow-lost":
+    case "shadow-hurt":
+    case "shadow-busy":
+      return <Shadow id={id.slice("shadow-".length) as VersionId} onDone={onDone} />;
     default:
       return null;
   }
@@ -271,6 +309,16 @@ function Gnomes({ onDone }: Done) {
   const [{ photos }] = useState(sampleMarket);
   const [{ chair }] = useState(readCafe);
   return <GnomesFilm chair={chair} square={Object.values(photos)} onFinish={onDone} onClose={onDone} />;
+}
+
+function Shadow({ id, onDone }: Done & { id: VersionId }) {
+  return (
+    <section className="quest-page is-tram is-talk">
+      <div className="tr-body tk-body">
+        <ShadowPlay id={id} onEnd={onDone} />
+      </div>
+    </section>
+  );
 }
 
 function Kitchen({ onDone }: Done) {

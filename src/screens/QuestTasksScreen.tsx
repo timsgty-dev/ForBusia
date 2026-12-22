@@ -8,9 +8,12 @@ import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCafe } from "../config/questCafe";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
+import { questTalk } from "../config/questTalk";
 import { questFilm } from "../config/questFilm";
 import { questPoints } from "../config/quest";
 import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
+import { boss } from "../config/questHQ";
+import { readHQ } from "../storage/questHQ";
 import { marketPlaces, questMarket } from "../config/questMarket";
 import { markerMeta, type MarkerKind } from "../config/questMarkers";
 import { questPaper, rubrics } from "../config/questPaper";
@@ -21,6 +24,7 @@ import { useTicker } from "../hooks/useTicker";
 import { isCafeOpen } from "../lib/questCafe";
 import { isCinemaOpen } from "../lib/questCinema";
 import { canReadDigits, filmStage, isFilmOpen } from "../lib/questFilm";
+import { isTalkOpen, talkStage, talkTimeLeft } from "../lib/questTalk";
 import { isMarketOpen } from "../lib/questMarket";
 import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
 import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
@@ -33,6 +37,7 @@ import { readFilm } from "../storage/questFilm";
 import { readGnome } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
+import { readTalk } from "../storage/questTalk";
 import { readTram } from "../storage/questTram";
 import { readYadviga } from "../storage/questYadviga";
 import { openPupils, pupilSkills } from "../lib/questPupils";
@@ -366,6 +371,26 @@ function filmTasks(): CaseTask[] {
   ];
 }
 
+/** The night after the stakeout; red: after the last day it is too late to guess. */
+function talkTasks(): CaseTask[] {
+  if (!isTalkOpen()) return [];
+  const talk = readTalk();
+  const t = questTalk.task;
+  const texts = { hello: t.fresh, table: t.table, theatre: t.theatre, bet: t.bet, report: t.report };
+  return [
+    {
+      id: "talk",
+      emoji: "🕯️",
+      title: questTalk.title,
+      text: talk.closed ? t.done : texts[talkStage(talk)],
+      done: talk.closed,
+      again: true,
+      msLeft: talkTimeLeft(talk),
+      go: { text: t.go, href: hrefFor({ name: "questTalk" }) },
+    },
+  ];
+}
+
 /** The pupils of the lyceum: no last day, side tasks. */
 function pupilTasks(): CaseTask[] {
   return openPupils().map((pupil) => {
@@ -413,7 +438,22 @@ function sideTasks(): CaseTask[] {
         };
       })
     : [];
-  return [...tramTasks(), ...filmTasks(), ...pupilTasks(), ...yadvigaTasks(), ...gnomes];
+  const chief: CaseTask[] = readHQ().staff.length
+    ? [
+        {
+          id: boss.id,
+          emoji: boss.emoji,
+          title: "Начальник штаба",
+          text: found.includes(boss.id) ? "Найден. Найми его в штабе." : `Гном ${boss.polish}, ${boss.where}.`,
+          done: found.includes(boss.id),
+          again: true,
+          go: found.includes(boss.id)
+            ? { text: "В штаб", href: hrefFor({ name: "questIdeas" }) }
+            : { text: "На карту", href: hrefFor({ name: "questMap", id: boss.id }) },
+        },
+      ]
+    : [];
+  return [...tramTasks(), ...talkTasks(), ...filmTasks(), ...pupilTasks(), ...yadvigaTasks(), ...chief, ...gnomes];
 }
 
 /** The colours of importance are the same as on the map: see config/questMarkers. */

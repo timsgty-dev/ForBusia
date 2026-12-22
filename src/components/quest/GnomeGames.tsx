@@ -4,6 +4,7 @@ import { sfxOops, sfxPlops, sfxSelect, sfxSuccess, sfxTick } from "../../lib/sfx
 import { DuelGame, FlapGame, GoalGame } from "./GnomeActionGames";
 import { RhythmGame, TuneGame } from "./GnomeSoundGames";
 import { MixGame, RouteGame, TracksGame } from "./GnomePuzzleGames";
+import { BankerGame } from "./hq/BankerGame";
 import { Dots, type Of, type Round } from "./gameParts";
 
 /** A gnome's mini-game: the rules, then rounds until she wins one. */
@@ -37,6 +38,7 @@ export function GnomeGamePlay({ game, onWin }: { game: GnomeGame; onWin: () => v
           {game.kind === "mix" ? <MixGame game={game} onEnd={onEnd} /> : null}
           {game.kind === "rhythm" ? <RhythmGame game={game} onEnd={onEnd} /> : null}
           {game.kind === "tune" ? <TuneGame onEnd={onEnd} /> : null}
+          {game.kind === "ledger" ? <BankerGame onWin={() => onEnd(true)} /> : null}
         </>
       ) : (
         <>

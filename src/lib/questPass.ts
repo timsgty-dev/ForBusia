@@ -20,7 +20,9 @@ const TICK_MS = 5_000;
 const RETRY_MS = 60_000;
 
 export type PassState =
-  | { kind: "off" | "checking" | "offline" | "full" | "lost" }
+  | { kind: "off" | "checking" | "full" | "lost" }
+  /** why: there is a connection, but the cloud has refused; the words are for the author. */
+  | { kind: "offline"; why?: string }
   | { kind: "saved"; at?: string }
   /** isNew: the phrase has just been said on a device where something was begun already. */
   | { kind: "choice"; at: string; isNew: boolean };
@@ -228,6 +230,13 @@ async function pull(supabase: SupabaseClient, head: Head, here: Snapshot): Promi
 
 /* ---------- keeping both the same ---------- */
 
+/** Undefined when it is only the connection. */
+function whyNot(error: unknown): string | undefined {
+  const { code, message = "" } = (error ?? {}) as { code?: string | number; message?: string };
+  if (!navigator.onLine || /failed to fetch|load failed|networkerror|importing a module/i.test(message)) return;
+  return [code, message].filter(Boolean).join(" ").slice(0, 160) || String(error);
+}
+
 type Choice = "here" | "cloud";
 
 let running: Promise<void> | null = null;
@@ -291,7 +300,9 @@ function sync(choice?: Choice): Promise<void> {
   lastTry = Date.now();
   if (state.kind !== "saved") setState({ kind: "checking" });
   running = compare(choice)
-    .catch((error: unknown) => setState({ kind: error instanceof NoRoom ? "full" : "offline" }))
+    .catch((error: unknown) =>
+      setState(error instanceof NoRoom ? { kind: "full" } : { kind: "offline", why: whyNot(error) }),
+    )
     .finally(() => (running = null));
   return running;
 }

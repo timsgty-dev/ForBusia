@@ -77,6 +77,7 @@ export function QuestChatScreen({ id }: Props) {
 
   useEffect(() => {
     if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
+    if (readGnome(id).news) writeGnome(id, { news: false });
     asAdContact(id)?.mark({ read: true });
     if (asPupil(id) && readPupil(id).news) writePupil(id, { news: false });
   }, [id]);
@@ -210,7 +211,7 @@ export function QuestChatScreen({ id }: Props) {
   const suggestions = ad
     ? adSuggestions(ad.talk, answered)
     : gnome
-    ? gnomeSuggestions(gnome, answered, progress)
+    ? gnomeSuggestions(gnome, progress)
     : contact.id === "tim"
       ? timSuggestions(answered)
       : contact.suggestions;
@@ -233,6 +234,15 @@ export function QuestChatScreen({ id }: Props) {
               </span>
             ))}
           </span>
+          {gnome && gnome.fixedHearts === undefined && hearts > 0 && hearts < MAX_HEARTS ? (
+            <i
+              className="tg-points"
+              role="img"
+              aria-label={`До следующего сердечка: ${progress.points ?? 0} из 100`}
+            >
+              <b style={{ width: `${progress.points ?? 0}%` }} />
+            </i>
+          ) : null}
           {typing ? <small className="tg-typing-status">{questChatConfig.typing}</small> : null}
         </div>
         <ChatAvatar contact={contact} size={42} />

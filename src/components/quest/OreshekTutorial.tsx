@@ -13,6 +13,7 @@ import { isMarketDone, isMarketOpen } from "../../lib/questMarket";
 import { chapterCall, isCafeOpen } from "../../lib/questCafe";
 import { isCinemaOpen } from "../../lib/questCinema";
 import { filmCall } from "../../lib/questFilm";
+import { talkCall } from "../../lib/questTalk";
 import { isPaperOpen } from "../../lib/questPaper";
 import { isTramMissed } from "../../lib/questTram";
 import type { CaseStep } from "../../storage/questCase";
@@ -40,15 +41,17 @@ function paperTrail(): Trail {
   const { started, sent, filmSeen, received, pinned } = readPaper();
   const go = (text: string): Answer => ({ text, onClick: () => navigate({ name: "questPaper" }) });
   if (pinned) {
-    const go = (text: string, name: "questTram" | "questYadviga" | "questFilm"): Answer => ({
+    const go = (text: string, name: "questTram" | "questYadviga" | "questFilm" | "questTalk"): Answer => ({
       text,
       onClick: () => navigate({ name }),
     });
-    // the tram comes first: it is the only one with a last day
+    // those with a last day come first
     const tram = readTram();
     if (!tram.endedAt && !isTramMissed(tram)) {
       return { text: questTram.nut, answer: go(questTram.nutAnswer, "questTram"), quiet: true };
     }
+    const talk = talkCall();
+    if (talk) return { text: talk.text, answer: go(talk.answer, "questTalk"), quiet: talk.quiet };
     const film = filmCall();
     if (film) return { text: film.text, answer: go(film.answer, "questFilm"), quiet: film.quiet };
     if (!readYadviga().bakedAt) {

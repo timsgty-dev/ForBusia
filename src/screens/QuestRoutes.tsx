@@ -15,6 +15,7 @@ import { QuestIntroScreen } from "./QuestIntroScreen";
 import { QuestMarketScreen } from "./QuestMarketScreen";
 import { QuestPaperScreen } from "./QuestPaperScreen";
 import { QuestPupilScreen } from "./QuestPupilScreen";
+import { QuestTalkScreen } from "./QuestTalkScreen";
 import { QuestTasksScreen } from "./QuestTasksScreen";
 import { QuestTramScreen } from "./QuestTramScreen";
 import { QuestYadvigaScreen } from "./QuestYadvigaScreen";
@@ -38,6 +39,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestYadvigaScreen />;
     case "questFilm":
       return <QuestFilmScreen />;
+    case "questTalk":
+      return <QuestTalkScreen />;
     case "questTram":
       return <QuestTramScreen />;
     case "questCinema":

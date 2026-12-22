@@ -11,7 +11,9 @@ import "../../styles/quest-gnomes.css";
 import { GnomeGamePlay } from "./GnomeGames";
 
 type Props = {
-  gnome: GnomeFriend;
+  gnome: Pick<GnomeFriend, "id" | "title" | "color" | "emoji" | "question" | "game">;
+  /** Where to go after the game; his chat when not given. */
+  next?: { text: string; href: string };
   /** The game is won: the gnome counts as found. */
   onFound: () => void;
   onClose: () => void;
@@ -20,7 +22,7 @@ type Props = {
 type Stage = "photo" | "question" | "game" | "won";
 
 /** She stands next to a gnome: a photo, his question, his game, then his number. */
-export function GnomeMeeting({ gnome, onFound, onClose }: Props) {
+export function GnomeMeeting({ gnome, next, onFound, onClose }: Props) {
   const [saved] = useState(() => readGnome(gnome.id));
   const [photo, setPhoto] = useState(saved.photo);
   // a meeting closed in the middle goes on from the same place
@@ -126,8 +128,8 @@ export function GnomeMeeting({ gnome, onFound, onClose }: Props) {
           <>
             <h2>{gnome.title}</h2>
             <p>{gnome.game.win}</p>
-            <a className="market-button" href={hrefFor({ name: "questChat", id: gnome.id })}>
-              {t.toChat}
+            <a className="market-button" href={next?.href ?? hrefFor({ name: "questChat", id: gnome.id })}>
+              {next?.text ?? t.toChat}
             </a>
             <button type="button" className="quest-sheet-close" onClick={onClose}>
               {t.close}

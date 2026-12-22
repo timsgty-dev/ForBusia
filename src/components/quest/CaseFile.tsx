@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useEscape } from "../../hooks/useEscape";
 import { questCase, type ShotId } from "../../config/questCase";
+import { questTalk } from "../../config/questTalk";
+import { hrefFor } from "../../hooks/useRoute";
+import { readTalk } from "../../storage/questTalk";
 import { keepsakes } from "../../lib/gnomeTrust";
 import type { CaseState } from "../../storage/questCase";
 
@@ -15,6 +18,7 @@ type Props = {
 export function CaseFile({ photos, error, onRetake, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [things] = useState(keepsakes);
+  const [report] = useState(() => readTalk().closed);
   const shots = questCase.shots.filter((shot) => photos[shot.id]);
 
   useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
@@ -49,6 +53,11 @@ export function CaseFile({ photos, error, onRetake, onClose }: Props) {
                 </li>
               ))}
             </ul>
+            {report ? (
+              <a className="case-report" href={hrefFor({ name: "questTalk" })}>
+                {questTalk.report.title}
+              </a>
+            ) : null}
             {things.length ? (
               <>
                 <h3 className="case-things-title">{questCase.thingsTitle}</h3>

@@ -1,0 +1,73 @@
+import { useLayoutEffect, useState } from "react";
+import { hqTour } from "../../../config/questHQTour";
+import { useEscape } from "../../../hooks/useEscape";
+import { sfxTick } from "../../../lib/sfx";
+import { OreshekSprite } from "../OreshekSprite";
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Орешек walks her round the headquarters: one thing lit at a time. */
+export function Tour({ onDone }: { onDone: () => void }) {
+  const [at, setAt] = useState(0);
+  const [box, setBox] = useState<Box | null>(null);
+  const step = hqTour[at];
+  const last = at === hqTour.length - 1;
+  useEscape(onDone);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const rect = step.target ? document.querySelector(step.target)?.getBoundingClientRect() : undefined;
+      setBox(rect ? { x: rect.left - 6, y: rect.top - 6, w: rect.width + 12, h: rect.height + 12 } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [step]);
+
+  // he stands where the lit thing is not
+  const onTop = box !== null && box.y + box.h / 2 > window.innerHeight * 0.55;
+
+  return (
+    <div className="tour" role="dialog" aria-modal="true" aria-label="Обучение">
+      {box ? (
+        <div className="tour-light" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
+      ) : (
+        <div className="tour-dark" />
+      )}
+      <div key={at} className={`tour-card${onTop ? " is-top" : box ? "" : " is-middle"}`}>
+        <span className="tour-nut" aria-hidden="true">
+          <OreshekSprite mood="talking" pokes={0} />
+        </span>
+        <small>
+          {at + 1} из {hqTour.length}
+        </small>
+        <h3>{step.title}</h3>
+        {step.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <div>
+          {at ? (
+            <button type="button" className="tour-back" onClick={() => setAt(at - 1)}>
+              Назад
+            </button>
+          ) : (
+            <button type="button" className="tour-back" onClick={onDone}>
+              Пропустить
+            </button>
+          )}
+          <button
+            type="button"
+            className="tour-next"
+            onClick={() => {
+              sfxTick();
+              if (last) onDone();
+              else setAt(at + 1);
+            }}
+          >
+            {last ? "За работу" : "Дальше"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

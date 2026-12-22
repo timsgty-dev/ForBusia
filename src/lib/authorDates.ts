@@ -5,6 +5,7 @@ import { questCafe } from "../config/questCafe";
 import { questCinema } from "../config/questCinema";
 import { questPaper } from "../config/questPaper";
 import { pupils, type Pupil } from "../config/questPupils";
+import { questTalk } from "../config/questTalk";
 import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
 import { getBusiDays } from "../time/busiDays";
@@ -198,11 +199,16 @@ export function sideTimes() {
     from: at(questCinema.opensAt),
     note: "Открывается, когда салфетка из главы 3 висит на доске. Лучше до 17 января: в сцене спойлер названия главы 4.",
   };
+  const talk: SideTime = {
+    from: at(questCafe.opensAt),
+    until: at(questTalk.until),
+    note: "Открывается, когда пустая рамка из главы 4 висит на доске. После взлома «Эндокарп» гадать уже поздно.",
+  };
   const pupil = ({ opensAt }: Pupil): SideTime => ({
     from: at(opensAt),
     note: "В этот день, если пройдена глава 2. Срока нет.",
   });
-  return { gnomes, tram, yadviga, film, pupil };
+  return { gnomes, tram, yadviga, film, talk, pupil };
 }
 
 /** Everything after the real today, nearest first. */

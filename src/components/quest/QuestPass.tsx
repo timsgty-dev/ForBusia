@@ -91,7 +91,8 @@ function PassBody() {
   }
   return (
     <p role="status">
-      {t[pass.kind]}
+      {pass.kind === "offline" && pass.why ? t.refused : t[pass.kind]}
+      {pass.kind === "offline" && pass.why ? <small className="qp-pass-at">{pass.why}</small> : null}
       {pass.kind === "saved" && pass.at ? (
         <small className="qp-pass-at">
           {t.savedAt} {when(pass.at)}

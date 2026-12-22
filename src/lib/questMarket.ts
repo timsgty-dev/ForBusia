@@ -2,6 +2,8 @@ import { appConfig } from "../config/app";
 import { questPoints, type QuestPoint } from "../config/quest";
 import { evidence as sampleEvidence, stranger, type Evidence } from "../config/questIdeas";
 import { gnomeFriends } from "../config/questGnomes";
+import { boss } from "../config/questHQ";
+import { readHQ } from "../storage/questHQ";
 import {
   questMarket,
   snapshotEvidence,
@@ -63,6 +65,18 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
         contactId: id,
       }))
     : [];
+  // the boss is looked for once the headquarters has its first worker
+  if (readHQ().staff.length) {
+    friends.push({
+      id: boss.id,
+      title: boss.name,
+      lat: boss.lat,
+      lon: boss.lon,
+      emoji: boss.emoji,
+      task: `Гном ${boss.polish}, ${boss.where}. Найди его и подойди поближе.`,
+      kind: "side",
+    });
+  }
   const cinemaOpen = isCinemaOpen();
   const cinemas: QuestPoint[] = cinemaOpen
     ? questCinema.places.map(({ id, title, lat, lon, where }) => ({
