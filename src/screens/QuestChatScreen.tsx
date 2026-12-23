@@ -1,6 +1,29 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { ChatAway } from "../components/quest/ChatAway";
+import { ClipSheet, DossierSheet, ForwardSheet, WordSheet } from "../components/quest/chat/ChatSheets";
+import { StaffChat } from "../components/quest/chat/StaffChat";
+import { EvidenceFace } from "../components/quest/Evidence";
+import { DELETED, dialogTexts, STAFF_ID } from "../config/questDialog";
+import {
+  caseAsk,
+  catchSlip,
+  clueReply,
+  canCatch,
+  forwardReply,
+  heardSuspect,
+  kindOf,
+  openerAnswer,
+  openerOf,
+  ownReply,
+  readContact,
+  statusOf,
+  wordQuestion,
+} from "../lib/questDialog";
+import type { WordId } from "../config/questVoices";
+import { allClues } from "../lib/questHQ";
+import { changeDialog, readDialog } from "../storage/questDialog";
+import "../styles/quest-chat.css";
 import { GnomeErrandCard } from "../components/quest/GnomeErrandCard";
 import { NoteIcon } from "../components/quest/NoteIcon";
 import { PupilLessonStart, PupilNotebook } from "../components/quest/PupilChat";
@@ -31,15 +54,22 @@ const MAX_HEARTS = 5;
 
 /** Answers to one new message; an empty list means it is only read. */
 function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): string[] {
+  const answer = openerAnswer(contact.id, history, text);
+  if (answer) return answer;
   if (contact.id === "tim") return timReply(history, text);
   const ad = asAdContact(contact.id);
   if (ad) {
-    const { reply, last } = adReply(ad.talk, history, text);
+    const { reply, last, known } = adReply(ad.talk, history, text);
     if (last) ad.mark({ given: true });
-    return reply;
+    const own = known ? null : ownReply(contact.id, text, history);
+    return own ? [own] : reply;
   }
   const pupil = asPupil(contact.id);
-  if (pupil) return pupilReply(pupil, history, text);
+  if (pupil) {
+    // not from the notebook: the words may still mean something to him
+    const own = pupil.questions.some((q) => q.ask === text) ? null : ownReply(contact.id, text, history);
+    return own ? [own] : pupilReply(pupil, history, text);
+  }
   const gnome = asGnome(contact);
   if (gnome) return gnomeReply(gnome, history, text);
   if (contact.replies.length === 0) return [];
@@ -53,9 +83,21 @@ function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): 
 
 const isWaiting = (m: ChatMessage) => m.seen === false || Boolean(m.owed?.length);
 
-/** One conversation, Telegram-style. */
 export function QuestChatScreen({ id }: Props) {
-  const [contact] = useState(() => openContacts().find((c) => c.id === id) ?? null);
+  return id === STAFF_ID ? <StaffChat /> : <Conversation id={id} />;
+}
+
+/** One conversation with everything she can do in it. */
+function Conversation({ id }: Props) {
+  const [contacts] = useState(openContacts);
+  const contact = contacts.find((c) => c.id === id) ?? null;
+  const [sheet, setSheet] = useState<"clip" | "words" | "dossier" | null>(null);
+  /** The message whose buttons are open, and the one being forwarded. */
+  const [menu, setMenu] = useState<string | null>(null);
+  const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
+  const [stamp, setStamp] = useState<{ at: number; text: string } | null>(null);
+  const [hinted, setHinted] = useState(() => Boolean(readDialog().hinted));
+  const [clues] = useState(allClues);
   const gnome = asGnome(contact);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
   // what the screen shows of his trust: it changes only after his answer
@@ -79,6 +121,7 @@ export function QuestChatScreen({ id }: Props) {
     if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
     if (readGnome(id).news) writeGnome(id, { news: false });
     asAdContact(id)?.mark({ read: true });
+    readContact(id);
     if (asPupil(id) && readPupil(id).news) writePupil(id, { news: false });
   }, [id]);
 
@@ -112,6 +155,7 @@ export function QuestChatScreen({ id }: Props) {
         setTyping(false);
         const answer: ChatMessage = { id: `t-${at}`, from: "them", text, at };
         if (waiting.leaving && rest.length === 0) answer.bye = true;
+        if (waiting.match && rest.length === 0) setStamp({ at, text: dialogTexts.match });
         save([...patch({ owed: rest }), answer]);
       },
       500 + Math.min(Math.max(text.length * 45, 800), 2600),
@@ -143,6 +187,66 @@ export function QuestChatScreen({ id }: Props) {
       </section>
     );
   }
+
+  /** A message of hers with the answers that are on their way. */
+  const post = (mine: Partial<ChatMessage> & { text: string }, reply: string[]) => {
+    const at = Date.now();
+    const next: ChatMessage[] = [...messages, { id: `m-${at}`, from: "me", at, seen: false, owed: reply, ...mine }];
+    setMessages(next);
+    writeChat(contact.id, next);
+  };
+
+  const showClue = (clueId: string) => {
+    const clue = clues.find((c) => c.id === clueId);
+    setSheet(null);
+    if (!clue) return;
+    post({ text: `📎 ${clue.title}`, clue: clue.id, check: `${contact.id}|${clue.id}` }, clueReply(contact.id, clue, messages));
+  };
+
+  const askWords = (a: WordId, b: WordId) => {
+    const { ask, reply } = wordQuestion(contact.id, a, b, messages);
+    setSheet(null);
+    post({ text: ask }, reply);
+  };
+
+  /** The clue his answer at this place was about. */
+  const checkOf = (index: number) => [...messages.slice(0, index)].reverse().find((m) => m.from === "me")?.check;
+
+  const tryCatch = (check: string, line: string) => {
+    setMenu(null);
+    const found = catchSlip(check, line);
+    if (!found) return;
+    if (found.ask) {
+      setStamp({ at: Date.now(), text: dialogTexts.caught });
+      post({ text: found.ask }, found.reply);
+      return;
+    }
+    const at = Date.now();
+    const next: ChatMessage[] = [...messages, ...found.reply.map((text, i): ChatMessage => ({ id: `x-${at}-${i}`, from: "them", text, at }))];
+    setMessages(next);
+    writeChat(contact.id, next);
+  };
+
+  const forwardTo = (target: ChatContact) => {
+    if (!forwarding) return;
+    const at = Date.now();
+    const history = readChat(target.id);
+    const { reply, match } = forwardReply(contact.id, contact.name, target.id, forwarding.text, history);
+    writeChat(target.id, [
+      ...history,
+      { id: `f-${at}`, from: "me", at, seen: false, forwarded: contact.name, text: forwarding.text, owed: reply, match },
+    ]);
+    setForwarding(null);
+    navigate({ name: "questChat", id: target.id });
+  };
+
+  // she can write on only to somebody who would read it
+  const targets = contacts.filter((c) => {
+    if (c.id === contact.id) return false;
+    if (kindOf(c.id) === "pupil") return readPupil(c.id).played;
+    return kindOf(c.id) !== "gnome" || readGnome(c.id).hearts > 0;
+  });
+  const suspectAsk = caseAsk(contacts, contact.id);
 
   const send = (raw: string) => {
     const text = raw.trim();
@@ -201,6 +305,7 @@ export function QuestChatScreen({ id }: Props) {
   const busy = firstWaiting >= 0;
   const answered = busy ? messages.slice(0, firstWaiting) : messages;
   const ad = asAdContact(contact.id);
+  const opener = busy ? null : openerOf(contact.id, answered);
   const hearts = pupil
     ? pupilState.hearts
     : gnome
@@ -217,7 +322,7 @@ export function QuestChatScreen({ id }: Props) {
       : contact.suggestions;
 
   return (
-    <section className="quest-page tg-chat" aria-label={`Чат: ${contact.name}`}>
+    <section className="quest-page tg-chat qc" aria-label={`Чат: ${contact.name}`}>
       <header className="tg-header tg-chat-header">
         <a className="tg-icon-btn" href={hrefFor({ name: "questChats" })} aria-label="К чатам">
           ←
@@ -243,10 +348,21 @@ export function QuestChatScreen({ id }: Props) {
               <b style={{ width: `${progress.points ?? 0}%` }} />
             </i>
           ) : null}
-          {typing ? <small className="tg-typing-status">{questChatConfig.typing}</small> : null}
+          {typing ? <small className="tg-typing-status">{questChatConfig.typing}</small> : <small>{statusOf(contact)}</small>}
         </div>
-        <ChatAvatar contact={contact} size={42} />
+        <button type="button" className="qc-head-btn" aria-label={dialogTexts.dossier} onClick={() => setSheet("dossier")}>
+          <ChatAvatar contact={contact} size={42} />
+        </button>
       </header>
+
+      {hinted ? null : (
+        <p className="qc-hint">
+          {dialogTexts.hint}
+          <button type="button" onClick={() => { changeDialog((d) => void (d.hinted = true)); setHinted(true); }}>
+            {dialogTexts.hintOk}
+          </button>
+        </p>
+      )}
 
       <div className="tg-messages" ref={listRef}>
         <div className="tg-messages-inner">
@@ -273,26 +389,53 @@ export function QuestChatScreen({ id }: Props) {
                       <span className="tg-avatar-gap" aria-hidden="true" />
                     )
                   ) : null}
-                  <div className="tg-bubble">
-                    {message.errand && errandPhoto ? (
-                      <img className="tg-photo" src={errandPhoto} alt="Твоё фото" />
-                    ) : (
-                      <span className="tg-text">{message.text}</span>
-                    )}
-                    <span className="tg-meta">
-                      {formatClock(message.at)}
-                      {mine ? (
-                        <span
-                          className="tg-ticks"
-                          role="img"
-                          aria-label={message.seen === false ? "Отправлено" : "Прочитано"}
-                        >
-                          {message.seen === false ? "✓" : "✓✓"}
+                  {(() => {
+                    const matched = message.match && message.seen !== false && !message.owed?.length;
+                    const gone = message.text.startsWith(DELETED);
+                    const clue = message.clue ? clues.find((c) => c.id === message.clue) : undefined;
+                    const body = (
+                      <>
+                        {message.forwarded ? <span className="qc-from">{dialogTexts.forwarded}: {message.forwarded}</span> : null}
+                        {message.errand && errandPhoto ? (
+                          <img className="tg-photo" src={errandPhoto} alt="Твоё фото" />
+                        ) : clue ? (
+                          <>
+                            <span className="qc-evidence"><EvidenceFace item={clue} /></span>
+                            <span className="tg-text">{message.text}</span>
+                          </>
+                        ) : (
+                          <span className="tg-text">{gone ? `🚫 ${dialogTexts.deleted}` : message.text}</span>
+                        )}
+                        {matched ? <span className="qc-match">🧩 {dialogTexts.match}: {message.match}</span> : null}
+                        <span className="tg-meta">
+                          {formatClock(message.at)}
+                          {mine ? (
+                            <span className="tg-ticks" role="img" aria-label={message.seen === false ? "Отправлено" : "Прочитано"}>
+                              {message.seen === false ? "✓" : "✓✓"}
+                            </span>
+                          ) : null}
                         </span>
-                      ) : null}
-                    </span>
-                  </div>
+                      </>
+                    );
+                    const look = `tg-bubble${gone ? " is-gone" : ""}${clue ? " has-clue" : ""}`;
+                    return mine ? (
+                      <div className={look}>{body}</div>
+                    ) : (
+                      <button type="button" className={look} aria-expanded={menu === message.id} onClick={() => setMenu(menu === message.id ? null : message.id)}>
+                        {body}
+                      </button>
+                    );
+                  })()}
                 </div>
+                {menu === message.id && !busy ? (
+                  <div className="qc-menu">
+                    <button type="button" onClick={() => { setMenu(null); setForwarding(message); }}>{dialogTexts.forward}</button>
+                    {checkOf(index) && canCatch(checkOf(index)!) && !message.text.startsWith(DELETED) ? (
+                      <button type="button" onClick={() => tryCatch(checkOf(index)!, message.text)}>{dialogTexts.catch}</button>
+                    ) : null}
+                    {message.text.startsWith(DELETED) ? <small>{dialogTexts.deletedHint}</small> : null}
+                  </div>
+                ) : null}
               </Fragment>
             );
           })}
@@ -354,10 +497,24 @@ export function QuestChatScreen({ id }: Props) {
           <ChatAway name={contact.name} until={away} onBack={() => setAway(0)} />
         ) : (
           <>
+        {opener ? (
+          <div className="tg-suggestions qc-answers" aria-label="Ответить">
+            {opener.answers.map(({ say }) => (
+              <button key={say} type="button" onClick={() => send(say)}>
+                {say}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {pupil ? (
           <PupilNotebook pupil={pupil} state={pupilState} busy={busy} onAsk={send} />
-        ) : suggestions.length ? (
+        ) : !opener && (suggestions.length || suspectAsk) ? (
           <div className="tg-suggestions" aria-label="Подсказки">
+            {suspectAsk ? (
+              <button type="button" disabled={busy} onClick={() => { heardSuspect(contact.id); post({ text: suspectAsk.text }, suspectAsk.reply); }}>
+                {suspectAsk.text}
+              </button>
+            ) : null}
             {suggestions.map((text) => (
               <button key={text} type="button" disabled={busy} onClick={() => send(text)}>
                 {text}
@@ -372,6 +529,8 @@ export function QuestChatScreen({ id }: Props) {
             send(draft);
           }}
         >
+          <button type="button" className="qc-tool" aria-label={dialogTexts.clip} disabled={busy} onClick={() => setSheet("clip")}>📎</button>
+          <button type="button" className="qc-tool" aria-label={dialogTexts.words} disabled={busy} onClick={() => setSheet("words")}>🔤</button>
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -386,6 +545,22 @@ export function QuestChatScreen({ id }: Props) {
           </>
         )}
       </div>
+      {stamp ? (
+        <div key={stamp.at} className="qc-stamp" onAnimationEnd={(e) => e.target === e.currentTarget && setStamp(null)}>
+          <b>{stamp.text}</b>
+        </div>
+      ) : null}
+      {sheet === "clip" ? <ClipSheet who={contact.id} onPick={showClue} onClose={() => setSheet(null)} /> : null}
+      {sheet === "words" ? <WordSheet contacts={contacts} onAsk={askWords} onClose={() => setSheet(null)} /> : null}
+      {sheet === "dossier" ? <DossierSheet contact={contact} hearts={hearts} onClose={() => setSheet(null)} /> : null}
+      {forwarding ? (
+        <ForwardSheet
+          text={forwarding.text.startsWith(DELETED) ? dialogTexts.deleted : forwarding.text}
+          contacts={targets}
+          onPick={forwardTo}
+          onClose={() => setForwarding(null)}
+        />
+      ) : null}
       {filmFor && ad ? (
         <ClueFilm
           id={filmFor}

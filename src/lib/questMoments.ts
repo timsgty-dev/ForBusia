@@ -47,7 +47,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1", "kotik.quest.talk.v1", "kotik.quest.hq.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1", "kotik.quest.talk.v1", "kotik.quest.hq.v1", "kotik.quest.dialog.v1"];
 
 export type Moment = {
   id: string;

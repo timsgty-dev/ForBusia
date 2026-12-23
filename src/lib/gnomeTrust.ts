@@ -9,6 +9,7 @@ import {
   type TalkStep,
 } from "../config/questGnomeTalks";
 import { askDay, dayTalks, tastes, type Manner } from "../config/questGnomeDays";
+import { readDialog } from "../storage/questDialog";
 import { readQuestDone } from "../storage/quest";
 import { readChat, writeChat } from "../storage/questChat";
 import { readGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
@@ -190,6 +191,7 @@ export function deliverCheckIns() {
 }
 
 export function hasNews(id: string): boolean {
+  if (readDialog().unread[id]) return true;
   if (adContacts().some((ad) => ad.news && ad.contact.id === id)) return true;
   if (pupilById(id)) return readPupil(id).news;
   const p = readGnome(id);
@@ -201,7 +203,7 @@ export function anyNews(): boolean {
   deliverCheckIns();
   deliverMakeUps();
   return (
-    adContacts().some((ad) => ad.news) || pupilNews() || foundGnomes().some((g) => hasNews(g.id))
+    Object.keys(readDialog().unread).length > 0 || adContacts().some((ad) => ad.news) || pupilNews() || foundGnomes().some((g) => hasNews(g.id))
   );
 }
 

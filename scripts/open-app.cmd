@@ -18,4 +18,4 @@ pause
 exit /b 1
 
 :open
-start "" %URL%
+if "%~1"=="" (start "" %URL%) else start "" "%~1"

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Разговоры</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" />
+<style>
+:root { --night: #131c33; --snow: #e9eff8; --card: #fff; --ink: #1b2747; --soft: #66729a; --line: #d3ddec; --gold: #ffd27a; --red: #b3202f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--snow); color: var(--ink); font: 400 1rem/1.45 Nunito, "Segoe UI", sans-serif; display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2 { margin: 0; font-family: "Yeseva One", Georgia, serif; font-weight: 400; line-height: 1.15; }
+aside { background: var(--night); color: #fff; padding: 24px 14px; position: sticky; top: 0; height: 100vh; overflow: auto; scrollbar-width: thin; }
+aside h1 { font-size: 1.9rem; padding: 0 8px 16px; }
+aside h3 { margin: 16px 8px 6px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.person { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 8px; border: 0; border-radius: 12px; background: none; color: #fff; text-align: left; }
+.person:hover { background: #ffffff14; }
+.person.on { background: #ffffff26; }
+.person i { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 1.35rem; flex: none; }
+.person b { display: block; }
+.person small { color: #aab6da; }
+.copy { width: 100%; padding: 11px; border: 0; border-radius: 10px; background: var(--gold); color: var(--night); font-weight: 800; }
+.copy:disabled { opacity: .45; cursor: default; }
+main { padding: 28px clamp(14px, 4vw, 48px) 80px; max-width: 900px; width: 100%; }
+h2 { font-size: 2rem; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 20px; }
+.tools input[type=search] { flex: 1 1 220px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
+details { background: var(--card); border-radius: 14px; margin-top: 12px; overflow: hidden; }
+summary { display: flex; gap: 10px; align-items: center; padding: 13px 18px; font-weight: 800; cursor: pointer; }
+summary span { margin-left: auto; color: var(--soft); font-weight: 400; }
+.tag { padding: 0 10px; border-radius: 99px; font-size: .82rem; font-weight: 800; }
+.draft { background: #ffe9b8; color: #5c3f00; }
+.slip-tag { background: var(--red); color: #fff; }
+.talk { border-top: 1px solid var(--line); padding: 14px 18px; background: #f4f7fc; }
+.talk:nth-of-type(odd) { background: #fbfcff; }
+.talk.after { margin-left: 28px; border-left: 3px solid var(--line); }
+.talk.off { box-shadow: inset 4px 0 var(--soft); }
+.talk.off > :not(.marks) { opacity: .4; text-decoration: line-through; }
+.talk.redo { box-shadow: inset 4px 0 var(--red); }
+.note { color: var(--soft); font-size: .88rem; margin: 2px 0 6px; }
+.msg { width: fit-content; max-width: 85%; padding: 7px 13px; margin: 4px 0; border-radius: 16px 16px 16px 4px; background: var(--card); border: 1px solid var(--line); }
+.msg.me { margin-left: auto; border: 0; background: #2f63c9; color: #fff; border-radius: 16px 16px 4px 16px; }
+.msg.slip { border: 2px solid var(--red); background: #fff0f1; }
+.msg.slip::after { content: " ← оговорка"; color: var(--red); font-weight: 800; }
+.branch { margin: 10px 0 0 12px; padding-left: 14px; border-left: 2px dashed var(--red); }
+.marks { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.marks button { padding: 3px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .88rem; }
+.off .marks .o { background: var(--ink); color: #fff; border-color: var(--ink); }
+.redo .marks .r { background: var(--red); color: #fff; border-color: var(--red); }
+textarea { width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; min-height: 64px; resize: vertical; }
+.empty { color: var(--soft); margin-top: 24px; }
+@media (max-width: 860px) { body { grid-template-columns: 170px minmax(0, 1fr); } aside { padding: 16px 8px; overflow-x: hidden; overflow-wrap: anywhere; } aside h1 { font-size: 1.4rem; } .person i { width: 30px; height: 30px; font-size: 1rem; } .person { gap: 8px; padding: 6px; font-size: .9rem; } .person small { display: none; } main { padding: 20px 12px 60px; } h2 { font-size: 1.5rem; } .talk { padding: 12px; } .talk.after { margin-left: 12px; } .marks { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Разговоры</h1>
+  <button class="copy" id="copy"></button>
+  <nav id="people"></nav>
+</aside>
+<main>
+  <h2 id="name"></h2>
+  <div class="tools">
+    <input type="search" id="find" placeholder="Найти слово, например «шляп»" />
+    <label><input type="checkbox" id="only" /> только отмеченные</label>
+  </div>
+  <div id="list"></div>
+</main>
+<script type="module" src="./talks.js"></script>
+</body>
+</html>

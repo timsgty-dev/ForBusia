@@ -3,9 +3,13 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { installAuthorClock } from "./lib/authorClock";
 import { installSfx } from "./lib/sfx";
+import { fillSandbox } from "./lib/sandbox";
 import "./index.css";
 
-if (import.meta.env.DEV) installAuthorClock();
+if (import.meta.env.DEV) {
+  installAuthorClock();
+  fillSandbox();
+}
 installSfx();
 
 // her progress has a copy in the cloud, see lib/questPass

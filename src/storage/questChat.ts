@@ -15,6 +15,16 @@ export type ChatMessage = {
   bye?: boolean;
   /** Mine only: the last answer to it is a goodbye. */
   leaving?: boolean;
+  /** Mine only: the clue she has put on the table, by id. */
+  clue?: string;
+  /** Mine only: «who|clue», so his answer can be caught at its word. */
+  check?: string;
+  /** Mine only: whose words these are. */
+  forwarded?: string;
+  /** Mine only: what these words match; shown once the answer is in. */
+  match?: string;
+  /** In the common chat: who of the staff is speaking. */
+  who?: string;
   /** Messages still on their way after this one, so leaving the chat does not lose them. */
   owed?: string[];
 };

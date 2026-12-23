@@ -40,20 +40,20 @@ export function adSuggestions(talk: AdTalk, messages: ChatMessage[]): string[] {
   return [...phrases.slice(turn), ...phrases.slice(0, turn)];
 }
 
-/** last — this answer gives the clue away. */
+/** last — this answer gives the clue away; known — it was one of the ready phrases. */
 export function adReply(
   talk: AdTalk,
   messages: ChatMessage[],
   text: string,
-): { reply: string[]; last: boolean } {
+): { reply: string[]; last: boolean; known: boolean } {
   const step = talked(talk, messages);
   if (talk.talk[step]?.ask === text) {
-    return { reply: talk.talk[step].reply, last: step === talk.talk.length - 1 };
+    return { reply: talk.talk[step].reply, last: step === talk.talk.length - 1, known: true };
   }
   const known = [...talk.talk, ...talk.aside, ...talk.rude, ...talk.after].find(
     ({ ask }) => ask === text,
   );
-  return { reply: known?.reply ?? [talk.other[saidBy(messages) % talk.other.length]], last: false };
+  return { reply: known?.reply ?? [talk.other[saidBy(messages) % talk.other.length]], last: false, known: Boolean(known) };
 }
 
 /** They write first. */

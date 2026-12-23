@@ -1,11 +1,12 @@
 import { chatContacts, type ChatContact } from "../config/questChat";
 import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
-import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, dayTalks, tastes } from "../config/questGnomeDays";
+import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, dayTalks, hqAnswers, tastes } from "../config/questGnomeDays";
 import { money } from "../config/questHQ";
 import { readHQ } from "../storage/questHQ";
 import type { ChatMessage } from "../storage/questChat";
 import { readGnome, type GnomeProgress } from "../storage/questGnomes";
 import { adContacts } from "./adContacts";
+import { deliverLife, deliverStaffTalk, ownReply } from "./questDialog";
 import { deliverGreetings, deliverMakeUps, pupilContacts } from "./questPupils";
 import { bossFound, startBossQuest } from "./questHQ";
 import { answerTrust, deliverCheckIns, foundGnomes, hasDayTalk, plain, themePhrase } from "./gnomeTrust";
@@ -15,12 +16,15 @@ export function openContacts(): ChatContact[] {
   deliverCheckIns();
   deliverMakeUps();
   deliverGreetings();
-  return [
+  const contacts = [
     ...chatContacts,
     ...pupilContacts(),
     ...adContacts().map(({ contact }) => contact),
     ...foundGnomes().map((g) => ({ ...g, hearts: readGnome(g.id).hearts })),
   ];
+  deliverLife(contacts);
+  deliverStaffTalk();
+  return contacts;
 }
 
 export function asGnome(contact: ChatContact | null): GnomeContact | null {
@@ -54,18 +58,18 @@ function aboutHQ(gnome: GnomeContact, text: string): string | string[] | null {
     return chiefAnswer;
   }
   if (text === askJoin) {
-    if (gnome.fixedHearts !== undefined) return "У меня уже есть работа. И она лучше.";
+    if (gnome.fixedHearts !== undefined) return hqAnswers.ownJob;
     return readGnome(gnome.id).hearts >= money.hireHearts
-      ? "Пойду. Освободи мне стол в штабе."
-      : "Рано. Я тебя ещё мало знаю.";
+      ? hqAnswers.join
+      : hqAnswers.early;
   }
   if (text !== askWork) return null;
   const worker = hq.staff.find((w) => w.id === gnome.id);
-  if (!worker) return "Какая работа? Я на улице стою.";
+  if (!worker) return hqAnswers.notHired;
   const job = hq.jobs.find((j) => j.by === gnome.id);
-  if (!job) return "Сижу без улики. Принеси что-нибудь из архива.";
+  if (!job) return hqAnswers.idle;
   const hours = Math.ceil((job.until - Date.now()) / 3_600_000);
-  return hours > 0 ? `Разбираюсь. Ещё около ${hours} ч, не дыши в затылок.` : "Готово. Доклад лежит в архиве.";
+  return hours > 0 ? hqAnswers.busy.replace("{h}", String(hours)) : hqAnswers.ready;
 }
 
 export function gnomeReply(gnome: GnomeContact, history: ChatMessage[], text: string): string[] {
@@ -76,5 +80,7 @@ export function gnomeReply(gnome: GnomeContact, history: ChatMessage[], text: st
   if (hq) return [hq].flat();
   const known = gnome.talk.find((t) => plain(t.ask) === plain(text));
   if (known) return known.reply;
+  const own = ownReply(gnome.id, text, history);
+  if (own) return [own];
   return [gnome.grumbles[mine.length % gnome.grumbles.length]];
 }
