@@ -56,6 +56,8 @@ export type HQState = {
   /** Орешек has shown her around. */
   toured?: boolean;
   boss?: { paidDay: string };
+  /** A worker has told her whom to make the boss: the secret task is on. */
+  bossQuest?: boolean;
   jobs: Job[];
   reports: Record<string, Report>;
   board: { pos: Record<string, [number, number]>; add: string[]; cut: string[] };

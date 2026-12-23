@@ -136,6 +136,8 @@ export const hire = (id: string, desk: number) =>
     hq.staff.push({ id, desk, paidDay: today(), since: Date.now() });
   });
 
+export const startBossQuest = () => change((hq) => void (hq.bossQuest = true));
+
 export const hireBoss = () =>
   change((hq) => {
     if (!bossFound() || hq.boss || dark(hq) || !hq.staff.length || hq.money < money.bossHire) return false;

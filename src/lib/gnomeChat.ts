@@ -1,12 +1,13 @@
 import { chatContacts, type ChatContact } from "../config/questChat";
 import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
-import { askDay, askJoin, askTreat, askWork, dayTalks, tastes } from "../config/questGnomeDays";
+import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, dayTalks, tastes } from "../config/questGnomeDays";
 import { money } from "../config/questHQ";
 import { readHQ } from "../storage/questHQ";
 import type { ChatMessage } from "../storage/questChat";
 import { readGnome, type GnomeProgress } from "../storage/questGnomes";
 import { adContacts } from "./adContacts";
 import { deliverGreetings, deliverMakeUps, pupilContacts } from "./questPupils";
+import { bossFound, startBossQuest } from "./questHQ";
 import { answerTrust, deliverCheckIns, foundGnomes, hasDayTalk, plain, themePhrase } from "./gnomeTrust";
 
 /** Everyone she can write to now. */
@@ -34,18 +35,24 @@ export function gnomeSuggestions(gnome: GnomeContact, progress: GnomeProgress): 
   if (progress.topic !== undefined && progress.talkDay === new Date().toDateString()) {
     return Object.values(dayTalks[progress.topic].answers);
   }
-  const hired = readHQ().staff.some((w) => w.id === gnome.id);
+  const hq = readHQ();
+  const hired = hq.staff.some((w) => w.id === gnome.id);
   return [
+    ...(hired && !hq.bossQuest && !bossFound() ? [askChief] : []),
     ...(hasDayTalk(progress) ? [askDay] : []),
     hired ? askWork : askJoin,
     ...(gnome.fixedHearts === undefined ? [askTreat] : []),
   ];
 }
 
-/** His answers about the headquarters; they change nothing. */
-function aboutHQ(gnome: GnomeContact, text: string): string | null {
+/** His answers about the headquarters; only the one about the boss changes anything. */
+function aboutHQ(gnome: GnomeContact, text: string): string | string[] | null {
   const hq = readHQ();
   if (text === askTreat) return tastes[gnome.id].treat;
+  if (text === askChief && hq.staff.some((w) => w.id === gnome.id)) {
+    startBossQuest();
+    return chiefAnswer;
+  }
   if (text === askJoin) {
     if (gnome.fixedHearts !== undefined) return "У меня уже есть работа. И она лучше.";
     return readGnome(gnome.id).hearts >= money.hireHearts
@@ -66,7 +73,7 @@ export function gnomeReply(gnome: GnomeContact, history: ChatMessage[], text: st
   const trust = answerTrust(gnome, text, mine.length);
   if (trust) return trust;
   const hq = aboutHQ(gnome, text);
-  if (hq) return [hq];
+  if (hq) return [hq].flat();
   const known = gnome.talk.find((t) => plain(t.ask) === plain(text));
   if (known) return known.reply;
   return [gnome.grumbles[mine.length % gnome.grumbles.length]];

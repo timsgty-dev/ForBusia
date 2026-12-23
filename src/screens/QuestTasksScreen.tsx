@@ -46,6 +46,7 @@ import { readQuestDone, writeQuestDone } from "../storage/quest";
 import "../styles/quest-tasks.css";
 
 type CaseTask = {
+  secret?: boolean;
   id: string;
   emoji: string;
   title: string;
@@ -438,12 +439,13 @@ function sideTasks(): CaseTask[] {
         };
       })
     : [];
-  const chief: CaseTask[] = readHQ().staff.length
+  const chief: CaseTask[] = readHQ().bossQuest || found.includes(boss.id)
     ? [
         {
           id: boss.id,
           emoji: boss.emoji,
           title: "Начальник штаба",
+          secret: true,
           text: found.includes(boss.id) ? "Найден. Найми его в штабе." : `Гном ${boss.polish}, ${boss.where}.`,
           done: found.includes(boss.id),
           again: true,
@@ -525,7 +527,8 @@ function PrologueTasks() {
   const next = main.filter((task) => !task.done && task !== current);
   const side = sideTasks();
   const urgent = side.filter((task) => !task.done && task.msLeft);
-  const sideLeft = side.filter((task) => !task.done && !task.msLeft);
+  const secret = side.filter((task) => !task.done && task.secret);
+  const sideLeft = side.filter((task) => !task.done && !task.msLeft && !task.secret);
   const sideDone = side.filter((task) => task.done);
   const done = [...main.filter((task) => task.done).reverse(), ...sideDone];
 
@@ -558,6 +561,12 @@ function PrologueTasks() {
             <TaskRows tasks={urgent} kind="urgent" />
           </>
         ) : null}
+        {secret.length ? (
+          <>
+            <h2>Секретное задание</h2>
+            <TaskRows tasks={secret} kind="secret" />
+          </>
+        ) : null}
         {next.length ? (
           <>
             <h2>Дальше</h2>
@@ -569,7 +578,7 @@ function PrologueTasks() {
             <h2>
               {gnomeTexts.tasksTitle}
               <span>
-                {sideDone.length} из {side.length - urgent.length}
+                {sideDone.length} из {side.length - urgent.length - secret.length}
               </span>
             </h2>
             <TaskRows tasks={sideLeft} kind="side" />
@@ -578,7 +587,7 @@ function PrologueTasks() {
         <Skills />
         <Contents chapters={chapters} current={chapter} />
         {done.length ? (
-          <details open={!next.length && !sideLeft.length && !urgent.length}>
+          <details open={!next.length && !sideLeft.length && !urgent.length && !secret.length}>
             <summary>
               Выполнено<span>{done.length}</span>
             </summary>

@@ -196,12 +196,21 @@ export function BossSheet({ hq, onChange, onArchive, onClose, onMeeting }: Commo
       <Sheet title="Стол начальника" sub="Начальника пока нет" tone="boss" onClose={onClose}>
         <p className="hq-empty">
           <span aria-hidden="true">❓</span>
-          {hq.staff.length ? boss.hint : "Сначала найми хотя бы одного работника: он подскажет, кого искать."}
+          {hq.bossQuest
+            ? boss.hint
+            : hq.staff.length
+              ? "Твой работник кое-кого знает. Спроси в чате, кого можно поставить начальником."
+              : "Сначала найми хотя бы одного работника: он подскажет, кого искать."}
         </p>
-        {hq.staff.length ? (
+        {hq.bossQuest ? (
           <a className="hq-row" href={hrefFor({ name: "questMap", id: boss.id })}>
             <b>🗺️ Искать на карте</b>
             <small>центр</small>
+          </a>
+        ) : hq.staff.length ? (
+          <a className="hq-row" href={hrefFor({ name: "questChat", id: hq.staff[0].id })}>
+            <b>💬 Спросить в чате</b>
+            <small>{gnomeById(hq.staff[0].id)?.name}</small>
           </a>
         ) : null}
       </Sheet>

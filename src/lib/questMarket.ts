@@ -4,6 +4,7 @@ import { evidence as sampleEvidence, stranger, type Evidence } from "../config/q
 import { gnomeFriends } from "../config/questGnomes";
 import { boss } from "../config/questHQ";
 import { readHQ } from "../storage/questHQ";
+import { readQuestDone } from "../storage/quest";
 import {
   questMarket,
   snapshotEvidence,
@@ -65,16 +66,16 @@ export function cityPoints(): { points: QuestPoint[]; done: string[] } {
         contactId: id,
       }))
     : [];
-  // the boss is looked for once the headquarters has its first worker
-  if (readHQ().staff.length) {
+  // the boss is a secret: it opens when a worker names him
+  if (readHQ().bossQuest || readQuestDone().includes(boss.id)) {
     friends.push({
       id: boss.id,
       title: boss.name,
       lat: boss.lat,
       lon: boss.lon,
       emoji: boss.emoji,
-      task: `Гном ${boss.polish}, ${boss.where}. Найди его и подойди поближе.`,
-      kind: "side",
+      task: `Секрет от твоего работника. Гном ${boss.polish}, ${boss.where}. Найди его и подойди поближе.`,
+      kind: "secret",
     });
   }
   const cinemaOpen = isCinemaOpen();
