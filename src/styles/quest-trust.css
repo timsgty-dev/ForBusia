@@ -1,0 +1,33 @@
+/* Friendship with a gnome: the floating points and the new heart. */
+.qt-chip { position: absolute; top: 76px; left: 50%; z-index: 8; margin: 0; padding: 6px 16px; border-radius: 99px; background: #ff7d93; color: #2a0f18; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); animation: qt-float 2.4s ease both; }
+.qt-chip.is-down { background: #8a93b8; color: #10162f; }
+@keyframes qt-float { 0% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); } 14% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 80% { opacity: 1; transform: translate(-50%, -4px); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+
+.qt-scene { position: fixed; inset: 0; z-index: 40; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #4a2150, #0b0f24 70%); color: #fff; text-align: center; animation: qt-in 0.35s ease both; }
+@keyframes qt-in { from { opacity: 0; } }
+.qt-glow { position: absolute; top: 42%; left: 50%; width: 520px; height: 520px; margin: -260px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 210, 122, 0.14) 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); animation: qt-turn 24s linear infinite; }
+@keyframes qt-turn { to { transform: rotate(360deg); } }
+.qt-gnome { position: relative; width: 150px; animation: qt-jump 0.9s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 2 backwards; }
+.qt-gnome .hq-portrait { width: 100%; height: auto; }
+@keyframes qt-jump { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-30px) scale(0.96, 1.05); } 100% { transform: translateY(0) scale(1); } }
+.qt-hearts { position: relative; display: flex; gap: 8px; margin: 0; font-size: 2.2rem; color: rgba(255, 125, 147, 0.22); }
+.qt-hearts .is-full { color: #ff7d93; }
+.qt-hearts .is-new { color: #ff7d93; animation: qt-fill 0.8s 1s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes qt-fill { from { opacity: 0; transform: scale(3.4) rotate(-24deg); } }
+.qt-scene h2, .qt-reward, .qt-scene button { position: relative; margin: 0; }
+.qt-reward { max-width: 320px; color: #ffd27a; font-weight: 700; animation: qt-rise 0.5s 1.6s ease both; }
+@keyframes qt-rise { from { opacity: 0; transform: translateY(14px); } }
+.qt-scene button { min-width: 160px; min-height: 46px; margin-top: 10px; border: 0; border-radius: 99px; background: #ffd27a; color: #1b2443; font: inherit; font-weight: 800; cursor: pointer; }
+.qt-burst i { position: absolute; top: 42%; left: 50%; color: #ff7d93; font-style: normal; font-size: 1.3rem; opacity: 0; animation: qt-burst 1.7s calc(1.2s + var(--i) * 0.03s) ease-out both; }
+@keyframes qt-burst { 0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(0.4); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 36deg)) translateY(-210px) scale(1.2); } }
+
+.qc-dossier .qt-list li { justify-content: space-between; }
+.qc-dossier .qt-list li > span:last-child { flex: none; color: #ffd27a; text-align: right; }
+.qc-dossier .qt-list li.is-done { opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) { .qt-chip { animation-timing-function: step-end; } .qt-glow, .qt-gnome, .qt-hearts .is-new, .qt-reward, .qt-burst i { animation: none; } }
+.qt-formula { margin: 6px 0; padding: 10px 14px; border: 2px solid #ffd27a; border-radius: 14px; font-weight: 800; }
+.qc-dossier section { justify-self: stretch; }
+.qc-dossier .qt-list li.qt-own { flex-direction: column; gap: 2px; }
+.qc-dossier .qt-list li.qt-own > small:last-child { color: #9ea9d0; text-align: left; }
+.qc-dossier .qt-list li.qt-own > * { text-align: left; }

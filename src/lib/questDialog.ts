@@ -3,7 +3,6 @@ import { forwards } from "../config/questChains";
 import { confronts, type Confront } from "../config/questConfront";
 import {
   caseTexts,
-  comboAsk,
   DELETED,
   dialogTexts,
   life,
@@ -14,14 +13,16 @@ import {
   weekCases,
   words,
 } from "../config/questDialog";
+import { moreDeleted, moreWords } from "../config/questMore";
 import { gnomeContacts, REPORTER_ID } from "../config/questGnomes";
 import type { Evidence } from "../config/questIdeas";
 import { boss } from "../config/questHQ";
 import { hours, openers, type Opener } from "../config/questOpeners";
 import { pupils } from "../config/questPupils";
 import { DRIVER_ID } from "../config/questTram";
-import { ids, intents, voices, type Alias, type ClueId, type Voice, type WordId } from "../config/questVoices";
-import { combos, timPairs } from "../config/questWordPairs";
+import { ownWords } from "../config/questOwnWords";
+import { ids, voices, type Alias, type ClueId, type Voice, type WordId } from "../config/questVoices";
+import { combos, pairAsks, timPairs } from "../config/questWordPairs";
 import { YADVIGA_ID } from "../config/questYadviga";
 import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
 import { changeDialog, readDialog } from "../storage/questDialog";
@@ -30,7 +31,9 @@ import { readHQ, writeHQ } from "../storage/questHQ";
 import { readPupil } from "../storage/questPupils";
 import { asAdContact } from "./adContacts";
 import { dark } from "./questBills";
-import { addPoints, plain } from "./gnomeTrust";
+import { addPoints } from "./gnomeTrust";
+import { asksMore, understand, type Meaning } from "./herWords";
+import { quirks } from "../config/questFriendship";
 import { allClues, toggleLink } from "./questHQ";
 import { litYesterday, readLanterns } from "./questLanterns";
 import { isSulking } from "./questPupils";
@@ -78,16 +81,20 @@ export function shownClues(): Evidence[] {
   return allClues().filter((c) => hq.reports[c.id] || !hq.kept || hq.kept.includes(c.id));
 }
 
+/** Only those who hide something can be caught at their word. */
+export const hidesSomething = (who: string) => ["tim", "driver", "yadviga"].includes(kindOf(who));
+
 /** Today he will not hear of it any more. */
 export const closedToday = (who: string, clueId: string) => {
   const c = readDialog().confront[`${who}|${clueId}`];
   return c?.result === "miss" && c.day === today();
 };
 
-/** Whether there is still something to catch in this scene. */
+/** Whether she may still try to catch him in this scene. */
 export const canCatch = (check: string) => {
+  if (!hidesSomething(check.split("|")[0])) return false;
   const done = readDialog().confront[check];
-  return !done || (done.result !== "caught" && done.day !== today());
+  return !done || done.result === "near" || (done.result !== "caught" && done.day !== today());
 };
 
 export const confrontOf = (who: string, clue: string): Confront | undefined =>
@@ -114,8 +121,11 @@ export function catchSlip(check: string, line: string): { ask?: string; reply: s
   const scene = confrontOf(who, clue.title);
   const slip = scene?.slip;
   const hit = slip !== undefined && scene!.reply[slip.line] === line;
-  changeDialog((d) => void (d.confront[check] = { result: hit ? "caught" : "miss", day: today() }));
-  if (!hit) return { reply: [slip?.miss ?? voiceOf(who).miss] };
+  // the first miss gets a hint, the second closes the subject till tomorrow
+  const last = readDialog().confront[check];
+  const second = !slip || (last?.result === "near" && last.day === today());
+  changeDialog((d) => void (d.confront[check] = { result: hit ? "caught" : second ? "miss" : "near", day: today() }));
+  if (!hit) return { reply: [slip ? (second ? slip.miss : slip.near) : voiceOf(who).miss!] };
   note(who, slip.dossier);
   // a thread on the board: it shows as soon as the clue hangs there
   toggleLink(clueId, "stranger", false);
@@ -136,7 +146,8 @@ function blab(from: string) {
   if (kindOf(from) !== "gnome") return;
   // the paper costs some friendship, but never the last heart
   const { hearts, points = 0 } = readGnome(from);
-  addPoints(from, hearts > 1 ? -15 : -Math.min(15, points));
+  // one of them likes to be in the paper
+  addPoints(from, quirks[from]?.double === "paper" ? 15 : hearts > 1 ? -15 : -Math.min(15, points), "paper");
 }
 
 /** How `to` takes the words of `from`; `history` is the chat they are sent to. */
@@ -201,7 +212,7 @@ export function wordQuestion(who: string, a: WordId, b: WordId, history: ChatMes
   const [x, y] = [a, b].sort((p, q) => order.indexOf(p) - order.indexOf(q));
   const voice = voiceOf(who);
   const combo = combos.find((c) => c.words.includes(x) && c.words.includes(y));
-  const ask = combo?.ask ?? comboAsk.replace("{a}", x[0].toUpperCase() + x.slice(1)).replace("{b}", y);
+  const ask = combo?.ask ?? pairAsks[`${x}+${y}`];
   if (history.some((m) => m.from === "me" && m.text === ask)) return { ask, reply: [voice.again] };
 
   const special = combo?.reply[who];
@@ -216,15 +227,66 @@ export function wordQuestion(who: string, a: WordId, b: WordId, history: ChatMes
 
 /* ---------- her own words ---------- */
 
-/** What he says to words of hers that are not one of his phrases; null when nothing fits. */
-export function ownReply(id: string, text: string, history: ChatMessage[]): string | null {
-  const voice = voiceOf(id);
-  const said = plain(text);
-  const found = intents.find(([intent, match]) => voice.own?.[intent] && match.test(said));
-  if (!found) return null;
-  const line = voice.own![found[0]]!;
-  return history.filter((m) => m.from === "them").at(-1)?.text === line ? voice.again : line;
+/** The line he has not used for the longest time, so that he never repeats himself in a row. */
+export function leastUsed(lines: string[], history: ChatMessage[]): string {
+  const said = history.map((m) => (m.from === "them" ? m.text : ""));
+  return lines.reduce((best, line) => (said.lastIndexOf(line) < said.lastIndexOf(best) ? line : best));
 }
+
+/** What he thinks of somebody or something she has mentioned; null when he has already said it. */
+export function mentioned(id: string, text: string, history: ChatMessage[]): string | null {
+  const said = understand(text);
+  const voice = voiceOf(id);
+  const lines =
+    said.kind === "person"
+      ? said.who.filter((a) => ids[a] !== id).map((a) => voice.about[a] ?? (kindOf(ids[a]) === "pupil" ? voice.about.pupil : undefined))
+      : said.kind === "word"
+        ? [voice.topics?.[said.word], voice.words?.[said.word]]
+        : [];
+  return lines.find((l) => l !== undefined && !heard(history, l)) ?? null;
+}
+
+/** What he says to words of hers that are not one of the ready phrases. */
+export function ownReply(id: string, text: string, history: ChatMessage[]): string {
+  const said = understand(text);
+  const voice = voiceOf(id);
+  const own = ownWords[aliases.get(id)!]!;
+  if (said.kind === "means") {
+    const lines = meaningLines(id, said.what);
+    const line = lines.length ? leastUsed(lines, history) : null;
+    if (line) return history.filter((m) => m.from === "them").at(-1)?.text === line ? voice.again : line;
+  }
+  const line = mentioned(id, text, history);
+  if (line) return line;
+  const asks = said.kind === "other" ? said.asks : text.trim().endsWith("?");
+  return leastUsed(asks ? [...own.ask, ...grumbles(id)] : [...own.say, ...grumbles(id)], history);
+}
+
+const grumbles = (id: string) => gnomeContacts.find((g) => g.id === id)?.grumbles ?? [];
+
+/** «Почему?» about his last words; null when she asks about something else. */
+export function moreReply(id: string, history: ChatMessage[], text: string): string[] | null {
+  const last = [...history].reverse().find((m) => m.from === "them");
+  if (!last || !asksMore(text)) return null;
+  if (last.text.startsWith(DELETED)) return [moreDeleted];
+  const opener = openers.find((o) => o.who === id && o.text.at(-1) === last.text);
+  return [opener?.more ?? leastUsed(moreWords[aliases.get(id)!], history)];
+}
+
+/** Everything he has for one meaning of her words, the first line of the voice first. */
+function meaningLines(id: string, what: Meaning): string[] {
+  const own = ownWords[aliases.get(id)!]!;
+  const first = (voiceOf(id).own as Partial<Record<Meaning, string>> | undefined)?.[what];
+  const second = (own.second as Partial<Record<Meaning, string>>)[what];
+  const rest = (own as Partial<Record<Meaning, string[]>>)[what] ?? [];
+  return [first, second, ...rest].filter((l) => l !== undefined);
+}
+
+/** He has not understood her: such a line gives way to a goodbye. */
+export const isFiller = (id: string, line: string) => {
+  const own = ownWords[aliases.get(id) ?? "tim"];
+  return [...(own?.ask ?? []), ...(own?.say ?? []), ...grumbles(id)].includes(line);
+};
 
 /* ---------- they write first ---------- */
 
@@ -232,7 +294,8 @@ export function ownReply(id: string, text: string, history: ChatMessage[]): stri
 export function openerOf(id: string, history: ChatMessage[]): Opener | null {
   const last = history.at(-1);
   if (!last || last.from !== "them") return null;
-  return openers.find((o) => o.who === id && o.text.at(-1) === last.text) ?? null;
+  // having explained himself, he still waits for the answer
+  return openers.find((o) => o.who === id && (o.text.at(-1) === last.text || o.more === last.text)) ?? null;
 }
 
 export function openerAnswer(id: string, history: ChatMessage[], text: string): string[] | null {
@@ -391,7 +454,7 @@ export function answerStaff(option: number) {
   for (const [who, text] of chosen.reply) say(STAFF_ID, [text], cast[who % cast.length]);
   if (chosen.side !== undefined) {
     const id = cast[chosen.side % cast.length];
-    if (id !== boss.id) addPoints(id, 8);
+    if (id !== boss.id) addPoints(id, 8, "staff");
   }
   changeDialog((d) => {
     d.staffTopic = undefined;
@@ -406,12 +469,28 @@ export const staffPreview = () => {
 
 /* ---------- the case of the week ---------- */
 
+/** Who of the three plays which part: the liar must not always stand in the same place. */
+const orders = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 1, 0], [2, 0, 1], [1, 2, 0]];
+/** Each three weeks he stands once in every place, in an order that cannot be guessed. */
+function castOf(n: number, liar: number): number[] {
+  const three = Math.floor(n / 3);
+  const place = orders[(three * three * 7 + three * 11) % 13 % 6][n % 3];
+  const honest = [0, 1, 2].filter((part) => part !== liar);
+  return [0, 1, 2].map((i) => (i === place ? liar : honest.shift()!));
+}
+
 const weekNow = () => Math.floor((Date.now() / 86_400_000 + 3) / 7);
+
+/** Two in one window cannot say «я был один». */
+const pairs = ["friend-pilczyce", "friend-borek"];
+/** Болизуб says the same words with a hand on his cheek. */
+const inVoice = (id: string, line: string) =>
+  id === "friend-tarnogaj" ? line.replace(/[сзСЗ]/g, (c) => ({ с: "ш", з: "ж", С: "Ш", З: "Ж" })[c]!) : line;
 
 /** This week's case with its three suspects; null until three gnomes would talk to her. */
 export function weekCase(contacts: ChatContact[]) {
   const talks = (id: string) => readGnome(id).hearts > 0;
-  const known = contacts.filter((c) => (c.id.startsWith("friend-") || c.id === REPORTER_ID) && talks(c.id));
+  const known = contacts.filter((c) => (c.id.startsWith("friend-") || c.id === REPORTER_ID) && !pairs.includes(c.id) && talks(c.id));
   if (known.length < 3) return null;
   const n = weekNow();
   let week = readDialog().week;
@@ -422,8 +501,10 @@ export function weekCase(contacts: ChatContact[]) {
   }
   const file = weekCases[n % weekCases.length];
   const names = week.suspects.map((id) => gnomeContacts.find((g) => g.id === id)!.name);
-  const says = file.says.map((s) => s.replace("{a}", names[0]).replace("{b}", names[1]));
-  return { ...week, file, names, says };
+  const parts = castOf(n, file.liar);
+  const says = parts.map((p, i) => inVoice(week.suspects[i], file.says[p]).replace("{a}", names[parts.indexOf(0)]).replace("{b}", names[parts.indexOf(1)]));
+  const proofs = [0, 1, 2].map((i) => file.proofs[(i + n) % 3]);
+  return { ...week, file, names, says, liar: parts.indexOf(file.liar), proofs };
 }
 
 /** The phrase in a suspect's chat; null when there is nothing to ask him. */
@@ -436,20 +517,29 @@ export function caseAsk(contacts: ChatContact[], id: string) {
 
 export const heardSuspect = (id: string) => changeDialog((d) => void d.week?.heard.push(id));
 
-export function accuse(contacts: ChatContact[], index: number) {
+/** Where the case goes on from his chat: the next witness, or the verdict; null when he has nothing to do with it. */
+export function caseNext(contacts: ChatContact[], id: string): { id?: string; text: string } | null {
+  const c = weekCase(contacts);
+  if (!c || c.verdict || !c.heard.includes(id)) return null;
+  const next = c.suspects.findIndex((s) => !c.heard.includes(s));
+  return next < 0 ? { text: caseTexts.toCase } : { id: c.suspects[next], text: caseTexts.toNext.replace("{name}", c.names[next]) };
+}
+
+export function accuse(contacts: ChatContact[], index: number, proof: string) {
   const c = weekCase(contacts);
   if (!c || c.verdict) return;
-  const right = index === c.file.liar;
-  changeDialog((d) => void (d.week!.verdict = right ? "right" : "wrong"));
+  const right = index === c.liar;
+  const proved = proof === c.file.proofs[0];
+  changeDialog((d) => void (d.week!.verdict = !right ? "wrong" : proved ? "right" : "half"));
   if (right) {
     const hq = readHQ();
-    hq.money += caseTexts.reward;
+    hq.money += proved ? caseTexts.reward : caseTexts.halfReward;
     writeHQ(hq);
     return;
   }
   const id = c.suspects[index];
   // he takes it to heart, but not the last one
   const { hearts, points = 0 } = readGnome(id);
-  addPoints(id, hearts > 1 ? -20 : -Math.min(20, points));
+  addPoints(id, hearts > 1 ? -20 : -Math.min(20, points), "accused");
   say(id, [voiceOf(id).accused ?? caseTexts.wrong]);
 }

@@ -1,5 +1,6 @@
 import { money } from "../config/questHQ";
 import { readObject, writeJson } from "./json";
+import type { SchoolProgress } from "./questDialog";
 
 const KEY = "kotik.quest.hq.v1";
 
@@ -55,6 +56,8 @@ export type HQState = {
   chapter4?: boolean;
   /** Орешек has shown her around. */
   toured?: boolean;
+  /** Her way through the lessons after it. */
+  school?: SchoolProgress;
   boss?: { paidDay: string };
   /** A worker has told her whom to make the boss: the secret task is on. */
   bossQuest?: boolean;

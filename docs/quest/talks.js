@@ -4,18 +4,24 @@ import { chatContacts } from "/src/config/questChat.ts";
 import { chatPause } from "/src/config/questChatPause.ts";
 import * as days from "/src/config/questGnomeDays.ts";
 import { gnomeFriends, gnomeContacts, gnomeTexts, REPORTER_ID } from "/src/config/questGnomes.ts";
-import { gnomeTrust, rudeAnswers, tooSweet } from "/src/config/questGnomeTalks.ts";
+import { gnomeTrust, peace, rudeSteps, tooSweet } from "/src/config/questGnomeTalks.ts";
 import { staffTalk } from "/src/config/questHQ.ts";
 import { pupils } from "/src/config/questPupils.ts";
 import { confronts } from "/src/config/questConfront.ts";
 import * as dialog from "/src/config/questDialog.ts";
 import { forwards } from "/src/config/questChains.ts";
-import { combos, timPairs } from "/src/config/questWordPairs.ts";
+import { combos, pairAsks, timPairs } from "/src/config/questWordPairs.ts";
+import { ownWords } from "/src/config/questOwnWords.ts";
+import { moreWords } from "/src/config/questMore.ts";
+import { houseTour, lessons, school as schoolTalk, quiz as schoolQuiz, memo as schoolMemo } from "/src/config/questSchool.ts";
+import { hqTour } from "/src/config/questHQTour.ts";
+import { hqLessons, hqSchoolWorld as hqWorld, hqQuiz, hqMemo } from "/src/config/questHQSchool.ts";
 import { openers } from "/src/config/questOpeners.ts";
 import { ids, voices } from "/src/config/questVoices.ts";
 import * as tim from "/src/config/questTim.ts";
 import { driver } from "/src/config/questTram.ts";
 import { yadviga } from "/src/config/questYadviga.ts";
+import { news, questions, radioNames, stories } from "/src/config/questRadio.ts";
 
 const KEY = "kotik.author.talks.v1";
 const marks = JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -40,7 +46,7 @@ const aliasOf = Object.fromEntries(Object.entries(ids).map(([alias, id]) => [id,
 const nameOf = (alias) => (alias === "pupil" ? "любой лицеист" : (people.find((p) => p.id === ids[alias])?.name ?? alias));
 const whoIs = (id) => people.find((p) => p.id === id)?.name ?? id;
 const clueNames = { snapshot: "Чужой снимок", paper: "Страница с правками", napkin: "Салфетка из кофейни", empty: "Пустая рамка", tram: "Забытый билет", yadviga: "Записка из банки", script: "Сценарий" };
-const intentNames = { hello: "здоровается", thanks: "благодарит", how: "«как ты?»", bye: "прощается", love: "«люблю»", sorry: "извиняется", sad: "грустит", stranger: "спрашивает про незнакомца", help: "просит помочь", nice: "комплимент", food: "про еду", cold: "мёрзнет", newyear: "про праздники", rude: "грубит" };
+const intentNames = { miss: "скучает", laugh: "смеётся", accuse: "«ты врёшь», «признавайся»", doing: "«что делаешь»", alibi: "«где ты был вчера»", where: "«ты где»", self: "«кто ты»", joke: "скучно, просит шутку", yes: "«да»", no: "«нет»", good: "у неё всё хорошо", ask: "непонятный вопрос", say: "непонятная фраза", hello: "здоровается", thanks: "благодарит", how: "«как ты?»", bye: "прощается", love: "«люблю»", sorry: "извиняется", sad: "грустит", stranger: "спрашивает про незнакомца", help: "просит помочь", nice: "комплимент", food: "про еду", cold: "мёрзнет", newyear: "про праздники", rude: "грубит" };
 const one = (note, line) => t(null, [line].flat(), { note });
 
 /** Всё из нового чата, что говорит этот человек. */
@@ -50,7 +56,7 @@ function dialogSections(id) {
   const clues = [
     ...Object.entries(voice.clues).map(([clue, reply]) => t(`📎 ${clueNames[clue]}`, reply)),
     voice.decoded && one("если эту улику расшифровал он сам — сначала это", voice.decoded),
-    one("поймала там, где ловить нечего", voice.miss),
+    voice.miss && one("поймала там, где ловить нечего", voice.miss),
     one("показала ту же улику снова", voice.seen),
     voice.caught && one("уже поймала, показывает опять", voice.caught),
   ].filter(Boolean);
@@ -69,19 +75,24 @@ function dialogSections(id) {
   const words = [
     ...combos.filter((c) => c.reply[id]).map((c) => t(c.ask, shown(c.reply[id]), { note: `слова: ${c.words.join(" + ")}` })),
     ...(id === "tim"
-      ? Object.entries(timPairs).map(([key, reply]) => t(`${key.replace("+", " и ")}. Что скажешь?`, shown(reply)))
+      ? Object.entries(timPairs).filter(([key]) => pairAsks[key]).map(([key, reply]) => t(pairAsks[key], shown(reply)))
       : Object.entries(voice.words ?? {}).map(([word, line]) => one(`мнение о слове «${word}» (ответ складывается из двух)`, line))),
   ];
-  const own = Object.entries(voice.own ?? {}).map(([intent, line]) => one(intentNames[intent], line));
+  const { second = {}, ...more } = ownWords[aliasOf[id]] ?? {};
+  const own = [...new Set([...Object.keys(voice.own ?? {}), ...Object.keys(second), ...Object.keys(more)])].map((what) => {
+    const list = [voice.own?.[what], second[what], ...(more[what] ?? [])].filter(Boolean);
+    return t(null, list, { note: `${intentNames[what]}${list.length > 1 ? " · один ответ по очереди" : ""}` });
+  });
   const first = openers
     .filter((o) => o.who === id)
-    .flatMap((o) => [t(null, o.text, { note: "пишет сам" }), ...o.answers.map((x) => t(x.say, x.reply, { depth: 1 }))]);
+    .flatMap((o) => [t(null, o.text, { note: "пишет сам" }), t("Почему? / В смысле? / Подробнее", [o.more], { depth: 1 }), ...o.answers.map((x) => t(x.say, x.reply, { depth: 1 }))]);
   return [
     clues.length && section("Очная ставка: остальное", clues),
     chains.length && section("Пересылка: цепочки", chains),
     section("Пересылка: всё прочее", relayed),
     words.length && section("Вопросы из слов", words),
     own.length && section("Она пишет своими словами (новое)", own),
+    section("«Почему?» и «подробнее» на остальное", [t(null, moreWords[aliasOf[id]], { note: "по кругу" })]),
     first.length && section("Пишет первым сам", first),
   ].filter(Boolean);
 }
@@ -103,10 +114,7 @@ const adSections = (p) => [
   section("Болтовня", p.aside.map((s) => t(s.ask, s.reply))),
   section("Дразнилки", p.rude.map((s) => t(s.ask, s.reply))),
   section("Когда улика уже отдана", p.after.map((s) => t(s.ask, s.reply))),
-  section("На свои слова и прощание", [
-    ...p.other.map((line) => t(null, [line], { note: "на свои слова, по кругу" })),
-    t(null, [p.bye], { note: "прощается" }),
-  ]),
+  section("Прощание", [t(null, [p.bye], { note: "прощается" })]),
 ];
 
 const manners = { work: "деловой ответ", joke: "шутка", care: "забота" };
@@ -151,12 +159,16 @@ function gnomePerson(contact) {
       ["на совещании", staff.meeting],
     ])),
     section("Всё остальное", [
-      ...contact.grumbles.map((line) => t(null, [line], { note: "ворчит на прочее, по кругу" })),
+      ...contact.grumbles.map((line) => t(null, [line], { note: "ворчит, когда не понял" })),
       ...each([
         ["уходит из чата", trust.bye],
         ["пять сердечек: дарит вещь", !fixed && [trust.keepsake.say, trust.keepsake.promise]],
         ["раз: сердечек снова два", !fixed && tooSweet[id]],
+        ["грубость, первая за день: прощает", !fixed && rudeSteps[id].first],
+        ["грубость, вторая: обижается", !fixed && rudeSteps[id].hurt],
+        ["предупреждает о блокировке", !fixed && rudeSteps[id].warn],
         ["последнее перед блокировкой", !fixed && trust.blocked],
+        ["простил после извинения", !fixed && peace[id]?.join(" / ")],
       ]),
     ]),
   ];
@@ -194,7 +206,6 @@ function pupilPerson(p) {
       section("После урока", [t(null, p.hello)]),
       section("Вопросы из блокнота", p.questions.map((q) => t(q.ask, q.reply, { note: condition(q) }))),
       section("Всё остальное", [
-        ...p.other.map((line) => t(null, [line], { note: "на свои слова, по кругу" })),
         ...each([["мирится на следующий день", p.makeUp], ["уходит из чата", p.bye], ["пока обижен", p.offendedNote]]),
       ]),
     ],
@@ -211,7 +222,7 @@ const shared = [
     ...topic.options.map((o) => t(o.say, o.reply.map(([, l]) => l), { depth: 1 })),
   ])),
   section("Дело недели", dialog.weekCases.map((c) =>
-    t(c.ask, c.says, { note: `${c.title}. ${c.intro} Врёт ${c.liar + 1}-й: ${c.solved}` }))),
+    t(c.ask, c.says, { note: `${c.title}. ${c.intro} Врёт ${c.liar + 1}-й (на экране порядок каждый раз другой). Доказательство: «${c.proofs[0]}», ложные: «${c.proofs[1]}», «${c.proofs[2]}». ${c.solved}` }))),
   section("Гномы пишут первыми", [dialog.life.lanterns, dialog.life.dark, dialog.life.report].map((l) => t(null, [l]))),
   section("Случай дня: что спрашивает гном и что может ответить она", days.dayTalks.map((d) =>
     t(null, [d.ask], { note: Object.entries(d.answers).map(([m, a]) => `${manners[m]}: «${a}»`).join(" · ") }))),
@@ -225,11 +236,37 @@ const shared = [
     t(days.askWork, [days.hqAnswers.ready], { note: "готово" }),
     t(days.askChief, days.chiefAnswer),
   ]),
-  section("Грубость и блокировка", [
-    ...rudeAnswers.map((line) => t(null, [line], { note: "она нагрубила" })),
-    t(null, [`… ${gnomeTexts.blockedNote}`], { note: "надпись вместо поля ввода" }),
+  section("Блокировка", [
+    t(null, [gnomeTexts.blockedNote], { note: "в день ссоры, вместо поля ввода" }),
+    t(gnomeTexts.sorryText, [gnomeTexts.sorryNote], { note: "со следующего дня, кнопка «Попросить прощения»" }),
   ]),
 ];
+
+/** Проба «Сарафанное радио»: что он говорит сам и что отвечает на чужие новости. */
+/** Одна история целиком: кто что говорит, чего хочет и чем может кончиться. */
+function radioSection(story) {
+  const quote = (a) => a.map((id) => `📻 ${news[id].text}`).join(" / ");
+  const talks = [
+    t(null, [story.intro], { note: "с чего начинается" }),
+    ...Object.values(news).filter((c) => c.story === story.id).flatMap((c) => [
+      c.price && t(null, [c.price.tease, c.price.hand], { note: `${radioNames[c.from]} зазывает на обмен, потом отдаёт` }),
+      t(null, [c.text], { note: `новость, говорит ${radioNames[c.from]}${c.secret ? ", просит никому" : ""}` }),
+      c.secret && t(null, [c.secret], { note: `${radioNames[c.from]}: если секрет пересказали` }),
+    ]),
+    ...story.people.flatMap((id) => (questions[id] ?? []).map((q) =>
+      t(quote(q.accept), [...q.reply, q.nudge], { note: `${radioNames[id]} хочет узнать: ${q.ask} Последняя строка: намёк после двух промахов` }),
+    )),
+    ...Object.values(news).filter((c) => c.story === story.id).flatMap((c) =>
+      Object.entries(c.react).map(([id, r]) => t(`📻 ${c.text}`, r.reply, { note: `отвечает ${radioNames[id]}` })),
+    ),
+    story.solved && t(null, story.solved.lines, { note: `разбор сошёлся, ${radioNames[story.solved.from]}` }),
+    ...story.choice.options.flatMap((o) => [
+      ...o.now.map((n) => t(`Решение: ${o.pick}`, n.lines, { note: radioNames[n.from] })),
+      o.later && t(`Решение: ${o.pick}`, o.later.lines, { note: `на следующий день, ${radioNames[o.later.from]}` }),
+    ]),
+  ].filter(Boolean);
+  return section(story.title, talks, { draft: true });
+}
 
 const timContact = chatContacts.find((c) => c.id === "tim");
 
@@ -241,7 +278,7 @@ const people = [
       section("Начало переписки", [t(null, timContact.messages.map((m) => m.text))]),
       section("Готовые фразы", timChain()),
       section("Она пишет своими словами", tim.timOwnText.map((o) => t(o.label, o.reply))),
-      section("Знакомое слово в незнакомой фразе", tim.timAboutWords.map((o) => t(null, o.replies, { note: `${o.label} · один ответ по очереди` }))),
+      section("Смысл понятен, а фраза незнакомая", [...Object.values(tim.timMeanings), { label: "про дело: гном, рынок, улика", ...tim.timCase }].map((o) => t(null, o.replies, { note: `${o.label} · один ответ по очереди` }))),
       section("Всё остальное", [
         t(null, tim.timAgain, { note: "спросила то же второй раз · по очереди" }),
         t(null, tim.timHearts, { note: "прислала только сердечки" }),
@@ -262,6 +299,51 @@ for (const p of people) {
   if (p.id !== "others") p.sections.push(...dialogSections(p.id));
 }
 
+const lessonSection = (l) => section(`Урок: ${l.title}`, l.steps.map((s) => t(null, s.say, { note: s.do ? `нажать надо: ${[s.do].flat()[0]} · если не то: ${[s.point, ...Object.values(s.miss ?? {})].join(" / ")}` : "Дальше" })));
+
+people.push({
+  id: "school", group: "Общее", name: "Обучение чата", emoji: "🎓", color: "#7f93b8",
+  sections: [
+    section("Прогулка по дому", houseTour.map((s) => t(s.title, [...s.lines, ...(s.legend ?? []).map((l) => l.join(" "))]))),
+    ...lessons.map(lessonSection),
+    section("Что говорят Голубь и Ворона", [
+      ...schoolTalk.phrases.map(([ask, reply]) => t(ask, [reply])),
+      t("её слова", [schoolTalk.own]),
+      t(`📎 ${schoolTalk.clue}`, [schoolTalk.deny, schoolTalk.slip]),
+      t(schoolTalk.caughtAsk, [schoolTalk.oops, schoolTalk.confess]),
+      t("переслано Вороне", [schoolTalk.match]),
+      ...Object.values(schoolTalk.pairs).map(([ask, reply]) => t(ask, [reply])),
+      t(schoolTalk.news, [schoolTalk.glad]),
+      t(schoolTalk.caseTitle, Object.values(schoolTalk.says)),
+    ]),
+    section("Проверка", schoolQuiz.map((q) => t(q.ask, [`верно: ${q.right}`, ...q.wrong, q.why]))),
+    section("Памятка «?»", [...lessons.map((l) => t(l.title, [l.memo])), ...schoolMemo.map((m) => t(null, [m.join(" ")]))]),
+  ],
+});
+
+people.push({
+  id: "hq-school", group: "Общее", name: "Обучение штаба", emoji: "⛄", color: "#5a7f9c",
+  sections: [
+    section("Прогулка по комнате", hqTour.map((s) => t(s.title, s.lines))),
+    ...hqLessons.map(lessonSection),
+    section("Учебное дело", [
+      t(hqWorld.clue, [hqWorld.clueNote, hqWorld.report.intro, ...hqWorld.report.found, hqWorld.report.outro]),
+      t("нитка на доске", Object.values(hqWorld.tied)),
+      t(hqWorld.town.title, [hqWorld.town.ask, hqWorld.town.found, ...hqWorld.town.choices.map((c) => c.join(": "))]),
+      t("суп Стажёру", [hqWorld.yum]),
+      t(hqWorld.wish.title, [hqWorld.wish.text, hqWorld.signed]),
+    ]),
+    section("Проверка", hqQuiz.map((q) => t(q.ask, [`верно: ${q.right}`, ...q.wrong, q.why]))),
+    section("Памятка «?»", [...hqLessons.map((l) => t(l.title, [l.memo])), ...hqMemo.map((m) => t(null, [m.join(" ")]))]),
+  ],
+});
+
+// вся проба одним списком, чтобы прочитать подряд
+people.unshift({
+  id: "radio", group: "Проверить сейчас", name: "Сарафанное радио", emoji: "📻", color: "#ffd34d",
+  sections: stories.map(radioSection),
+});
+
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -272,7 +354,7 @@ const el = (tag, className, text) => {
 
 const lines = (talk) => [
   talk.ask, ...talk.reply,
-  ...(talk.slip ? [talk.slip.ask, ...talk.slip.caught, talk.slip.dossier, talk.slip.miss] : []),
+  ...(talk.slip ? [talk.slip.ask, ...talk.slip.caught, talk.slip.dossier, talk.slip.near, talk.slip.miss] : []),
 ].filter(Boolean);
 // текст входит в ключ: изменённая реплика снова считается непросмотренной
 const keyOf = (person, part, talk) => [person.id, part.title, ...lines(talk)].join("|");
@@ -317,7 +399,7 @@ function bubbles(box, talk) {
   const caught = el("div", "branch");
   caught.append(el("p", "note", "Поймала"), el("div", "msg me", slip.ask), ...slip.caught.map((l) => el("div", "msg", l)), el("p", "note", `В досье: ${slip.dossier}`));
   const miss = el("div", "branch");
-  miss.append(el("p", "note", "Нажала не ту фразу"), el("div", "msg", slip.miss));
+  miss.append(el("p", "note", "Нажала не ту фразу: сначала намёк"), el("div", "msg", slip.near), el("p", "note", "и ещё раз не ту"), el("div", "msg", slip.miss));
   box.append(caught, miss);
 }
 

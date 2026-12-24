@@ -1,11 +1,14 @@
-import { readObject, writeJson } from "./json";
+import { readState, writeJson } from "./json";
 
 const KEY = "kotik.quest.dialog.v1";
 
+/** How far she is in the lessons of the chat; off: she does not want to be asked. */
+export type SchoolProgress = { house?: boolean; done: string[]; off?: boolean };
+
 /** What the new chat remembers beyond the messages themselves. */
 export type DialogState = {
-  /** «who|clue» → how the confrontation went, and on which day. */
-  confront: Record<string, { result: "caught" | "miss"; day: string }>;
+  /** «who|clue» → how the confrontation went, and on which day; near — one miss, she may try again. */
+  confront: Record<string, { result: "caught" | "near" | "miss"; day: string }>;
   /** What she has found out about each of them. */
   dossier: Record<string, string[]>;
   /** Lines written to her and not looked at yet, by contact. */
@@ -19,14 +22,21 @@ export type DialogState = {
   /** The topic of the common chat still waiting for her word, and who argues. */
   staffTopic?: number;
   staffCast?: string[];
-  week?: { n: number; heard: string[]; suspects: string[]; verdict?: "right" | "wrong" };
-  /** She has closed the first hint. */
-  hinted?: boolean;
+  week?: { n: number; heard: string[]; suspects: string[]; verdict?: "right" | "half" | "wrong" };
+  school?: SchoolProgress;
+  /** The tabs she has already used once: no more tips there. */
+  tried?: { clue?: boolean; words?: boolean };
 };
 
 const fresh: DialogState = { confront: {}, dossier: {}, unread: {}, life: {}, later: [] };
 
-export const readDialog = (): DialogState => ({ ...fresh, ...(readObject(KEY) as Partial<DialogState> | null) });
+export function readDialog(): DialogState {
+  const state = readState(KEY, fresh);
+  const { week, school } = state;
+  if (school && !Array.isArray(school.done)) delete state.school;
+  if (week && !(Array.isArray(week.heard) && Array.isArray(week.suspects))) delete state.week;
+  return state;
+}
 
 export function changeDialog(edit: (state: DialogState) => void): DialogState {
   const state = structuredClone(readDialog());

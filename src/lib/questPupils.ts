@@ -122,13 +122,11 @@ const nextMidnight = () => {
 };
 
 /** His answer to her message; the state of trust changes with it. */
-export function pupilReply(pupil: Pupil, history: ChatMessage[], text: string): string[] {
+/** His answer to a line of the notebook; null — these are words of her own. */
+export function pupilReply(pupil: Pupil, text: string): string[] | null {
   const state = readPupil(pupil.id);
   const q = notebook(pupil, state).find((line) => !line.asked && line.ask === text);
-  if (!q) {
-    const mine = history.filter((m) => m.from === "me").length;
-    return [pupil.other[mine % pupil.other.length]];
-  }
+  if (!q) return null;
   const hearts = Math.min(5, Math.max(1, state.hearts + (q.hearts ?? 0) - (q.offends ? 1 : 0)));
   writePupil(pupil.id, {
     asked: [...state.asked, q.id],
@@ -153,8 +151,6 @@ export function deliverMakeUps() {
 }
 
 export const isSulking = (state: PupilState) => Boolean(state.sulkUntil && Date.now() < state.sulkUntil);
-
-export const pupilNews = () => openPupils().some((p) => readPupil(p.id).news);
 
 /* ---------- the skills ---------- */
 

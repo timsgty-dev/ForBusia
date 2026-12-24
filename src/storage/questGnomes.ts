@@ -7,7 +7,7 @@ const KEY = "kotik.quest.gnomes.v1";
 export type GnomeProgress = {
   photo?: string;
   answered?: boolean;
-  /** His trust, 0–5; 0 means he has blocked her. */
+  /** His trust, 0–5; 0 means he has blocked her until she says sorry, see makeUp. */
   hearts: number;
   /** Polite phrases said in the current talk. */
   polite: number;
@@ -28,6 +28,19 @@ export type GnomeProgress = {
   topic?: number;
   /** The last day he brought one up. */
   talkDay?: string;
+  /** Hearts * 100 + points she has already been shown in the chat. */
+  shown?: number;
+  /** What today has already brought, see DAY_CAP. */
+  gained?: { day: number; sum: number };
+  /** Her last deeds, the newest last: the same one bores him. */
+  recent?: string[];
+  /** The last day she did something for or against him, and the last day he thought it over. */
+  seenDay?: string;
+  driftDay?: string;
+  /** Her rudeness of this day: how many times, and whether he has warned her about blocking. */
+  rude?: { day: string; n: number; warned?: boolean };
+  /** His personal story, told at two hearts. */
+  story?: boolean;
   /** He has written something she has not looked at. */
   news?: boolean;
 };

@@ -7,8 +7,8 @@ import { fillSandbox } from "./lib/sandbox";
 import "./index.css";
 
 if (import.meta.env.DEV) {
-  installAuthorClock();
   fillSandbox();
+  installAuthorClock();
 }
 installSfx();
 

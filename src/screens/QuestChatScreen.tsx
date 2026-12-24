@@ -1,26 +1,40 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import { ChatAvatar } from "../components/quest/ChatAvatar";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ChatAway } from "../components/quest/ChatAway";
-import { ClipSheet, DossierSheet, ForwardSheet, WordSheet } from "../components/quest/chat/ChatSheets";
+import { CaseSheet, DossierSheet, ForwardSheet } from "../components/quest/chat/ChatSheets";
+import { Figure, Head } from "../components/quest/chat/Figure";
+import { Stage } from "../components/quest/chat/Stage";
+import { ClueTray, NewsTray, WordTray } from "../components/quest/chat/Trays";
+import { ChatHelp } from "../components/quest/chat/ChatHelp";
+import { chatCourse } from "../components/quest/chat/ChatLessons";
+import { SchoolStrip, type HelpState } from "../components/quest/school/School";
+import { schoolTexts } from "../config/questSchool";
+import { nextLesson } from "../lib/chatSchool";
 import { StaffChat } from "../components/quest/chat/StaffChat";
 import { EvidenceFace } from "../components/quest/Evidence";
 import { DELETED, dialogTexts, STAFF_ID } from "../config/questDialog";
 import {
   caseAsk,
+  caseNext,
   catchSlip,
   clueReply,
   canCatch,
   forwardReply,
   heardSuspect,
+  isFiller,
+  moreReply,
   kindOf,
+  knownWords,
   openerAnswer,
   openerOf,
   ownReply,
   readContact,
+  shownClues,
   statusOf,
   wordQuestion,
 } from "../lib/questDialog";
 import type { WordId } from "../config/questVoices";
+import { useKeptAtBottom } from "../hooks/useKeptAtBottom";
+import { useTicker } from "../hooks/useTicker";
 import { allClues } from "../lib/questHQ";
 import { changeDialog, readDialog } from "../storage/questDialog";
 import "../styles/quest-chat.css";
@@ -37,14 +51,20 @@ import { asAdContact } from "../lib/adContacts";
 import { adHearts, adReply, adSuggestions } from "../lib/adTalk";
 import { awayUntil, goodbyeTo } from "../lib/chatPause";
 import { asGnome, gnomeReply, gnomeSuggestions, openContacts } from "../lib/gnomeChat";
-import { finishErrand, wantsErrand } from "../lib/gnomeTrust";
+import { canMakeUp, finishErrand, hasNews, makeUp, wantsErrand } from "../lib/gnomeTrust";
+import { moodNote } from "../lib/gnomeMood";
+import { PocketSheet, TakeNews } from "../components/quest/chat/RadioSheet";
+import { news, radioTexts, type RadioPerson } from "../config/questRadio";
+import { cannotTell, cardOfText, isRadio, openQuestion, tell } from "../lib/questRadio";
+import { HeartScene, TrustChip } from "../components/quest/chat/TrustFlash";
 import { sfxRustle } from "../lib/sfx";
 import { asPupil, isSulking, pupilReply } from "../lib/questPupils";
 import { readPupil, writePupil } from "../storage/questPupils";
 import { timReply, timSuggestions } from "../lib/timChat";
+import { forgetLookedUp, takeLookedUp } from "../lib/chatHouse";
 import { formatClock, formatDay } from "../lib/chatTime";
 import { readGnome, writeGnome } from "../storage/questGnomes";
-import { readChat, writeChat, type ChatMessage } from "../storage/questChat";
+import { readChat, saveChat, writeChat, type ChatMessage } from "../storage/questChat";
 import { preloadTramFilm } from "../lib/tramFilm/sounds";
 import { preloadYadvigaFilm } from "../lib/yadvigaFilm/sounds";
 
@@ -52,24 +72,26 @@ type Props = { id: string };
 
 const MAX_HEARTS = 5;
 
+/** What lies on her desk; the open tab tapped again puts it away. */
+const tabs = { say: "Фразы", clue: "Улика", words: "Слова", news: "Новость" } as const;
+type Tab = keyof typeof tabs;
+
 /** Answers to one new message; an empty list means it is only read. */
 function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): string[] {
   const answer = openerAnswer(contact.id, history, text);
   if (answer) return answer;
+  const more = moreReply(contact.id, history, text);
+  if (more) return more;
   if (contact.id === "tim") return timReply(history, text);
   const ad = asAdContact(contact.id);
   if (ad) {
-    const { reply, last, known } = adReply(ad.talk, history, text);
-    if (last) ad.mark({ given: true });
-    const own = known ? null : ownReply(contact.id, text, history);
-    return own ? [own] : reply;
+    const ready = adReply(ad.talk, history, text);
+    if (ready?.last) ad.mark({ given: true });
+    return ready?.reply ?? [ownReply(contact.id, text, history)];
   }
   const pupil = asPupil(contact.id);
-  if (pupil) {
-    // not from the notebook: the words may still mean something to him
-    const own = pupil.questions.some((q) => q.ask === text) ? null : ownReply(contact.id, text, history);
-    return own ? [own] : pupilReply(pupil, history, text);
-  }
+  // not from the notebook: words of her own
+  if (pupil) return pupilReply(pupil, text) ?? [ownReply(contact.id, text, history)];
   const gnome = asGnome(contact);
   if (gnome) return gnomeReply(gnome, history, text);
   if (contact.replies.length === 0) return [];
@@ -81,6 +103,12 @@ function repliesTo(contact: ChatContact, history: ChatMessage[], text: string): 
   return [reply];
 }
 
+/** The buttons under the last message would open below the edge. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+/** So many last messages are drawn at once; the older ones come by a button. */
+const PAGE = 60;
+
 const isWaiting = (m: ChatMessage) => m.seen === false || Boolean(m.owed?.length);
 
 export function QuestChatScreen({ id }: Props) {
@@ -89,14 +117,26 @@ export function QuestChatScreen({ id }: Props) {
 
 /** One conversation with everything she can do in it. */
 function Conversation({ id }: Props) {
+  // somebody may come back or stop sulking while she waits here
+  useTicker(20_000);
   const [contacts] = useState(openContacts);
   const contact = contacts.find((c) => c.id === id) ?? null;
-  const [sheet, setSheet] = useState<"clip" | "words" | "dossier" | null>(null);
+  const [sheet, setSheet] = useState<"dossier" | "pocket" | "case" | null>(null);
+  const [tab, setTab] = useState<Tab | null>("say");
+  /** Who else has written; one tap goes there. */
+  const [next] = useState(() => contacts.find((c) => c.id !== id && hasNews(c.id)));
   /** The message whose buttons are open, and the one being forwarded. */
   const [menu, setMenu] = useState<string | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
   const [stamp, setStamp] = useState<{ at: number; text: string } | null>(null);
-  const [hinted, setHinted] = useState(() => Boolean(readDialog().hinted));
+  const [help, setHelp] = useState<HelpState>(null);
+  /** The first time there is something on a tab, it calls; one tab at a time. */
+  const [tried, setTried] = useState(() => readDialog().tried ?? {});
+  const [enough] = useState(() => ({ clue: shownClues().length > 0, words: knownWords(contacts).length > 1 }));
+  const fresh = (["clue", "words"] as const).find((t) => enough[t] && !tried[t]);
+  const markTried = (t: "clue" | "words") => {
+    if (!tried[t]) setTried(changeDialog((d) => void (d.tried = { ...d.tried, [t]: true })).tried!);
+  };
   const [clues] = useState(allClues);
   const gnome = asGnome(contact);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (contact ? readChat(id) : []));
@@ -107,17 +147,74 @@ function Conversation({ id }: Props) {
   /** His screenshot, opened big. */
   const [away, setAway] = useState(() => awayUntil(messages));
   const [draft, setDraft] = useState("");
+  /** The phone has no room: what she writes now will be gone with the screen. */
+  const [unsaved, setUnsaved] = useState(false);
+
+  /** Every change of the talk goes to the screen and to the storage together. */
+  const keep = (next: ChatMessage[]) => {
+    const { list, saved } = saveChat(id, messages, next);
+    setMessages(list);
+    setUnsaved(!saved);
+    return list;
+  };
+
+  // back from another tab: the talk may have gone on there
+  useEffect(() => {
+    const look = () => {
+      if (contact && !document.hidden && !unsaved) setMessages(readChat(id));
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [contact, id, unsaved]);
   const [typing, setTyping] = useState(false);
   /** The film that plays before a clue goes to the board: the id of its contact. */
   const [filmFor, setFilmFor] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useKeptAtBottom(listRef);
+  /** The message she has found by its words and wants to see. */
+  const [found, setFound] = useState(() => takeLookedUp(id));
+  /** Where the drawn part of the talk begins. */
+  const [from, setFrom] = useState(() => {
+    const sought = messages.findIndex((m) => m.id === found);
+    return Math.max(0, Math.min(messages.length - PAGE, sought < 0 ? Infinity : sought - 10));
+  });
+  /** How far from the end the talk stood before the older messages came in above. */
+  const below = useRef(0);
+  /** What is on its way now, for those who would rather not wait. */
+  const hurry = useRef<(() => void) | null>(null);
+  /** Friendship earned since she last saw it, and a new heart to celebrate. */
+  const [chip, setChip] = useState(0);
+  const [newHeart, setNewHeart] = useState(0);
+
+  // also shows what a lantern, a treat or a job brought while she was away
+  useEffect(() => {
+    if (!gnome || gnome.fixedHearts !== undefined || messages.some(isWaiting)) return;
+    const { hearts, points = 0, shown } = readGnome(id);
+    const total = hearts * 100 + points;
+    if (shown === total) return;
+    writeGnome(id, { shown: total });
+    if (shown === undefined) return;
+    setChip(total - shown);
+    if (hearts > Math.floor(shown / 100)) setNewHeart(hearts);
+  }, [progress]);
+
+  // the older messages push the talk down: put it back where she was reading
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (el && below.current) el.scrollTop = el.scrollHeight - below.current;
+    below.current = 0;
+  }, [from]);
 
   useEffect(() => {
     const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, typing]);
+    if (!el) return;
+    const target = found && el.querySelector(`[data-id="${CSS.escape(found)}"]`);
+    if (target) target.scrollIntoView({ block: "center" });
+    else el.scrollTop = el.scrollHeight;
+  }, [messages, typing, tab, found]);
 
   useEffect(() => {
+    forgetLookedUp();
     if (readGnome(id).checkIn === "new") writeGnome(id, { checkIn: "read" });
     if (readGnome(id).news) writeGnome(id, { news: false });
     asAdContact(id)?.mark({ read: true });
@@ -131,9 +228,16 @@ function Conversation({ id }: Props) {
     if (!contact) return;
     const waiting = messages.find(isWaiting);
     if (!waiting) return;
-    const save = (next: ChatMessage[]) => {
-      setMessages(next);
-      writeChat(contact.id, next);
+    /** The other tab has already read or answered it: take the talk from there. */
+    const overtaken = () => {
+      const stored = readChat(contact.id);
+      const same = stored.find((m) => m.id === waiting.id);
+      if (!same || (same.seen === waiting.seen && (same.owed?.length ?? 0) >= (waiting.owed?.length ?? 0))) return false;
+      setMessages(stored);
+      return true;
+    };
+    const save = (changed: ChatMessage[]) => {
+      const next = keep(changed);
       if (next.some(isWaiting)) return;
       setProgress(readGnome(contact.id));
       setPupilState(readPupil(contact.id));
@@ -143,24 +247,30 @@ function Conversation({ id }: Props) {
       messages.map((m) => (m === waiting ? { ...m, ...change } : m));
 
     if (waiting.seen === false) {
-      const timer = window.setTimeout(() => save(patch({ seen: true })), 900);
-      return () => window.clearTimeout(timer);
+      const read = () => void (overtaken() || save(patch({ seen: true })));
+      hurry.current = read;
+      const timer = window.setTimeout(read, 600);
+      return () => {
+        window.clearTimeout(timer);
+        hurry.current = null;
+      };
     }
 
     const [text, ...rest] = waiting.owed!;
-    const typingTimer = window.setTimeout(() => setTyping(true), 500);
-    const replyTimer = window.setTimeout(
-      () => {
-        const at = Date.now();
-        setTyping(false);
-        const answer: ChatMessage = { id: `t-${at}`, from: "them", text, at };
-        if (waiting.leaving && rest.length === 0) answer.bye = true;
-        if (waiting.match && rest.length === 0) setStamp({ at, text: dialogTexts.match });
-        save([...patch({ owed: rest }), answer]);
-      },
-      500 + Math.min(Math.max(text.length * 45, 800), 2600),
-    );
+    const typingTimer = window.setTimeout(() => setTyping(true), 300);
+    const answerNow = () => {
+      const at = Date.now();
+      setTyping(false);
+      if (overtaken()) return;
+      const answer: ChatMessage = { id: `t-${at}`, from: "them", text, at };
+      if (waiting.leaving && rest.length === 0) answer.bye = true;
+      if (waiting.match && rest.length === 0) setStamp({ at, text: dialogTexts.match });
+      save([...patch({ owed: rest }), answer]);
+    };
+    hurry.current = answerNow;
+    const replyTimer = window.setTimeout(answerNow, 300 + Math.min(Math.max(text.length * 32, 600), 1900));
     return () => {
+      hurry.current = null;
       window.clearTimeout(typingTimer);
       window.clearTimeout(replyTimer);
       setTyping(false);
@@ -190,23 +300,27 @@ function Conversation({ id }: Props) {
 
   /** A message of hers with the answers that are on their way. */
   const post = (mine: Partial<ChatMessage> & { text: string }, reply: string[]) => {
+    setTab("say");
+    setFound(null);
     const at = Date.now();
-    const next: ChatMessage[] = [...messages, { id: `m-${at}`, from: "me", at, seen: false, owed: reply, ...mine }];
-    setMessages(next);
-    writeChat(contact.id, next);
+    keep([...messages, { id: `m-${at}`, from: "me", at, seen: false, owed: reply, deed: true, ...mine }]);
   };
 
   const showClue = (clueId: string) => {
     const clue = clues.find((c) => c.id === clueId);
-    setSheet(null);
     if (!clue) return;
+    markTried("clue");
     post({ text: `📎 ${clue.title}`, clue: clue.id, check: `${contact.id}|${clue.id}` }, clueReply(contact.id, clue, messages));
   };
 
   const askWords = (a: WordId, b: WordId) => {
+    markTried("words");
     const { ask, reply } = wordQuestion(contact.id, a, b, messages);
-    setSheet(null);
     post({ text: ask }, reply);
+  };
+
+  const tellNews = (card: string) => {
+    post({ text: `📻 ${news[card].text}` }, tell(contact.id as RadioPerson, card));
   };
 
   /** The clue his answer at this place was about. */
@@ -222,21 +336,29 @@ function Conversation({ id }: Props) {
       return;
     }
     const at = Date.now();
-    const next: ChatMessage[] = [...messages, ...found.reply.map((text, i): ChatMessage => ({ id: `x-${at}-${i}`, from: "them", text, at }))];
-    setMessages(next);
-    writeChat(contact.id, next);
+    keep([...messages, ...found.reply.map((text, i): ChatMessage => ({ id: `x-${at}-${i}`, from: "them", text, at }))]);
   };
 
   const forwardTo = (target: ChatContact) => {
     if (!forwarding) return;
     const at = Date.now();
     const history = readChat(target.id);
+    // news passed on counts as told, whichever way she brings it
+    const card = cardOfText(forwarding.text);
+    if (card && isRadio(target.id) && target.id !== news[card].from && !cannotTell(target.id, card)) {
+      writeChat(target.id, [...history, { id: `f-${at}`, from: "me", at, seen: false, deed: true, text: `📻 ${forwarding.text}`, owed: tell(target.id, card) }]);
+      setForwarding(null);
+      navigate({ name: "questChat", id: target.id });
+      return;
+    }
     const { reply, match } = forwardReply(contact.id, contact.name, target.id, forwarding.text, history);
-    writeChat(target.id, [
+    const saved = writeChat(target.id, [
       ...history,
-      { id: `f-${at}`, from: "me", at, seen: false, forwarded: contact.name, text: forwarding.text, owed: reply, match },
+      { id: `f-${at}`, from: "me", at, seen: false, deed: true, forwarded: contact.name, text: forwarding.text, owed: reply, match },
     ]);
     setForwarding(null);
+    setUnsaved(!saved);
+    if (!saved) return;
     navigate({ name: "questChat", id: target.id });
   };
 
@@ -247,6 +369,7 @@ function Conversation({ id }: Props) {
     return kindOf(c.id) !== "gnome" || readGnome(c.id).hearts > 0;
   });
   const suspectAsk = caseAsk(contacts, contact.id);
+  const caseStep = caseNext(contacts, contact.id);
 
   const send = (raw: string) => {
     const text = raw.trim();
@@ -261,12 +384,12 @@ function Conversation({ id }: Props) {
       text,
       at: Date.now(),
       seen: false,
-      owed: goodbye ? [...reply, goodbye] : reply,
+      // he does not say that he has not understood and then goodbye on top of it
+      owed: goodbye ? [...reply.filter((line) => !isFiller(id, line)), goodbye] : reply,
       leaving: Boolean(goodbye),
     };
-    const next = [...messages, mine];
-    setMessages(next);
-    writeChat(contact.id, next);
+    setFound(null);
+    keep([...messages, mine]);
     setDraft("");
   };
 
@@ -275,7 +398,7 @@ function Conversation({ id }: Props) {
     if (!pupil) return;
     if (pupilState.step === undefined) {
       const at = Date.now();
-      writeChat(id, [...messages, { id: `m-${at}`, from: "me", text: pupil.game.start, at, seen: true }]);
+      keep([...messages, { id: `m-${at}`, from: "me", text: pupil.game.start, at, seen: true }]);
       writePupil(id, { step: 0 });
     }
     navigate({ name: "questPupil", id });
@@ -295,9 +418,7 @@ function Conversation({ id }: Props) {
       seen: false,
       owed: [gnome.errand.thanks],
     };
-    const next = [...messages, mine];
-    setMessages(next);
-    writeChat(gnome.id, next);
+    keep([...messages, mine]);
   };
 
   // new phrases come only after the answer, or they would give it away
@@ -321,55 +442,118 @@ function Conversation({ id }: Props) {
       ? timSuggestions(answered)
       : contact.suggestions;
 
-  return (
-    <section className="quest-page tg-chat qc" aria-label={`Чат: ${contact.name}`}>
-      <header className="tg-header tg-chat-header">
-        <a className="tg-icon-btn" href={hrefFor({ name: "questChats" })} aria-label="К чатам">
-          ←
-        </a>
-        <div className="tg-chat-head">
-          <strong>{contact.name}</strong>
-          <span
-            className="tg-hearts"
-            aria-label={`${hearts} из ${MAX_HEARTS} сердечек`}
-          >
-            {Array.from({ length: MAX_HEARTS }, (_, i) => (
-              <span key={i} className={i < hearts ? "is-full" : undefined}>
-                {i < hearts ? "♥" : "♡"}
-              </span>
-            ))}
-          </span>
-          {gnome && gnome.fixedHearts === undefined && hearts > 0 && hearts < MAX_HEARTS ? (
-            <i
-              className="tg-points"
-              role="img"
-              aria-label={`До следующего сердечка: ${progress.points ?? 0} из 100`}
-            >
-              <b style={{ width: `${progress.points ?? 0}%` }} />
-            </i>
-          ) : null}
-          {typing ? <small className="tg-typing-status">{questChatConfig.typing}</small> : <small>{statusOf(contact)}</small>}
-        </div>
-        <button type="button" className="qc-head-btn" aria-label={dialogTexts.dossier} onClick={() => setSheet("dossier")}>
-          <ChatAvatar contact={contact} size={42} />
+  const wish = openQuestion(contact.id);
+  const mood = gnome && gnome.fixedHearts === undefined && hearts > 0 ? moodNote(gnome.id) : null;
+
+  /** The ready phrases, whatever kind they are now. */
+  const phrases = pupil ? (
+    <PupilNotebook pupil={pupil} state={pupilState} busy={busy} onAsk={send} />
+  ) : opener ? (
+    <div className="ct-phrases is-answer" aria-label="Ответить">
+      {opener.answers.map(({ say }) => (
+        <button key={say} type="button" onClick={() => send(say)}>{say}</button>
+      ))}
+    </div>
+  ) : suggestions.length || suspectAsk || caseStep ? (
+    <div className="ct-phrases" aria-label="Подсказки">
+      {suspectAsk ? (
+        <button type="button" className="is-case" disabled={busy} onClick={() => { heardSuspect(contact.id); post({ text: suspectAsk.text }, suspectAsk.reply); }}>
+          {suspectAsk.text}
         </button>
-      </header>
+      ) : null}
+      {caseStep && !busy ? (
+        <button type="button" className="is-case" onClick={() => (caseStep.id ? navigate({ name: "questChat", id: caseStep.id }) : setSheet("case"))}>
+          {caseStep.text}
+        </button>
+      ) : null}
+      {suggestions.map((text) => (
+        <button key={text} type="button" disabled={busy} onClick={() => send(text)}>{text}</button>
+      ))}
+    </div>
+  ) : (
+    <p className="qc-empty">Готовых фраз нет. Напиши своими словами.</p>
+  );
 
-      {hinted ? null : (
-        <p className="qc-hint">
-          {dialogTexts.hint}
-          <button type="button" onClick={() => { changeDialog((d) => void (d.hinted = true)); setHinted(true); }}>
-            {dialogTexts.hintOk}
+  // on a short phone what he asks for lies among the phrases, or the talk itself has no room
+  const cramped = window.innerHeight <= 640 && away <= Date.now();
+  const favours = (
+    <>
+      {gnome && wantsErrand(progress) && !errandPhoto ? (
+        <GnomeErrandCard gnome={gnome} busy={busy} onSent={sendErrand} />
+      ) : null}
+      {ad?.clue.given && !ad.clue.pinned && !busy ? (
+        <div className="gm-errand">
+          <span>
+            <strong>{ad.clue.title}</strong>
+            {ad.clue.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (hasFilm(contact.id)) {
+                setFilmFor(contact.id);
+                return;
+              }
+              sfxRustle();
+              if (ad.mark({ pinned: true })) navigate({ name: "quest" });
+            }}
+          >
+            {hasFilm(contact.id) ? (
+              <span className="has-note">
+                {ad.clue.pin} <NoteIcon />
+              </span>
+            ) : (
+              ad.clue.pin
+            )}
           </button>
-        </p>
-      )}
+        </div>
+      ) : null}
+    </>
+  );
 
-      <div className="tg-messages" ref={listRef}>
-        <div className="tg-messages-inner">
+  return (
+    <section className="quest-page tg-chat qc" style={{ "--c": contact.color } as CSSProperties} aria-label={`Чат: ${contact.name}`}>
+      <Stage
+        name={contact.name}
+        figure={<Figure who={contact} talk={typing} />}
+        onDossier={() => setSheet("dossier")}
+        dossierLabel={dialogTexts.dossier}
+        next={next}
+        onHelp={() => setHelp({ memo: true })}
+      >
+        <span className="tg-hearts" role="img" aria-label={`${hearts} из ${MAX_HEARTS} сердечек`}>
+          {Array.from({ length: MAX_HEARTS }, (_, i) => (
+            <span key={i} className={i < hearts ? "is-full" : undefined}>♥</span>
+          ))}
+          {gnome && gnome.fixedHearts === undefined && hearts > 0 && hearts < MAX_HEARTS ? (
+            <i className="tg-points"><b style={{ width: `${progress.points ?? 0}%` }} /></i>
+          ) : null}
+        </span>
+        <small>{typing ? questChatConfig.typing : (mood ?? statusOf(contact))}</small>
+        {wish ? <p className="cs-wish"><b>{radioTexts.wants}</b> {wish.ask}</p> : null}
+      </Stage>
+
+      <SchoolStrip course={chatCourse} key={String(help)} onStart={() => setHelp({ lesson: nextLesson() ?? "talk" })} />
+
+      <div className="tg-messages" ref={listRef} onClick={() => hurry.current?.()}>
+        <div className="tg-messages-inner" role="log" aria-label="Переписка">
+          {from ? (
+            <button
+              type="button"
+              className="qc-older"
+              onClick={() => {
+                below.current = listRef.current!.scrollHeight - listRef.current!.scrollTop;
+                setFrom(Math.max(0, from - PAGE));
+              }}
+            >
+              {dialogTexts.older}
+            </button>
+          ) : null}
           {messages.map((message, index) => {
+            if (index < from) return null;
             const prev = messages[index - 1];
             const next = messages[index + 1];
-            const newDay = !prev || formatDay(prev.at) !== formatDay(message.at);
+            const newDay = !prev || index === from || formatDay(prev.at) !== formatDay(message.at);
             const lastOfGroup = !next || next.from !== message.from;
             const mine = message.from === "me";
             return (
@@ -380,11 +564,12 @@ function Conversation({ id }: Props) {
                   </div>
                 ) : null}
                 <div
-                  className={`tg-msg ${mine ? "is-me" : "is-them"}${lastOfGroup ? " is-last" : ""}`}
+                  data-id={message.id}
+                  className={`tg-msg ${mine ? "is-me" : "is-them"}${lastOfGroup ? " is-last" : ""}${found === message.id ? " is-found" : ""}`}
                 >
                   {!mine ? (
                     lastOfGroup ? (
-                      <ChatAvatar contact={contact} size={34} />
+                      <Head who={contact} size={36} />
                     ) : (
                       <span className="tg-avatar-gap" aria-hidden="true" />
                     )
@@ -408,6 +593,7 @@ function Conversation({ id }: Props) {
                         )}
                         {matched ? <span className="qc-match">🧩 {dialogTexts.match}: {message.match}</span> : null}
                         <span className="tg-meta">
+                          {mine ? null : <i aria-hidden="true">⋯</i>}
                           {formatClock(message.at)}
                           {mine ? (
                             <span className="tg-ticks" role="img" aria-label={message.seen === false ? "Отправлено" : "Прочитано"}>
@@ -421,14 +607,15 @@ function Conversation({ id }: Props) {
                     return mine ? (
                       <div className={look}>{body}</div>
                     ) : (
-                      <button type="button" className={look} aria-expanded={menu === message.id} onClick={() => setMenu(menu === message.id ? null : message.id)}>
+                      <button type="button" className={look} aria-expanded={menu === message.id} onClick={busy ? undefined : () => setMenu(menu === message.id ? null : message.id)}>
                         {body}
                       </button>
                     );
                   })()}
                 </div>
+                {!mine ? <TakeNews text={message.text} /> : null}
                 {menu === message.id && !busy ? (
-                  <div className="qc-menu">
+                  <div className="qc-menu" ref={intoView}>
                     <button type="button" onClick={() => { setMenu(null); setForwarding(message); }}>{dialogTexts.forward}</button>
                     {checkOf(index) && canCatch(checkOf(index)!) && !message.text.startsWith(DELETED) ? (
                       <button type="button" onClick={() => tryCatch(checkOf(index)!, message.text)}>{dialogTexts.catch}</button>
@@ -441,8 +628,8 @@ function Conversation({ id }: Props) {
           })}
           {typing ? (
             <div className="tg-msg is-them is-last">
-              <ChatAvatar contact={contact} size={34} />
-              <div className="tg-bubble tg-typing" aria-label={questChatConfig.typing}>
+              <Head who={contact} size={36} />
+              <div className="tg-bubble tg-typing" aria-hidden="true">
                 <i />
                 <i />
                 <i />
@@ -453,43 +640,18 @@ function Conversation({ id }: Props) {
       </div>
 
       <div className="tg-compose">
-        {gnome && wantsErrand(progress) && !errandPhoto ? (
-          <GnomeErrandCard gnome={gnome} busy={busy} onSent={sendErrand} />
-        ) : null}
-        {ad?.clue.given && !ad.clue.pinned && !busy ? (
-          <div className="gm-errand">
-            <span>
-              <strong>{ad.clue.title}</strong>
-              {ad.clue.text}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (hasFilm(contact.id)) {
-                  setFilmFor(contact.id);
-                  return;
-                }
-                sfxRustle();
-                if (ad.mark({ pinned: true })) navigate({ name: "quest" });
-              }}
-            >
-              {hasFilm(contact.id) ? (
-                <span className="has-note">
-                  {ad.clue.pin} <NoteIcon />
-                </span>
-              ) : (
-                ad.clue.pin
-              )}
-            </button>
-          </div>
-        ) : null}
+        {unsaved ? <p className="tg-note is-alert" role="alert">{questChatConfig.storageError}</p> : null}
+        {cramped && tab === "say" ? null : favours}
         {pupil && !busy && isSulking(pupilState) ? (
           <p className="tg-note" role="status">
             {pupil.offendedNote}
           </p>
         ) : gnome && hearts <= 0 ? (
           <p className="tg-note" role="status">
-            {gnome.name} {gnomeTexts.blockedNote}
+            {canMakeUp(progress) ? gnomeTexts.sorryNote : gnomeTexts.blockedNote}
+            {canMakeUp(progress) ? (
+              <button type="button" disabled={busy} onClick={() => post({ text: gnomeTexts.sorryText }, makeUp(gnome.id))}>{gnomeTexts.sorry}</button>
+            ) : null}
           </p>
         ) : pupil && !pupilState.played ? (
           <PupilLessonStart pupil={pupil} state={pupilState} busy={busy} onStart={startLesson} />
@@ -497,51 +659,51 @@ function Conversation({ id }: Props) {
           <ChatAway name={contact.name} until={away} onBack={() => setAway(0)} />
         ) : (
           <>
-        {opener ? (
-          <div className="tg-suggestions qc-answers" aria-label="Ответить">
-            {opener.answers.map(({ say }) => (
-              <button key={say} type="button" onClick={() => send(say)}>
-                {say}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {pupil ? (
-          <PupilNotebook pupil={pupil} state={pupilState} busy={busy} onAsk={send} />
-        ) : !opener && (suggestions.length || suspectAsk) ? (
-          <div className="tg-suggestions" aria-label="Подсказки">
-            {suspectAsk ? (
-              <button type="button" disabled={busy} onClick={() => { heardSuspect(contact.id); post({ text: suspectAsk.text }, suspectAsk.reply); }}>
-                {suspectAsk.text}
-              </button>
+            <div className="ct-tabs" role="group" aria-label="Что сделать">
+              {(Object.keys(tabs) as Tab[])
+                .filter((t) => t !== "news" || isRadio(contact.id))
+                .map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-expanded={tab === t}
+                    className={(t === "say" && opener) || t === fresh || (t === "news" && wish && !cannotTell(contact.id, "")) ? "is-calling" : undefined}
+                    onClick={() => setTab(tab === t ? null : t)}
+                  >
+                    {tabs[t]}
+                  </button>
+                ))}
+            </div>
+            {tab ? (
+              <div className="ct-tray" key={tab}>
+                {cramped && tab === "say" ? favours : null}
+                {tab === "say" ? phrases : null}
+                {tab === fresh ? <p className="ct-tip">{tab === "clue" ? schoolTexts.tipClue : schoolTexts.tipWords}</p> : null}
+                {tab === "clue" ? <ClueTray who={contact.id} busy={busy} onPick={showClue} /> : null}
+                {tab === "words" ? <WordTray contacts={contacts} busy={busy} onAsk={askWords} /> : null}
+                {tab === "news" && isRadio(contact.id) ? (
+                  <NewsTray who={contact.id} contacts={contacts} busy={busy} onTell={tellNews} onPocket={() => setSheet("pocket")} />
+                ) : null}
+              </div>
             ) : null}
-            {suggestions.map((text) => (
-              <button key={text} type="button" disabled={busy} onClick={() => send(text)}>
-                {text}
+            <form
+              className="tg-input-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                send(draft);
+              }}
+            >
+              <input
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={questChatConfig.inputPlaceholder}
+                aria-label={questChatConfig.inputPlaceholder}
+                enterKeyHint="send"
+              />
+              <button type="submit" className="tg-send" aria-label="Отправить" disabled={!draft.trim()}>
+                ➤
               </button>
-            ))}
-          </div>
-        ) : null}
-        <form
-          className="tg-input-row"
-          onSubmit={(event) => {
-            event.preventDefault();
-            send(draft);
-          }}
-        >
-          <button type="button" className="qc-tool" aria-label={dialogTexts.clip} disabled={busy} onClick={() => setSheet("clip")}>📎</button>
-          <button type="button" className="qc-tool" aria-label={dialogTexts.words} disabled={busy} onClick={() => setSheet("words")}>🔤</button>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={questChatConfig.inputPlaceholder}
-            aria-label={questChatConfig.inputPlaceholder}
-            enterKeyHint="send"
-          />
-          <button type="submit" className="tg-send" aria-label="Отправить" disabled={!draft.trim()}>
-            ➤
-          </button>
-        </form>
+            </form>
           </>
         )}
       </div>
@@ -550,9 +712,14 @@ function Conversation({ id }: Props) {
           <b>{stamp.text}</b>
         </div>
       ) : null}
-      {sheet === "clip" ? <ClipSheet who={contact.id} onPick={showClue} onClose={() => setSheet(null)} /> : null}
-      {sheet === "words" ? <WordSheet contacts={contacts} onAsk={askWords} onClose={() => setSheet(null)} /> : null}
+      {chip ? <TrustChip key={progress.points} change={chip} onDone={() => setChip(0)} /> : null}
+      {newHeart && gnome ? (
+        <HeartScene id={gnome.id} name={gnome.name} color={gnome.color} emoji={gnome.emoji} hearts={newHeart} onClose={() => setNewHeart(0)} />
+      ) : null}
+      <ChatHelp state={help} onChange={setHelp} />
+      {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={() => setSheet(null)} /> : null}
       {sheet === "dossier" ? <DossierSheet contact={contact} hearts={hearts} onClose={() => setSheet(null)} /> : null}
+      {sheet === "case" ? <CaseSheet contacts={contacts} onDone={() => setMessages(readChat(contact.id))} onClose={() => setSheet(null)} /> : null}
       {forwarding ? (
         <ForwardSheet
           text={forwarding.text.startsWith(DELETED) ? dialogTexts.deleted : forwarding.text}

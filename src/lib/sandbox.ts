@@ -7,12 +7,17 @@ import { pupils } from "../config/questPupils";
  * whose storage is separate from the one he plays with.
  */
 export function fillSandbox() {
-  if (window.location.hostname !== "proba.localhost" || !new URLSearchParams(window.location.search).has("proba")) return;
+  if (window.location.hostname !== "proba.localhost") return;
+  // the hints of the trial stay on the stand after a reload, too
+  void import("./radioGuide").then((m) => m.mountGuide());
+  if (!new URLSearchParams(window.location.search).has("proba")) return;
   const now = Date.now();
   const today = new Date().toDateString();
   const set = (name: string, value: unknown) => window.localStorage.setItem(`kotik.quest.${name}`, JSON.stringify(value));
   // the marks on «Разговоры» live here too, so only the quest is wiped
   for (const key of Object.keys(window.localStorage)) if (key.startsWith("kotik.quest.")) window.localStorage.removeItem(key);
+  // a fresh stand starts today
+  window.localStorage.removeItem("kotik.author.clock.v1");
   window.localStorage.setItem("kotik.quest.early.v1", "1");
   window.localStorage.setItem("kotik.quest.pupils.early.v1", "1");
   set("case.v1", { step: "done", shots: {} });
@@ -43,7 +48,10 @@ export function fillSandbox() {
     wishes: [],
     bills: [],
     toured: true,
+    school: { done: [], off: true },
   });
+  // the stand is for checking the talks: the lessons are started from the author's menu or by «?»
+  set("dialog.v1", { confront: {}, dossier: {}, unread: {}, life: {}, later: [], school: { house: true, done: [], off: true }, tried: { clue: true, words: true } });
   // the address loses the mark, so a reload keeps what has been done since
   window.history.replaceState(null, "", "/#/quest/chat");
 }

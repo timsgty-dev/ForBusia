@@ -1,14 +1,13 @@
 import { useEffect } from "react";
 import type { Route } from "../hooks/useRoute";
+import { QuestChatScreen, QuestChatsScreen } from "../components/quest/lazyChat";
 import { QuestMapScreen } from "../components/quest/lazyMap";
 import { holdQuestMusic } from "../lib/questMusic";
 import "../styles/quest.css";
 import "../styles/quest-noir.css";
 import "../styles/quest-gnomes.css";
 import { QuestCafeScreen } from "./QuestCafeScreen";
-import { QuestChatScreen } from "./QuestChatScreen";
 import { QuestCinemaScreen } from "./QuestCinemaScreen";
-import { QuestChatsScreen } from "./QuestChatsScreen";
 import { QuestFilmScreen } from "./QuestFilmScreen";
 import { QuestIdeasScreen } from "./QuestIdeasScreen";
 import { QuestIntroScreen } from "./QuestIntroScreen";

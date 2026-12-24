@@ -1005,6 +1005,30 @@
   margin: 0 0 8px;
   font-size: 0.93rem;
 }
+.tour-legend {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.tour-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-size: 0.95rem;
+}
+.tour-legend i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f3e3c6;
+  color: #a32638;
+  font-style: normal;
+  font-weight: 800;
+}
 .tour-card > div {
   clear: both;
   display: flex;

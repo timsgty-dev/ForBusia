@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { anyNews } from "../../lib/gnomeTrust";
+import { newsCount } from "../../lib/gnomeTrust";
 import { hqCalls } from "../../lib/questNews";
 import { hrefFor, type Route } from "../../hooks/useRoute";
 
@@ -19,9 +19,21 @@ type Props = {
   onReselect?: () => void;
 };
 
+/** The chat is a house with windows: a light is on when somebody has written. */
+const ChatWindow = ({ lit }: { lit: boolean }) => (
+  <svg className={`quest-bar-house${lit ? " is-lit" : ""}`} viewBox="0 0 30 26" aria-hidden="true">
+    <path d="M15 1L29 10H26V25H4V10H1Z" fill="#c4614a" />
+    <path d="M15 1L29 10H1Z" fill="#7c3f4e" />
+    <g className="quest-bar-panes">
+      <rect x="7" y="12.5" width="6.5" height="8" rx="3" />
+      <rect x="16.5" y="12.5" width="6.5" height="8" rx="3" />
+    </g>
+  </svg>
+);
+
 /** One rounded rectangle split into four buttons by thin lines. */
 export function QuestBottomBar({ active, onReselect }: Props) {
-  const [news] = useState(anyNews);
+  const [news] = useState(newsCount);
   const [atHQ] = useState(hqCalls);
   return (
     <nav className="quest-bottom-bar" aria-label="Разделы квеста">
@@ -33,10 +45,10 @@ export function QuestBottomBar({ active, onReselect }: Props) {
           className={active === tab.route.name ? "is-active" : undefined}
           aria-current={active === tab.route.name ? "page" : undefined}
         >
-          <span aria-hidden="true">{tab.icon}</span>
+          {tab.route.name === "questChats" ? <ChatWindow lit={news > 0} /> : <span aria-hidden="true">{tab.icon}</span>}
           {tab.label}
           {news && tab.route.name === "questChats" ? (
-            <i className="tg-new" role="img" aria-label="Есть новое сообщение" />
+            <i className="quest-bar-count" role="img" aria-label={`Новых сообщений: ${news}`}>{news}</i>
           ) : null}
           {atHQ && tab.route.name === "questIdeas" ? (
             <i className="tg-new" role="img" aria-label="В штабе что-то ждёт" />

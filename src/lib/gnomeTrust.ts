@@ -1,10 +1,10 @@
 import { gnomeContacts, REPORTER_ID, type GnomeContact } from "../config/questGnomes";
-import { deliverMakeUps, pupilById, pupilNews } from "./questPupils";
+import { deliverMakeUps, pupilById, pupilContacts } from "./questPupils";
 import { readPupil } from "../storage/questPupils";
 import {
   gnomeTrust,
-  rudeAnswers,
-  rudeWords,
+  peace,
+  rudeSteps,
   tooSweet,
   type TalkStep,
 } from "../config/questGnomeTalks";
@@ -15,6 +15,11 @@ import { readChat, writeChat } from "../storage/questChat";
 import { readGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { adContacts } from "./adContacts";
+import { stories } from "../config/questPerks";
+import { ownTalks } from "../config/questOwnTalks";
+import { byCharacter, type SourceId } from "../config/questFriendship";
+import { isRude } from "./herWords";
+import { between, DAY_CAP, FIFTH_RESERVE, drift, MEMORY_DAYS, missLine, pick, SPREAD, weigh, whims } from "./gnomeMood";
 
 const MAX_HEARTS = 5;
 /** Friendship points in one heart. */
@@ -28,6 +33,10 @@ export const POINTS = {
   hate: -8,
   rude: -60,
   work: 20,
+  /** Her real deed, his lantern. */
+  lantern: 15,
+  /** News he was waiting for (lib/questRadio.ts). */
+  news: 30,
 };
 
 /** The gnomes whose chats are open: a gnome appears once he is found. */
@@ -59,12 +68,25 @@ export function writeFirst(id: string, lines: string[]) {
  * Moves his trust. Returns what he says on the fifth heart, empty otherwise.
  * A gnome with fixed hearts stays as he is.
  */
-export function addPoints(id: string, change: number): string[] {
+export function addPoints(id: string, change: number, source?: SourceId): string[] {
   if (gnomeContacts.find((g) => g.id === id)?.fixedHearts !== undefined) return [];
   const p = readGnome(id);
   let { hearts } = p;
-  let points = (p.points ?? 0) + change;
   if (hearts <= 0) return [];
+  const day = Math.round(Date.parse(new Date().toDateString()) / 86_400_000);
+  const kept = (p.recent ?? []).filter((entry) => day - Number(entry.split("@")[1]) < MEMORY_DAYS);
+  const recent = kept.map((entry) => entry.split("@")[0] as SourceId);
+  const deed = source ? weigh(id, source, byCharacter(id, source, change), recent) : { change };
+  if (source) writeGnome(id, { recent: [...kept, `${source}@${day}`].slice(-12), seenDay: new Date().toDateString() });
+  if (source && !["theme", "errand", "lantern"].includes(source) && deed.change > 0) {
+    const sum = p.gained?.day === day ? p.gained.sum : 0;
+    deed.change = Math.min(deed.change, Math.max(0, DAY_CAP - sum));
+    writeGnome(id, { gained: { day, sum: sum + deed.change } });
+  }
+  // only her rudeness takes the last heart and gets her blocked
+  if (source !== "rude") deed.change = Math.max(deed.change, -((hearts - 1) * HEART + (p.points ?? 0)));
+  let points = (p.points ?? 0) + deed.change;
+  const mood = deed.line ? [deed.line] : [];
   while (points >= HEART && hearts < MAX_HEARTS) {
     hearts += 1;
     points -= HEART;
@@ -73,12 +95,16 @@ export function addPoints(id: string, change: number): string[] {
     hearts -= 1;
     points += HEART;
   }
-  if (hearts >= MAX_HEARTS || hearts <= 0) points = 0;
+  if (hearts <= 0) points = 0;
+  // just reached, he starts with the whole reserve
+  if (hearts >= MAX_HEARTS) points = p.hearts < MAX_HEARTS ? FIFTH_RESERVE : Math.min(points, FIFTH_RESERVE);
   const newFriend = hearts >= MAX_HEARTS && !p.friend;
   writeGnome(id, { hearts, points, ...(newFriend ? { friend: true, gift: true } : {}) });
-  if (!newFriend || p.gift) return [];
+  const story = hearts >= 2 && !p.story ? (stories[id] ?? []) : [];
+  if (story.length) writeGnome(id, { story: true });
+  if (!newFriend || p.gift) return [...mood, ...story];
   const { say, promise } = gnomeTrust[id].keepsake;
-  return [say, promise];
+  return [...mood, ...story, say, promise];
 }
 
 /** The next question of the first talk, or null when they have met. */
@@ -90,23 +116,27 @@ export function themePhrase(id: string, p: GnomeProgress): TalkStep | null {
 export const hasDayTalk = (p: GnomeProgress) =>
   p.hearts > 0 && Boolean(p.warm) && p.talkDay !== new Date().toDateString();
 
+/** The office cases first, then his own: the saved topic is a place in this list. */
+export const talksOf = (id: string) => [...dayTalks, ...(ownTalks[id] ?? [])];
+
 /** Picks the case of the day, each gnome goes through them from his own place. */
 function startDayTalk(id: string): string {
   const day = Math.floor(Date.now() / 86_400_000);
   const own = gnomeContacts.findIndex((g) => g.id === id);
-  const topic = (day + own) % dayTalks.length;
+  // two days of three he has something of his own, the third is about the office
+  const n = day + own;
+  const mine = ownTalks[id]?.length ?? 0;
+  const topic =
+    mine && n % 3 ? dayTalks.length + ((n - Math.floor(n / 3) - 1) % mine) : Math.floor(n / 3) % dayTalks.length;
   writeGnome(id, { topic, talkDay: new Date().toDateString() });
-  return dayTalks[topic].ask;
+  return talksOf(id)[topic].ask;
 }
-
-export const plain = (text: string) =>
-  text.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/[^\p{L}]+/gu, " ").trim();
 
 /**
  * What her words do to his trust; null when they are neutral.
  * The change is saved at once, the header of the chat shows it after the answer.
  */
-export function answerTrust(gnome: GnomeContact, text: string, said: number): string[] | null {
+export function answerTrust(gnome: GnomeContact, text: string): string[] | null {
   const { id } = gnome;
   const trust = gnomeTrust[id];
   const p = readGnome(id);
@@ -115,14 +145,14 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
   if (step?.ask === text) {
     const last = p.polite + 1 >= trust.theme.length;
     writeGnome(id, { polite: last ? 0 : p.polite + 1, ...(last ? { warm: true } : {}) });
-    const reply = [...step.reply, ...addPoints(id, POINTS.theme)];
+    const reply = [...step.reply, ...addPoints(id, POINTS.theme, "theme")];
     if (last && wantsErrand(readGnome(id))) reply.push(gnome.errand.ask);
     return reply;
   }
 
   if (text === askDay && hasDayTalk(p)) return [startDayTalk(id)];
 
-  const answers = p.topic === undefined ? null : dayTalks[p.topic].answers;
+  const answers = p.topic === undefined ? null : talksOf(id)[p.topic].answers;
   const manner = (Object.keys(answers ?? {}) as Manner[]).find((m) => answers![m] === text);
   if (manner) {
     const taste = tastes[id];
@@ -134,22 +164,53 @@ export function answerTrust(gnome: GnomeContact, text: string, said: number): st
           ? // an answer not to his taste only drains the bar, it never takes a heart
             Math.max(POINTS.hate, -(p.points ?? 0))
           : POINTS.fine;
-    return [taste.says[manner], ...addPoints(id, points)];
+    return [taste.says[manner], ...addPoints(id, points, "day")];
   }
 
-  if (rudeWords.test(plain(text))) {
-    writeGnome(id, { polite: 0 });
-    addPoints(id, POINTS.rude);
-    const reply = [rudeAnswers[said % rudeAnswers.length]];
-    return readGnome(id).hearts > 0 ? reply : [...reply, trust.blocked];
+  // with fixed hearts there is nothing to lose: he answers rudeness like any other words
+  return gnome.fixedHearts === undefined && isRude(text) ? offend(id) : null;
+}
+
+/** The first time in a day is forgiven, and nobody is blocked without a plain warning. */
+function offend(id: string): string[] {
+  const p = readGnome(id);
+  const day = new Date().toDateString();
+  const today = p.rude?.day === day ? p.rude : { day, n: 0 };
+  const lines = rudeSteps[id];
+  const said = { ...today, n: today.n + 1 };
+  const loss = byCharacter(id, "rude", POINTS.rude);
+  if (!loss) {
+    writeGnome(id, { rude: said });
+    return [[lines.first, lines.hurt, lines.warn][today.n % 3]];
   }
-  return null;
+  if (said.n === 1) {
+    writeGnome(id, { rude: said });
+    return [lines.first];
+  }
+  // the worst that luck can make of it, see SPREAD
+  const last = p.hearts === 1 && (p.points ?? 0) + loss * SPREAD[1] < 0;
+  if (last && !today.warned) {
+    writeGnome(id, { rude: { ...said, warned: true }, polite: 0, points: 0 });
+    return [lines.warn];
+  }
+  writeGnome(id, { rude: said, polite: 0 });
+  addPoints(id, last ? -HEART : POINTS.rude, "rude");
+  return readGnome(id).hearts > 0 ? [lines.hurt] : [gnomeTrust[id].blocked];
+}
+
+/** He has blocked her, but not today: he would hear her out now. */
+export const canMakeUp = (p: GnomeProgress) => p.hearts <= 0 && p.rude?.day !== new Date().toDateString();
+
+/** She has said sorry: he starts with one heart again. Returns what he says. */
+export function makeUp(id: string): string[] {
+  writeGnome(id, { hearts: 1, points: 0, polite: 0, rude: undefined, topic: undefined, shown: HEART });
+  return peace[id];
 }
 
 /** The photo for the errand is already saved. */
 export function finishErrand(id: string) {
   writeGnome(id, { polite: 0, errandAt: Date.now() });
-  const lines = addPoints(id, POINTS.errand);
+  const lines = addPoints(id, POINTS.errand, "errand");
   if (lines.length) writeFirst(id, lines);
 }
 
@@ -169,9 +230,50 @@ function coolOldFriends() {
   }
 }
 
+/** For those who reached two hearts before the stories appeared. */
+function tellStories() {
+  for (const { id } of foundGnomes()) {
+    const p = readGnome(id);
+    if (p.story || p.hearts < 2 || !stories[id]) continue;
+    if (readChat(id).some((m) => m.seen === false || m.owed?.length)) continue;
+    writeFirst(id, stories[id]);
+    writeGnome(id, { story: true });
+  }
+}
+
+/** Once a day he thinks it over on his own: misses her or takes a whim. Never below one heart. */
+function thinkOver() {
+  const today = new Date().toDateString();
+  for (const { id, fixedHearts } of foundGnomes()) {
+    const p = readGnome(id);
+    if (fixedHearts !== undefined || !p.warm || p.hearts <= 0 || p.driftDay === today) continue;
+    if (readChat(id).some((m) => m.seen === false || m.owed?.length)) continue;
+    writeGnome(id, { driftDay: today });
+    if (!p.driftDay) continue;
+    const away = p.seenDay ? Math.round((Date.parse(today) - Date.parse(p.seenDay)) / 86_400_000) : 0;
+    let change = 0;
+    let line: string | undefined;
+    if (away > drift.awayDays && p.hearts >= drift.fromHearts) {
+      change = -between(drift.miss[0], drift.miss[1]);
+      if (away === drift.awayDays + 1) line = missLine;
+    } else if (Math.random() < drift.whimChance) {
+      const up = Math.random() < drift.upShare;
+      const size = between(drift.whim[0], drift.whim[1]);
+      change = up ? size : -size;
+      line = pick(up ? whims.up : whims.down);
+    }
+    change = Math.max(change, -((p.hearts - 1) * HEART + (p.points ?? 0)));
+    if (!change) continue;
+    const lines = [...(line ? [line] : []), ...addPoints(id, change)];
+    if (lines.length) writeFirst(id, lines);
+  }
+}
+
 /** The day after the errand every gnome writes first. */
 export function deliverCheckIns() {
   coolOldFriends();
+  tellStories();
+  thinkOver();
   const today = new Date().toDateString();
   for (const { id } of foundGnomes()) {
     const p = readGnome(id);
@@ -198,13 +300,17 @@ export function hasNews(id: string): boolean {
   return p.checkIn === "new" || Boolean(p.news);
 }
 
-/** Somebody has written to her and she has not looked yet. */
-export function anyNews(): boolean {
+/** How many of them have written to her and she has not looked yet. */
+export function newsCount(): number {
   deliverCheckIns();
   deliverMakeUps();
-  return (
-    Object.keys(readDialog().unread).length > 0 || adContacts().some((ad) => ad.news) || pupilNews() || foundGnomes().some((g) => hasNews(g.id))
-  );
+  const ids = [
+    ...Object.keys(readDialog().unread),
+    ...adContacts().map((ad) => ad.contact.id),
+    ...pupilContacts().map((p) => p.id),
+    ...foundGnomes().map((g) => g.id),
+  ];
+  return [...new Set(ids)].filter(hasNews).length;
 }
 
 /** Things given by the gnomes on the fifth heart; they stay even after a quarrel. */

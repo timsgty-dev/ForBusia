@@ -1,13 +1,16 @@
 import {
-  timAboutWords,
   timAgain,
+  timCase,
   timHearts,
+  timMeanings,
   timOther,
   timOwnText,
   timTopics,
   type TimTopic,
 } from "../config/questTim";
 import type { ChatMessage } from "../storage/questChat";
+import { plain, understand } from "./herWords";
+import { leastUsed, mentioned } from "./questDialog";
 
 const VISIBLE = 3;
 /** An ignored phrase gives way to a new one after this many messages of hers. */
@@ -66,20 +69,6 @@ export function timSuggestions(messages: ChatMessage[]): string[] {
   return replay(messages).shown.map((t) => t.ask);
 }
 
-function plain(text: string) {
-  return text
-    .toLocaleLowerCase("ru")
-    .replace(/ё/g, "е")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
-/** The line he has not used for the longest time, so that he never repeats himself in a row. */
-function leastUsed(lines: string[], history: ChatMessage[]): string {
-  const lastAt = (line: string) => history.map((m) => m.text).lastIndexOf(line);
-  return lines.reduce((best, line) => (lastAt(line) < lastAt(best) ? line : best));
-}
-
 /** What Tim writes back, bubble by bubble. Empty: he has read it and says nothing. */
 export function timReply(history: ChatMessage[], text: string): string[] {
   const { asked, shown } = replay(history);
@@ -87,7 +76,11 @@ export function timReply(history: ChatMessage[], text: string): string[] {
   if (tapped) return tapped.reply;
 
   const words = plain(text);
-  if (!words) return /[❤♥💕💖💗💛😘🥰😍]/u.test(text) ? timHearts : [];
+  if (!words) {
+    const said = understand(text);
+    if (said.kind !== "means") return [];
+    return said.what === "love" ? timHearts : [leastUsed(timMeanings[said.what]!.replies, history)];
+  }
 
   const own = timOwnText.find((o) => o.match.test(words));
   if (own) {
@@ -98,9 +91,14 @@ export function timReply(history: ChatMessage[], text: string): string[] {
 
   const topic = timTopics.find((t) => plain(t.ask) === words);
   if (!topic) {
-    const about = timAboutWords.find((o) => o.match.test(words));
-    if (about) return [leastUsed(about.replies, history)];
-    return [leastUsed(text.trim().endsWith("?") ? timOther.questions : timOther.words, history)];
+    const said = understand(text);
+    const meaning = said.kind === "means" ? timMeanings[said.what] : undefined;
+    if (meaning) return [leastUsed(meaning.replies, history)];
+    const about = mentioned("tim", text, history);
+    if (about) return [about];
+    if (timCase.match.test(words)) return [leastUsed(timCase.replies, history)];
+    const asks = said.kind === "other" ? said.asks : text.trim().endsWith("?");
+    return [leastUsed(asks ? timOther.questions : timOther.words, history)];
   }
   if (!asked.has(topic.id) || !topic.ask.endsWith("?")) return topic.reply;
   const fresh = timAgain.find((line) => !history.some((m) => m.text === line));

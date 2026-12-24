@@ -1,3 +1,4 @@
+import { perkSum } from "./gnomePerks";
 import { billRules, rentBill, troubles } from "../config/questBills";
 import type { Bill, HQState } from "../storage/questHQ";
 
@@ -11,7 +12,7 @@ export const dayAfter = (days: number) => {
 export const daysLeft = (day: string) => Math.round((Date.parse(day) - Date.parse(today())) / 86_400_000);
 
 export const rentNow = (hq: HQState) =>
-  billRules.rent + billRules.rentPerWorker * hq.staff.length + (hq.boss ? billRules.rentBoss : 0);
+  billRules.rent + billRules.rentPerWorker * hq.staff.length + (hq.boss ? billRules.rentBoss : 0) - perkSum("rent");
 
 /** The rug pleases the landlord: a day more on every bill. */
 const grace = (hq: HQState) => (hq.decor.includes("rug") ? 1 : 0);

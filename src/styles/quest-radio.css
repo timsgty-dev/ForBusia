@@ -1,0 +1,26 @@
+/* «Сарафанное радио»: новости под сообщениями, на столе и в кармане. Цвета из quest-chat.css. */
+.qr-take { display: block; width: fit-content; align-self: flex-start; min-height: 44px; margin: -4px 0 8px 54px; padding: 4px 14px; border: 2px dashed var(--ink-warm); border-radius: 0 0 10px 10px; background: var(--light); color: var(--ink-warm); font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+.qr-take:disabled { opacity: 0.7; cursor: default; }
+.qr-cards, .qr-waiting { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.qr-cards button, .qr-waiting a { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border: 2px solid #dcc59d; border-radius: 11px; background: #fff; color: inherit; font: inherit; font-size: 0.95rem; line-height: 1.3; text-align: left; cursor: pointer; }
+.qr-cards button.is-lit { border-color: var(--wine); background: #ffe3a6; }
+.qr-cards button.is-used { border-color: var(--enamel); background: #e3ecf8; }
+.qr-cards button:disabled { cursor: default; }
+.qr-cards small, .qr-waiting small { display: block; margin-top: 3px; color: var(--wine); font-weight: 700; }
+.qr-cards small:empty { display: none; }
+.qr-waiting b { display: block; }
+.qr-main { display: grid; gap: 8px; }
+.qr-main h3, .qr-main p { margin-bottom: 0; }
+.qr-slot { display: grid; gap: 2px; padding: 9px 12px; border: 2px dashed #b99c70; border-radius: 11px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.qr-slot[aria-pressed="true"] { border: 2px solid var(--enamel); background: #e3ecf8; }
+.qr-next { min-height: 44px; margin-top: 14px; opacity: 0.7; }
+
+/* истории: вкладки, «кто это был» и решение */
+.qr-intro { margin: 0 0 8px; font-size: 14px; }
+.qr-title { margin: 0 0 6px; }
+.qr-tabs, .qr-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.qr-who b { width: 100%; }
+.qr-tabs button, .qr-who button { min-height: 44px; padding: 6px 12px; border: 2px solid #dcc59d; border-radius: 18px; background: #fff; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.qr-tabs button[aria-pressed="true"], .qr-who button[aria-pressed="true"] { border-color: var(--enamel); background: #e3ecf8; font-weight: 700; }
+.qr-choice { width: 100%; min-height: 44px; padding: 9px 12px; border: 2px solid var(--wine); border-radius: 11px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.qr-waiting em { display: block; font-size: 13px; opacity: 0.75; }

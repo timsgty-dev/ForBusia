@@ -10,7 +10,6 @@ export type AdTalk = {
   aside: TalkStep[];
   rude: TalkStep[];
   after: TalkStep[];
-  other: string[];
 };
 
 const saidBy = (messages: ChatMessage[]) => messages.filter((m) => m.from === "me").length;
@@ -40,20 +39,20 @@ export function adSuggestions(talk: AdTalk, messages: ChatMessage[]): string[] {
   return [...phrases.slice(turn), ...phrases.slice(0, turn)];
 }
 
-/** last — this answer gives the clue away; known — it was one of the ready phrases. */
+/** last — this answer gives the clue away; null — these are words of her own. */
 export function adReply(
   talk: AdTalk,
   messages: ChatMessage[],
   text: string,
-): { reply: string[]; last: boolean; known: boolean } {
+): { reply: string[]; last: boolean } | null {
   const step = talked(talk, messages);
   if (talk.talk[step]?.ask === text) {
-    return { reply: talk.talk[step].reply, last: step === talk.talk.length - 1, known: true };
+    return { reply: talk.talk[step].reply, last: step === talk.talk.length - 1 };
   }
   const known = [...talk.talk, ...talk.aside, ...talk.rude, ...talk.after].find(
     ({ ask }) => ask === text,
   );
-  return { reply: known?.reply ?? [talk.other[saidBy(messages) % talk.other.length]], last: false, known: Boolean(known) };
+  return known ? { reply: known.reply, last: false } : null;
 }
 
 /** They write first. */

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useEscape } from "../../hooks/useEscape";
+import { AuthorFriendship } from "./AuthorFriendship";
 import { appConfig } from "../../config/app";
 import { gnomeFriends } from "../../config/questGnomes";
 import { pupils } from "../../config/questPupils";
@@ -47,6 +48,8 @@ import {
   travelTo,
   type Save,
 } from "../../lib/questMoments";
+import { resetSchool } from "../../lib/chatSchool";
+import { resetHQSchool } from "../../lib/hqSchool";
 import { author as hq } from "../../lib/questHQ";
 import { almost } from "../../lib/questLanterns";
 import { townTomorrow } from "../../lib/questTown";
@@ -644,7 +647,7 @@ function HQTools({ attempt }: TabProps) {
     attempt(
       saveMoment("undo").then(() => {
         action();
-        window.location.hash = "/quest";
+        window.location.hash = action === resetSchool ? "/quest/chat" : "/quest";
         window.location.reload();
       }),
     );
@@ -656,7 +659,8 @@ function HQTools({ attempt }: TabProps) {
           [
             ["+500 звяков в кассу", hq.money],
             ["Всем найденным гномам 3 сердечка", hq.hearts],
-            ["Обучение штаба заново", hq.tour],
+            ["Обучение штаба заново", resetHQSchool],
+            ["Обучение чата заново", resetSchool],
             ["Открыть все столы", hq.desks],
             ["Фонари: серия 2, остался один", almost],
             ["Дело горожан: наступило завтра", townTomorrow],
@@ -784,6 +788,8 @@ function Gnomes({ attempt }: TabProps) {
           </button>
         ))}
       </div>
+
+      <AuthorFriendship />
 
       <h3>{one ? `${one.title}, ${one.district}` : `Все гномы: ${gnomes.length}`}</h3>
       <Stages

@@ -30,6 +30,7 @@ import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
 import { CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
 import { ShadowPlay } from "./ShadowPlay";
@@ -176,6 +177,8 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
           onClose={onDone}
         />
       );
+    case "trustHeart":
+      return <HeartScene id="friend-szczepin" name="Бард" color="#3f7ac9" emoji="🎸" hearts={4} onClose={onDone} />;
     case "shadow-scared":
     case "shadow-lost":
     case "shadow-hurt":

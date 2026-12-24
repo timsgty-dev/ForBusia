@@ -1,4 +1,7 @@
 import { lanternGifts, lanternRules, lanternTasks, type LanternTask } from "../config/questLanterns";
+import { readGnome } from "../storage/questGnomes";
+import { perkFrom } from "./gnomePerks";
+import { addPoints, foundGnomes, POINTS, writeFirst } from "./gnomeTrust";
 import { readHQ, writeHQ, type HQState, type Lanterns } from "../storage/questHQ";
 
 const today = () => new Date().toDateString();
@@ -85,8 +88,14 @@ export function light(id: string): Lit {
         earned += gift.coins;
       }
     }
+    earned += perkFrom(taskById(id).gnome, "lantern");
     hq.money += earned;
   });
+  // the gnome who asked for the deed remembers it
+  const { gnome, lit } = taskById(id);
+  if (earned && foundGnomes().some((g) => g.id === gnome && g.fixedHearts === undefined) && readGnome(gnome).hearts > 0) {
+    writeFirst(gnome, [lit, ...addPoints(gnome, POINTS.lantern, "lantern")]);
+  }
   return { lanterns, earned, full, gift };
 }
 

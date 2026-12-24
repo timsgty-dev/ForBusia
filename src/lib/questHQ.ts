@@ -10,6 +10,7 @@ import { readCinema } from "../storage/questCinema";
 import { dark, daysLeft, sendBills, dayAfter } from "./questBills";
 import { billRules } from "../config/questBills";
 import { cityShare } from "./questLanterns";
+import { perkFrom } from "./gnomePerks";
 import { addPoints, foundGnomes, POINTS, writeFirst } from "./gnomeTrust";
 import { cafeClues } from "./questCafe";
 import { cinemaClues } from "./questCinema";
@@ -54,7 +55,10 @@ export function owedDays(paidDay: string): number {
 export const onStrike = (paidDay: string) => owedDays(paidDay) >= 2;
 
 /** What he costs and gives at his friendship of this very moment. */
-export const termsFor = (id: string) => terms[Math.min(5, Math.max(2, readGnome(id).hearts))];
+export const termsFor = (id: string) => {
+  const base = terms[Math.min(5, Math.max(2, readGnome(id).hearts))];
+  return { ...base, wage: Math.max(1, base.wage - perkFrom(id, "wage")) };
+};
 
 export const jobOf = (hq: HQState, id: string) => hq.jobs.find((job) => job.by === id);
 
@@ -91,7 +95,7 @@ export function syncHQ(): HQState {
   writeHQ(hq);
   // town folders bring money, not friendship: hearts stay hard to get
   for (const job of done.filter((j) => j.clue !== "town")) {
-    const lines = addPoints(job.by, POINTS.work);
+    const lines = addPoints(job.by, POINTS.work, "job");
     if (lines.length) writeFirst(job.by, lines);
   }
   return hq;
@@ -218,7 +222,7 @@ export function giveTreat(id: string, treat: TreatId): string | null {
     treat === talk.loves ? [25, talk.yum] : treat === talk.hates ? [-20, talk.yuck] : [8, talk.meh];
   const item = treats.find((t) => t.id === treat)!;
   const warm = points > 0 && hq.decor.includes("plant") ? 3 : 0;
-  writeFirst(id, [`${item.emoji} ${answer}`, ...addPoints(id, points + warm)]);
+  writeFirst(id, [`${item.emoji} ${answer}`, ...addPoints(id, points + warm, "treat")]);
   return answer;
 }
 

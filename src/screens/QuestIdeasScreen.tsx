@@ -11,6 +11,12 @@ import { Office } from "../components/quest/hq/Office";
 import { Room, type Spot } from "../components/quest/hq/Room";
 import { BossSheet, DeskSheet } from "../components/quest/hq/Staff";
 import { Tour } from "../components/quest/hq/Tour";
+import { hqTour } from "../config/questHQTour";
+import { hqSchoolTexts } from "../config/questHQSchool";
+import { hqCourse } from "../components/quest/hq/HQLessons";
+import { Sheet } from "../components/quest/hq/Sheet";
+import { Memo, School, SchoolStrip, type HelpState } from "../components/quest/school/School";
+import { hqSchool } from "../lib/hqSchool";
 import { Grumble } from "../components/quest/hq/Grumble";
 import { Wishes } from "../components/quest/hq/Wishes";
 import { OreshekTutorial } from "../components/quest/OreshekTutorial";
@@ -51,6 +57,7 @@ export function QuestIdeasScreen() {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [fileOpen, setFileOpen] = useState(false);
   const [lanternsOpen, setLanternsOpen] = useState(false);
+  const [help, setHelp] = useState<HelpState>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const shotRef = useRef<ShotId>("envelope");
@@ -131,12 +138,18 @@ export function QuestIdeasScreen() {
           {boardOpen ? "Доска" : "Штаб"}
         </h1>
         {boardOpen || file.step !== "done" ? null : (
-          <button type="button" className="tg-icon-btn" aria-label="Обучение" onClick={() => setHQ(setToured(false))}>
+          <button type="button" className="tg-icon-btn" aria-label={hqSchoolTexts.memoTitle} onClick={() => setHelp({ memo: true })}>
             ?
           </button>
         )}
         <MusicToggle />
       </header>
+
+      {boardOpen || touring || file.step !== "done" ? null : (
+        <div className="qc">
+          <SchoolStrip course={hqCourse} key={String(help)} onStart={() => setHelp({ lesson: hqSchool.next() ?? "lanterns" })} />
+        </div>
+      )}
 
       {boardOpen ? (
         <Board hq={hq} pinned={pinned} stranger={stranger} onChange={setHQ} onOpen={openCard}>
@@ -169,12 +182,36 @@ export function QuestIdeasScreen() {
               {daysLeft(hq.bills[0].due) < 0 ? "Нет света: есть неоплаченный счёт" : `Счёт на ${coins(hq.bills.reduce((n, b) => n + b.amount, 0))}`}
             </button>
           ) : null}
-          {touring || spot || lanternsOpen || file.step !== "done" ? null : <Grumble lanterns={lanterns} />}
+          {touring || spot || lanternsOpen || help || file.step !== "done" ? null : <Grumble lanterns={lanterns} />}
           {nut}
         </div>
       )}
       <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
-      {touring ? <Tour onDone={() => setHQ(setToured(true))} /> : null}
+      {touring ? (
+        <Tour
+          steps={hqTour}
+          finish="К снеговику"
+          skip={hqSchoolTexts.later}
+          onSkip={() => setHQ(setToured(true))}
+          onDone={() => {
+            setHQ(setToured(true));
+            setHelp({ lesson: hqSchool.next() ?? "lanterns" });
+          }}
+        />
+      ) : null}
+      {help?.lesson ? <School course={hqCourse} start={help.lesson} single={help.single} onClose={() => setHelp(null)} /> : null}
+      {help?.memo ? (
+        <Sheet title={hqSchoolTexts.memoTitle} onClose={() => setHelp(null)}>
+          <Memo
+            course={hqCourse}
+            onChange={setHelp}
+            onTour={() => {
+              setHelp(null);
+              setHQ(setToured(false));
+            }}
+          />
+        </Sheet>
+      ) : null}
 
       <QuestBottomBar
         active="questIdeas"

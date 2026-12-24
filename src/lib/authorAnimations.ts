@@ -71,6 +71,7 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "hqDesk", chapter: "Штаб", side: true, title: "Сборка стола", note: "Когда выполнено задание закрытого стола. Здесь: второй стол." },
   { id: "hqLanterns", chapter: "Штаб", side: true, title: "Набережная горит", note: "Ночь, когда зажжены все пять фонарей." },
   { id: "hqWish", chapter: "Штаб", side: true, title: "Фонарик с запиской", note: "Когда она притягивает фонарик из окна желаний. Выпавшее — твоё настоящее обещание." },
+  { id: "trustHeart", chapter: "Штаб", side: true, title: "Новое сердечко", note: "Когда дружба с гномом доросла до сердечка." },
   { id: "shadow-scared", chapter: "Доп. задание «Разговор с Орешком»", side: true, title: "Театр теней: «Испугался»", note: "Ночью после засады. Четыре сценки, каждую она видит один раз." },
   { id: "shadow-lost", chapter: "Доп. задание «Разговор с Орешком»", side: true, title: "Театр теней: «Заблудился»" },
   { id: "shadow-hurt", chapter: "Доп. задание «Разговор с Орешком»", side: true, title: "Театр теней: «Обиделся»" },

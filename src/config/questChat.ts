@@ -31,6 +31,7 @@ export const questChatConfig = {
   searchPlaceholder: "Найти",
   inputPlaceholder: "Сообщение",
   emptySearch: "Никого не нашлось",
+  storageError: "Телефону не хватило места: новые сообщения не сохранятся. Освободи немного памяти и напиши ещё раз.",
   typing: "печатает…",
 } as const;
 

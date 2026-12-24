@@ -1,62 +1,127 @@
 import { useMemo, useState } from "react";
-import { ChatAvatar } from "../components/quest/ChatAvatar";
 import { CaseSheet } from "../components/quest/chat/ChatSheets";
+import { Head } from "../components/quest/chat/Figure";
+import { ChatHelp } from "../components/quest/chat/ChatHelp";
+import { chatCourse } from "../components/quest/chat/ChatLessons";
+import { SchoolStrip, type HelpState } from "../components/quest/school/School";
+import { Tour } from "../components/quest/hq/Tour";
+import { houseTour, schoolTexts } from "../config/questSchool";
+import { nextLesson, setHouseShown, tourDue } from "../lib/chatSchool";
+import { FriendshipSheet } from "../components/quest/chat/FriendshipSheet";
+import { House, Marks } from "../components/quest/chat/House";
+import { PocketSheet } from "../components/quest/chat/RadioSheet";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { questChatConfig } from "../config/questChat";
-import { caseTexts, DELETED, dialogTexts, STAFF_ID } from "../config/questDialog";
+import { dialogTexts, STAFF_ID } from "../config/questDialog";
+import { radioTexts } from "../config/questRadio";
 import { hrefFor } from "../hooks/useRoute";
+import { lookUp, neighbour, preview, prefersList, search, setPrefersList, type Match, type Neighbour } from "../lib/chatHouse";
 import { formatListTime } from "../lib/chatTime";
 import { openContacts } from "../lib/gnomeChat";
 import { hasNews } from "../lib/gnomeTrust";
-import { isOnline, kindOf, staffMembers, staffPreview, statusOf, weekCase } from "../lib/questDialog";
+import { kindOf, speaker, staffPreview, weekCase } from "../lib/questDialog";
 import { pupilByCode } from "../lib/questPupils";
+import { readRadio } from "../lib/questRadio";
+import { readChat } from "../storage/questChat";
 import { readPupil, writePupil } from "../storage/questPupils";
-import { readChat, type ChatMessage } from "../storage/questChat";
 import "../styles/quest-chat.css";
 
-const filters = ["Все", "Люди", "Гномы"] as const;
+type SheetName = "pocket" | "case" | "friends";
 
-const preview = (m: ChatMessage) => {
-  const text = m.text.startsWith(DELETED) ? dialogTexts.deleted : m.forwarded ? `↪ ${m.text}` : m.text;
-  return `${m.from === "me" ? "Вы: " : ""}${text}`;
-};
+/** New messages hang on the line like washing: the first words are read without opening. */
+function Line({ news }: { news: Neighbour[] }) {
+  const staffLast = hasNews(STAFF_ID) ? readChat(STAFF_ID).at(-1) : undefined;
+  const staffWho = staffLast?.who ? speaker(staffLast.who) : undefined;
+  if (!news.length && !staffLast) {
+    return (
+      <div className="ch-line is-quiet">
+        <svg viewBox="0 0 34 26" aria-hidden="true">
+          <path d="M3 15Q8 3 18 7Q22 1 28 5L33 8L28 10Q28 20 17 20Q10 20 3 15Z" fill="#2b2530" />
+          <circle cx="25.5" cy="7" r="1.3" fill="#fff" />
+          <path d="M15 20V25M20 20V25" stroke="#c98b3c" strokeWidth="1.6" />
+        </svg>
+        <p>Всё прочитано</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="ch-line" aria-label="Новые сообщения">
+      {news.map(({ contact, last }) => (
+        <li key={contact.id}>
+          <a href={hrefFor({ name: "questChat", id: contact.id })}>
+            <span><Head who={contact} size={30} /><b>{contact.name}</b></span>
+            <p>{last ? preview(last) : "Новое сообщение"}</p>
+          </a>
+        </li>
+      ))}
+      {staffLast ? (
+        <li>
+          <a href={hrefFor({ name: "questChat", id: STAFF_ID })}>
+            <span>{staffWho ? <Head who={staffWho} size={30} /> : null}<b>{dialogTexts.staffName}</b></span>
+            <p>{staffPreview()}</p>
+          </a>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
 
-/** The list of people: who is around now, the pinned things, then the talks. */
+function Row({ of: n }: { of: Neighbour & { match?: Match } }) {
+  const { match } = n;
+  return (
+    <li>
+      <a className={`ch-row${n.isNew ? " has-news" : ""}`} href={hrefFor({ name: "questChat", id: n.contact.id })} onClick={() => match && lookUp(n.contact.id, match.id)}>
+        <Head who={n.contact} size={50} />
+        <span>
+          <b>{n.contact.name}</b>
+          <small>{match ? <>{match.before}<mark>{match.hit}</mark>{match.after}</> : n.last ? preview(n.last) : n.status}</small>
+        </span>
+        <span className="ch-row-end">
+          {n.last ? <time>{formatListTime(n.last.at)}</time> : null}
+          <Marks of={n} />
+        </span>
+      </a>
+    </li>
+  );
+}
+
+/** The evening house: a window for everyone, new notes on the line, her things at hand. */
 export function QuestChatsScreen() {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<(typeof filters)[number]>("Все");
-  const [caseOpen, setCaseOpen] = useState(false);
-  const [, setTurn] = useState(0);
+  const [asList, setAsList] = useState(prefersList);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [touring, setTouring] = useState(tourDue);
+  const [help, setHelp] = useState<HelpState>(null);
+  const endTour = (on: boolean) => {
+    setHouseShown();
+    document.querySelector(".ch-scroll")?.scrollTo(0, 0);
+    setTouring(false);
+    if (on) setHelp({ lesson: nextLesson() ?? "talk" });
+  };
 
   const contacts = useMemo(openContacts, []);
-  const rows = contacts
-    .map((contact) => ({ contact, isNew: hasNews(contact.id), last: readChat(contact.id).at(-1) ?? null }))
-    // news first, then the newest conversation
-    .sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
-  const online = contacts.filter(isOnline);
-  const staff = staffMembers().length > 0;
+  const neighbours = useMemo(() => contacts.map((c) => neighbour(c, contacts)), [contacts, turn]);
+  const byTime = [...neighbours].sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
   const weekly = weekCase(contacts);
+  const pocket = Object.keys(readRadio().pocket).length;
+  const closeSheet = () => {
+    setSheet(null);
+    setTurn((n) => n + 1);
+  };
 
   const q = query.trim().toLocaleLowerCase("ru");
   // the code from his card: a new contact appears
   const coded = pupilByCode(query);
   const newPupil = coded && !readPupil(coded.id).found ? coded : null;
-  const visible = rows.filter(({ contact }) => {
-    if (q) return contact.name.toLocaleLowerCase("ru").includes(q) || contact.id === coded?.id;
-    return filter === "Все" || (kindOf(contact.id) === "gnome") === (filter === "Гномы");
-  });
+  const rows = coded ? byTime.filter(({ contact }) => contact.id === coded.id) : q ? search(byTime, q) : byTime;
 
   return (
-    <section className="quest-page qc" aria-labelledby="chats-title">
-      <header className="tg-header">
+    <section className="quest-page qc ch-page" aria-labelledby="chats-title">
+      <h1 id="chats-title" className="ch-hidden">{questChatConfig.title}</h1>
+      <header className="ch-top">
         <a className="tg-icon-btn" href={hrefFor({ name: "home" })} aria-label="На главный экран">←</a>
-        <h1 id="chats-title" className="tg-header-title">{questChatConfig.title}</h1>
-        <MusicToggle />
-      </header>
-
-      <div className="tg-search">
-        <span aria-hidden="true">🔍</span>
         <input
           type="search"
           value={query}
@@ -64,80 +129,74 @@ export function QuestChatsScreen() {
           placeholder={questChatConfig.searchPlaceholder}
           aria-label={questChatConfig.searchPlaceholder}
         />
-      </div>
+        <button
+          type="button"
+          className="tg-icon-btn"
+          aria-label={asList ? "Показать дом" : "Показать списком"}
+          onClick={() => {
+            setPrefersList(!asList);
+            setAsList(!asList);
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={asList ? "M4 11L12 4L20 11V20H4ZM10 20V14H14V20" : "M9 6H20M9 12H20M9 18H20M4 6H4.01M4 12H4.01M4 18H4.01"} />
+          </svg>
+        </button>
+        <button type="button" className="tg-icon-btn ch-help" aria-label={schoolTexts.memoTitle} onClick={() => setHelp({ memo: true })}><b>?</b></button>
+        <MusicToggle />
+      </header>
 
-      <div className="qc-scroll">
-        {!q && online.length ? (
-          <div className="qc-online" aria-label="Сейчас в сети">
-            {online.map((c) => (
-              <a key={c.id} href={hrefFor({ name: "questChat", id: c.id })}>
-                <span><ChatAvatar contact={c} size={50} /></span>
-                <small>{c.name}</small>
-              </a>
-            ))}
-          </div>
-        ) : null}
+      {touring ? null : <SchoolStrip course={chatCourse} key={String(help)} onStart={() => setHelp({ lesson: nextLesson() ?? "talk" })} />}
 
-        {!q ? (
-          <div className="qc-pinned">
-            {staff ? (
-              <a href={hrefFor({ name: "questChat", id: STAFF_ID })}>
-                <i aria-hidden="true">🏛️</i>
-                <b>{dialogTexts.staffName}</b>
-                <small>{staffPreview()}</small>
-                {hasNews(STAFF_ID) ? <em role="img" aria-label="Новое" /> : null}
-              </a>
-            ) : null}
-            <button type="button" onClick={() => setCaseOpen(true)}>
-              <i aria-hidden="true">🗂️</i>
-              <b>{dialogTexts.caseTitle}</b>
-              <small>{!weekly ? caseTexts.need : weekly.verdict ? "Закрыто до следующей недели" : weekly.file.title}</small>
-              {weekly && !weekly.verdict ? <em role="img" aria-label="Открыто" /> : null}
-            </button>
-          </div>
-        ) : null}
+      <div className="ch-scroll">
+        {q && !touring ? null : (
+          <>
+            <Line news={byTime.filter((n) => n.isNew)} />
+            <div className="ch-signs">
+              <button type="button" onClick={() => setSheet("pocket")}>
+                <b>Карман</b>
+                <small>{pocket ? `Новостей: ${pocket}` : "Пусто"}</small>
+              </button>
+              <button type="button" className={weekly && !weekly.verdict ? "is-open" : undefined} onClick={() => setSheet("case")}>
+                <b>{dialogTexts.caseTitle}</b>
+                <small>{!weekly ? "Пока закрыто" : weekly.verdict ? "Закрыто" : `Опрошено ${weekly.heard.length} из 3`}</small>
+              </button>
+              {contacts.some((c) => kindOf(c.id) === "gnome") ? (
+                <button type="button" onClick={() => setSheet("friends")}>
+                  <b>Дружба</b>
+                  <small>Что дают ♥</small>
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
 
-        <div className="qc-filters">
-          {filters.map((f) => (
-            <button key={f} type="button" aria-pressed={f === filter} onClick={() => setFilter(f)}>{f}</button>
-          ))}
-        </div>
-
-        <ul className="tg-list">
-          {visible.map(({ contact, isNew, last }) => (
-            <li key={contact.id}>
-              <a className={`tg-row${isNew ? " is-new" : ""}`} href={hrefFor({ name: "questChat", id: contact.id })}>
-                <span className={`qc-face${isOnline(contact) ? " is-on" : ""}`}>
-                  <ChatAvatar contact={contact} size={54} />
-                </span>
-                <span className="tg-row-main">
-                  <span className="tg-row-top">
-                    <strong>{contact.name}</strong>
-                    {last ? <time>{formatListTime(last.at)}</time> : null}
+        {(asList || q) && !touring ? (
+          <ul className="ch-rows">
+            {rows.map((n) => <Row key={n.contact.id} of={n} />)}
+            {newPupil ? (
+              <li>
+                <a className="ch-row has-news" href={hrefFor({ name: "questChat", id: newPupil.id })} onClick={() => writePupil(newPupil.id, { found: true })}>
+                  <Head who={newPupil} size={50} />
+                  <span>
+                    <b>{newPupil.found.title}</b>
+                    <small>{newPupil.found.text}</small>
                   </span>
-                  <span className="tg-row-preview">{last ? preview(last) : statusOf(contact)}</span>
-                  {isNew ? <i className="tg-new" role="img" aria-label="Новое сообщение" /> : null}
-                </span>
-              </a>
-            </li>
-          ))}
-          {newPupil ? (
-            <li>
-              <a className="tg-row is-new" href={hrefFor({ name: "questChat", id: newPupil.id })} onClick={() => writePupil(newPupil.id, { found: true })}>
-                <ChatAvatar contact={{ name: newPupil.name, emoji: newPupil.emoji, color: newPupil.color, photo: null }} size={54} />
-                <span className="tg-row-main">
-                  <span className="tg-row-top"><strong>{newPupil.found.title}</strong></span>
-                  <span className="tg-row-preview">{newPupil.found.text}</span>
-                  <i className="tg-new" role="img" aria-label="Новый контакт" />
-                </span>
-              </a>
-            </li>
-          ) : null}
-          {visible.length === 0 && !newPupil ? <li className="tg-empty">{questChatConfig.emptySearch}</li> : null}
-        </ul>
+                </a>
+              </li>
+            ) : null}
+            {rows.length === 0 && !newPupil ? <li className="ch-nobody">{questChatConfig.emptySearch}</li> : null}
+          </ul>
+        ) : (
+          <House neighbours={neighbours} />
+        )}
       </div>
 
-      {caseOpen ? <CaseSheet contacts={contacts} onDone={() => setTurn((n) => n + 1)} onClose={() => setCaseOpen(false)} /> : null}
+      {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={closeSheet} /> : null}
+      {sheet === "friends" ? <FriendshipSheet onClose={closeSheet} /> : null}
+      {sheet === "case" ? <CaseSheet contacts={contacts} onDone={() => setTurn((n) => n + 1)} onClose={closeSheet} /> : null}
+      <ChatHelp state={help} onChange={setHelp} onTour={() => { setHelp(null); setQuery(""); setTouring(true); }} />
+      {touring ? <Tour steps={houseTour} finish={schoolTexts.toSchool} skip={schoolTexts.later} onDone={() => endTour(true)} onSkip={() => endTour(false)} /> : null}
       <QuestBottomBar active="questChats" />
     </section>
   );

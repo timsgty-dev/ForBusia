@@ -1,15 +1,17 @@
 import { chatContacts, type ChatContact } from "../config/questChat";
 import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
-import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, dayTalks, hqAnswers, tastes } from "../config/questGnomeDays";
+import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, hqAnswers, tastes } from "../config/questGnomeDays";
 import { money } from "../config/questHQ";
 import { readHQ } from "../storage/questHQ";
 import type { ChatMessage } from "../storage/questChat";
 import { readGnome, type GnomeProgress } from "../storage/questGnomes";
 import { adContacts } from "./adContacts";
+import { deliverRadio } from "./questRadio";
 import { deliverLife, deliverStaffTalk, ownReply } from "./questDialog";
 import { deliverGreetings, deliverMakeUps, pupilContacts } from "./questPupils";
 import { bossFound, startBossQuest } from "./questHQ";
-import { answerTrust, deliverCheckIns, foundGnomes, hasDayTalk, plain, themePhrase } from "./gnomeTrust";
+import { answerTrust, talksOf, deliverCheckIns, foundGnomes, hasDayTalk, themePhrase } from "./gnomeTrust";
+import { plain } from "./herWords";
 
 /** Everyone she can write to now. */
 export function openContacts(): ChatContact[] {
@@ -23,6 +25,7 @@ export function openContacts(): ChatContact[] {
     ...foundGnomes().map((g) => ({ ...g, hearts: readGnome(g.id).hearts })),
   ];
   deliverLife(contacts);
+  deliverRadio(contacts);
   deliverStaffTalk();
   return contacts;
 }
@@ -37,7 +40,7 @@ export function gnomeSuggestions(gnome: GnomeContact, progress: GnomeProgress): 
   const theme = themePhrase(gnome.id, progress);
   if (theme) return [theme.ask];
   if (progress.topic !== undefined && progress.talkDay === new Date().toDateString()) {
-    return Object.values(dayTalks[progress.topic].answers);
+    return Object.values(talksOf(gnome.id)[progress.topic].answers);
   }
   const hq = readHQ();
   const hired = hq.staff.some((w) => w.id === gnome.id);
@@ -73,14 +76,11 @@ function aboutHQ(gnome: GnomeContact, text: string): string | string[] | null {
 }
 
 export function gnomeReply(gnome: GnomeContact, history: ChatMessage[], text: string): string[] {
-  const mine = history.filter((m) => m.from === "me");
-  const trust = answerTrust(gnome, text, mine.length);
+  const trust = answerTrust(gnome, text);
   if (trust) return trust;
   const hq = aboutHQ(gnome, text);
   if (hq) return [hq].flat();
   const known = gnome.talk.find((t) => plain(t.ask) === plain(text));
   if (known) return known.reply;
-  const own = ownReply(gnome.id, text, history);
-  if (own) return [own];
-  return [gnome.grumbles[mine.length % gnome.grumbles.length]];
+  return [ownReply(gnome.id, text, history)];
 }

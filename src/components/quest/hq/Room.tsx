@@ -16,6 +16,8 @@ type Props = {
   stranger: Evidence;
   meeting: boolean;
   onOpen: (spot: Spot) => void;
+  /** The practice room of the lessons: its own gnome, and how much waits in its archive. */
+  demo?: { gnome: { name: string; color: string; emoji: string }; waiting: number };
 };
 
 /** The four desks of the workers: where each stands and how near it is. */
@@ -27,8 +29,9 @@ const DESKS = [
 ];
 
 /** A thing of the room that can be tapped. */
-const spot = (label: string, onClick: () => void) => ({
+const spot = (label: string, onClick: () => void, name: string) => ({
   role: "button",
+  "data-do": `room:${name}`,
   tabIndex: 0,
   "aria-label": label,
   className: "hq-spot",
@@ -91,8 +94,8 @@ function Covered() {
 }
 
 /** The headquarters seen from the door: the board far, the boss near. */
-export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
-  const waiting =
+export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
+  const waiting = demo?.waiting ??
     archiveClues(hq).filter((c) => !hq.jobs.some((j) => j.clue === c.id)).length + (townWaits(hq) ? 1 : 0);
   const has = (id: string) => hq.decor.includes(id);
   const promised = hq.wishes.filter((w) => !w.kept).length;
@@ -137,7 +140,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       <ellipse cx="195" cy="150" rx="170" ry="120" fill="url(#hq-light)" pointerEvents="none" />
 
       {/* the board */}
-      <g {...spot("Доска с уликами", () => onOpen("board"))}>
+      <g {...spot("Доска с уликами", () => onOpen("board"), "board")}>
         <rect x="104" y="84" width="188" height="136" rx="4" fill="#000" opacity="0.3" />
         <rect x="101" y="80" width="188" height="136" rx="4" fill="#7b4f2c" />
         <rect x="107" y="86" width="176" height="124" fill="#c9985f" />
@@ -156,7 +159,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       </g>
 
       {/* the window of wishes: a night sky with one falling star */}
-      <g {...spot("Окно желаний", () => onOpen("wishes"))}>
+      <g {...spot("Окно желаний", () => onOpen("wishes"), "wishes")}>
         <path d="M36 130V88Q62 56 88 88V130Z" fill="#1b2250" stroke="#7b4f2c" strokeWidth="5" />
         <path d="M62 72V130M38 106H86" stroke="#7b4f2c" strokeWidth="2" />
         {[[47, 92], [75, 86], [53, 116], [78, 120], [70, 98]].map(([x, y], i) => (
@@ -188,7 +191,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       <FloorDecor has={has} />
 
       {/* the archive cabinet */}
-      <g {...spot(`Архив дел${waiting ? `, ждёт: ${waiting}` : ""}`, () => onOpen("archive"))}>
+      <g {...spot(`Архив дел${waiting ? `, ждёт: ${waiting}` : ""}`, () => onOpen("archive"), "archive")}>
         <ellipse cx="62" cy="316" rx="44" ry="8" fill="#000" opacity="0.35" />
         <rect x="30" y="156" width="64" height="160" fill="#56603f" />
         <rect x="30" y="156" width="64" height="7" fill="#76825a" />
@@ -213,7 +216,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       </g>
 
       {/* the glass door of the accounting office */}
-      <g {...spot("Бухгалтерия", () => onOpen("office"))}>
+      <g {...spot("Бухгалтерия", () => onOpen("office"), "office")}>
         <rect x="298" y="112" width="62" height="189" fill="#4a3322" />
         <rect x="304" y="119" width="50" height="174" fill="#a9cfd2" opacity="0.85" />
         <path d="M308 190L346 124M312 252L352 182" stroke="#fff" strokeWidth="5" opacity="0.35" />
@@ -250,16 +253,18 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       {/* four desks of the workers */}
       {DESKS.map((place, desk) => {
         const worker = hq.staff.find((w) => w.desk === desk);
-        const gnome = worker ? gnomeById(worker.id) : undefined;
+        const gnome = worker ? (demo?.gnome ?? gnomeById(worker.id)) : undefined;
         const busy = worker ? jobOf(hq, worker.id) : undefined;
         const strike = worker ? onStrike(worker.paidDay) : false;
         const locked = !gnome && !hq.desks.includes(desk);
+        // in the lessons they are never ready: there it is told what the sign will look like
+        const ready = locked && !demo && chapterDone(hq, deskRules[desk].chapter);
         const label = gnome ? `Стол занят: ${gnome.name}` : locked ? "Стол под чехлом" : "Свободный стол";
         return (
           <g
             key={desk}
             transform={`translate(${place.x} ${place.y}) scale(${place.s})`}
-            {...spot(label, () => onOpen({ desk }))}
+            {...spot(label, () => onOpen({ desk }), locked ? "locked" : "desk")}
           >
             <ellipse cx="0" cy="54" rx="66" ry="9" fill="#000" opacity="0.3" />
             {gnome ? (
@@ -273,10 +278,10 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
             {locked ? (
               <>
                 <Covered />
-                <g className={`hq-lock${chapterDone(hq, deskRules[desk].chapter) ? " is-ready" : ""}`}>
+                <g className={`hq-lock${ready ? " is-ready" : ""}`}>
                   <rect x="-40" y="-40" width="80" height="18" rx="9" />
                   <text y="-27" textAnchor="middle">
-                    {chapterDone(hq, deskRules[desk].chapter) ? "открыть !" : `после гл. ${deskRules[desk].chapter}`}
+                    {ready ? "открыть !" : `после гл. ${deskRules[desk].chapter}`}
                   </text>
                 </g>
               </>
@@ -316,7 +321,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen }: Props) {
       })}
 
       {/* the boss, the farthest from the board */}
-      <g transform="translate(195 575) scale(0.9)" {...spot(hq.boss ? boss.name : "Стол начальника", () => onOpen("boss"))}>
+      <g transform="translate(195 575) scale(0.9)" {...spot(hq.boss ? boss.name : "Стол начальника", () => onOpen("boss"), "boss")}>
         <ellipse cx="0" cy="54" rx="88" ry="10" fill="#000" opacity="0.32" />
         {hq.boss ? (
           <g transform="translate(0 -2) scale(1.18)">
