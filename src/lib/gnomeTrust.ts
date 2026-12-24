@@ -19,7 +19,7 @@ import { stories } from "../config/questPerks";
 import { ownTalks } from "../config/questOwnTalks";
 import { byCharacter, type SourceId } from "../config/questFriendship";
 import { isRude } from "./herWords";
-import { between, DAY_CAP, FIFTH_RESERVE, drift, MEMORY_DAYS, missLine, pick, SPREAD, weigh, whims } from "./gnomeMood";
+import { between, DAY_CAP, FIFTH_RESERVE, drift, MEMORY_DAYS, missLine, pick, REAL_FLOOR, SPREAD, weigh, whims } from "./gnomeMood";
 
 const MAX_HEARTS = 5;
 /** Friendship points in one heart. */
@@ -67,8 +67,9 @@ export function writeFirst(id: string, lines: string[]) {
 /**
  * Moves his trust. Returns what he says on the fifth heart, empty otherwise.
  * A gnome with fixed hearts stays as he is.
+ * sure: his favourite treat, it always brings something, whatever his character, mood and the day's limit.
  */
-export function addPoints(id: string, change: number, source?: SourceId): string[] {
+export function addPoints(id: string, change: number, source?: SourceId, sure = false): string[] {
   if (gnomeContacts.find((g) => g.id === id)?.fixedHearts !== undefined) return [];
   const p = readGnome(id);
   let { hearts } = p;
@@ -76,9 +77,10 @@ export function addPoints(id: string, change: number, source?: SourceId): string
   const day = Math.round(Date.parse(new Date().toDateString()) / 86_400_000);
   const kept = (p.recent ?? []).filter((entry) => day - Number(entry.split("@")[1]) < MEMORY_DAYS);
   const recent = kept.map((entry) => entry.split("@")[0] as SourceId);
-  const deed = source ? weigh(id, source, byCharacter(id, source, change), recent) : { change };
+  const worth = byCharacter(id, source, change) || (sure ? change * REAL_FLOOR : 0);
+  const deed = source ? weigh(id, source, worth, recent, sure) : { change };
   if (source) writeGnome(id, { recent: [...kept, `${source}@${day}`].slice(-12), seenDay: new Date().toDateString() });
-  if (source && !["theme", "errand", "lantern"].includes(source) && deed.change > 0) {
+  if (source && !sure && !["theme", "errand", "lantern"].includes(source) && deed.change > 0) {
     const sum = p.gained?.day === day ? p.gained.sum : 0;
     deed.change = Math.min(deed.change, Math.max(0, DAY_CAP - sum));
     writeGnome(id, { gained: { day, sum: sum + deed.change } });

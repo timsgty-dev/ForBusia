@@ -12,6 +12,10 @@ import { House, Marks } from "../components/quest/chat/House";
 import { PocketSheet } from "../components/quest/chat/RadioSheet";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
+import { PotionBottle, PotionScene } from "../components/quest/chat/Potion";
+import { luckTexts } from "../config/questLuck";
+import { hasLuck, luckyWith } from "../lib/questLuck";
+import { readLuck, writeLuck } from "../storage/questLuck";
 import { questChatConfig } from "../config/questChat";
 import { dialogTexts, STAFF_ID } from "../config/questDialog";
 import { radioTexts } from "../config/questRadio";
@@ -94,6 +98,9 @@ export function QuestChatsScreen() {
   const [turn, setTurn] = useState(0);
   const [touring, setTouring] = useState(tourDue);
   const [help, setHelp] = useState<HelpState>(null);
+  const luck = hasLuck();
+  /** The first time it comes to her by itself, later the sign brings it back. */
+  const [potion, setPotion] = useState(() => luck && !readLuck().taken);
   const endTour = (on: boolean) => {
     setHouseShown();
     document.querySelector(".ch-scroll")?.scrollTo(0, 0);
@@ -102,10 +109,15 @@ export function QuestChatsScreen() {
   };
 
   const contacts = useMemo(openContacts, []);
+  const lucky = contacts.find((c) => c.id === luckyWith());
   const neighbours = useMemo(() => contacts.map((c) => neighbour(c, contacts)), [contacts, turn]);
   const byTime = [...neighbours].sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
   const weekly = weekCase(contacts);
   const pocket = Object.keys(readRadio().pocket).length;
+  const takeLuck = () => {
+    writeLuck({ taken: true });
+    setPotion(false);
+  };
   const closeSheet = () => {
     setSheet(null);
     setTurn((n) => n + 1);
@@ -152,6 +164,18 @@ export function QuestChatsScreen() {
         {q && !touring ? null : (
           <>
             <Line news={byTime.filter((n) => n.isNew)} />
+            {luck && !touring ? (
+              <button type="button" className="ch-luck" onClick={() => setPotion(true)}>
+                <PotionBottle />
+                <span><b>{luckTexts.title}</b><small>{luckTexts.sign}</small></span>
+              </button>
+            ) : null}
+            {lucky && !touring ? (
+              <a className="ch-luck" href={hrefFor({ name: "questChat", id: lucky.id })}>
+                <Head who={lucky} size={40} />
+                <b>{luckTexts.waiting(lucky.name)}</b>
+              </a>
+            ) : null}
             <div className="ch-signs">
               <button type="button" onClick={() => setSheet("pocket")}>
                 <b>Карман</b>
@@ -195,6 +219,7 @@ export function QuestChatsScreen() {
       {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={closeSheet} /> : null}
       {sheet === "friends" ? <FriendshipSheet onClose={closeSheet} /> : null}
       {sheet === "case" ? <CaseSheet contacts={contacts} onDone={() => setTurn((n) => n + 1)} onClose={closeSheet} /> : null}
+      {potion && !touring && !help ? <PotionScene onDone={takeLuck} onClose={takeLuck} /> : null}
       <ChatHelp state={help} onChange={setHelp} onTour={() => { setHelp(null); setQuery(""); setTouring(true); }} />
       {touring ? <Tour steps={houseTour} finish={schoolTexts.toSchool} skip={schoolTexts.later} onDone={() => endTour(true)} onSkip={() => endTour(false)} /> : null}
       <QuestBottomBar active="questChats" />

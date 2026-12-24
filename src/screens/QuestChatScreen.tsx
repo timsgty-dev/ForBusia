@@ -57,6 +57,9 @@ import { PocketSheet, TakeNews } from "../components/quest/chat/RadioSheet";
 import { news, radioTexts, type RadioPerson } from "../config/questRadio";
 import { cannotTell, cardOfText, isRadio, openQuestion, tell } from "../lib/questRadio";
 import { HeartScene, TrustChip } from "../components/quest/chat/TrustFlash";
+import { PotionBottle, PotionScene } from "../components/quest/chat/Potion";
+import { luckTexts, luckyWords } from "../config/questLuck";
+import { drinkLuck, luckIn, sayLucky } from "../lib/questLuck";
 import { sfxRustle } from "../lib/sfx";
 import { asPupil, isSulking, pupilReply } from "../lib/questPupils";
 import { readPupil, writePupil } from "../storage/questPupils";
@@ -185,6 +188,8 @@ function Conversation({ id }: Props) {
   /** Friendship earned since she last saw it, and a new heart to celebrate. */
   const [chip, setChip] = useState(0);
   const [newHeart, setNewHeart] = useState(0);
+  /** The flask is in her hand. */
+  const [sipping, setSipping] = useState(false);
 
   // also shows what a lantern, a treat or a job brought while she was away
   useEffect(() => {
@@ -445,6 +450,12 @@ function Conversation({ id }: Props) {
   const wish = openQuestion(contact.id);
   const mood = gnome && gnome.fixedHearts === undefined && hearts > 0 ? moodNote(gnome.id) : null;
 
+  const luck = gnome ? luckIn(id) : null;
+  const sayGolden = () => {
+    const reply = sayLucky(id);
+    if (reply) post({ text: luckyWords[id].say, luck: true }, reply);
+  };
+
   /** The ready phrases, whatever kind they are now. */
   const phrases = pupil ? (
     <PupilNotebook pupil={pupil} state={pupilState} busy={busy} onAsk={send} />
@@ -603,7 +614,7 @@ function Conversation({ id }: Props) {
                         </span>
                       </>
                     );
-                    const look = `tg-bubble${gone ? " is-gone" : ""}${clue ? " has-clue" : ""}`;
+                    const look = `tg-bubble${gone ? " is-gone" : ""}${clue ? " has-clue" : ""}${message.luck ? " is-luck" : ""}`;
                     return mine ? (
                       <div className={look}>{body}</div>
                     ) : (
@@ -677,6 +688,15 @@ function Conversation({ id }: Props) {
             {tab ? (
               <div className="ct-tray" key={tab}>
                 {cramped && tab === "say" ? favours : null}
+                {tab === "say" && luck ? (
+                  <div className="ct-phrases">
+                    {luck === "words" ? (
+                      <button type="button" className="is-luck" disabled={busy} onClick={sayGolden}>{luckyWords[id].say}</button>
+                    ) : (
+                      <button type="button" className="is-potion" disabled={busy} onClick={() => setSipping(true)}><PotionBottle />{luckTexts.drink}</button>
+                    )}
+                  </div>
+                ) : null}
                 {tab === "say" ? phrases : null}
                 {tab === fresh ? <p className="ct-tip">{tab === "clue" ? schoolTexts.tipClue : schoolTexts.tipWords}</p> : null}
                 {tab === "clue" ? <ClueTray who={contact.id} busy={busy} onPick={showClue} /> : null}
@@ -716,6 +736,7 @@ function Conversation({ id }: Props) {
       {newHeart && gnome ? (
         <HeartScene id={gnome.id} name={gnome.name} color={gnome.color} emoji={gnome.emoji} hearts={newHeart} onClose={() => setNewHeart(0)} />
       ) : null}
+      {sipping ? <PotionScene name={contact.name} onDone={() => { drinkLuck(id); setTab("say"); setSipping(false); }} onClose={() => setSipping(false)} /> : null}
       <ChatHelp state={help} onChange={setHelp} />
       {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={() => setSheet(null)} /> : null}
       {sheet === "dossier" ? <DossierSheet contact={contact} hearts={hearts} onClose={() => setSheet(null)} /> : null}

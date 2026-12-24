@@ -1,3 +1,4 @@
+import { writeLuck } from "../../storage/questLuck";
 import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useEscape } from "../../hooks/useEscape";
 import { AuthorFriendship } from "./AuthorFriendship";
@@ -641,13 +642,15 @@ function Quest({ title, time, children }: { title: string; time: SideTime; child
 }
 
 /** Every side quest, folded, in the order they open. The main quest stays where it is. */
+const resetLuck = () => writeLuck({ taken: false, drunkWith: "", usedOn: "" });
+
 /** The headquarters: shortcuts for checking it without waiting. */
 function HQTools({ attempt }: TabProps) {
   const run = (action: () => unknown) =>
     attempt(
       saveMoment("undo").then(() => {
         action();
-        window.location.hash = action === resetSchool ? "/quest/chat" : "/quest";
+        window.location.hash = action === resetSchool || action === resetLuck ? "/quest/chat" : "/quest";
         window.location.reload();
       }),
     );
@@ -659,6 +662,7 @@ function HQTools({ attempt }: TabProps) {
           [
             ["+500 звяков в кассу", hq.money],
             ["Всем найденным гномам 3 сердечка", hq.hearts],
+            ["Зелье удачи заново", resetLuck],
             ["Обучение штаба заново", resetHQSchool],
             ["Обучение чата заново", resetSchool],
             ["Открыть все столы", hq.desks],

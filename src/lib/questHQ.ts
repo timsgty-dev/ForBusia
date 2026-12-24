@@ -222,7 +222,7 @@ export function giveTreat(id: string, treat: TreatId): string | null {
     treat === talk.loves ? [25, talk.yum] : treat === talk.hates ? [-20, talk.yuck] : [8, talk.meh];
   const item = treats.find((t) => t.id === treat)!;
   const warm = points > 0 && hq.decor.includes("plant") ? 3 : 0;
-  writeFirst(id, [`${item.emoji} ${answer}`, ...addPoints(id, points + warm, "treat")]);
+  writeFirst(id, [`${item.emoji} ${answer}`, ...addPoints(id, points + warm, "treat", treat === talk.loves)]);
   return answer;
 }
 

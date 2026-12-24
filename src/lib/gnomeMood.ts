@@ -10,7 +10,7 @@ export const moods = [-0.5, 0.4, 0.8, 1, 1.3, 1.8];
 export const fatigue = [1, 0.7, 0.4, -0.3];
 /** For how many days he remembers what she did, today included. */
 export const MEMORY_DAYS = 2;
-/** Her real deed (the lantern) only grows the friendship, at worst this much of it. */
+/** Her real deed (the lantern) and his favourite treat only grow the friendship, at worst this much of it. */
 export const REAL_FLOOR = 0.4;
 export const SPREAD = [0.7, 1.3];
 /** Friendship from the app in one day with one gnome; the lantern and the first meeting are above it. */
@@ -61,11 +61,11 @@ export function moodNote(id: string): string | null {
  * The talk and the errand happen once: they only vary, they never backfire.
  * Neither does news he himself asked for (lib/questRadio.ts).
  */
-export function weigh(id: string, source: SourceId, change: number, recent: SourceId[]): { change: number; line?: string } {
+export function weigh(id: string, source: SourceId, change: number, recent: SourceId[], sure = false): { change: number; line?: string } {
   if (!change) return { change };
   const spread = SPREAD[0] + Math.random() * (SPREAD[1] - SPREAD[0]);
   if (source === "theme" || source === "errand" || source === "news" || change < 0) return { change: Math.round(change * spread) };
-  const real = source === "lantern";
+  const real = sure || source === "lantern";
   let mood = moodToday(id);
   let tired = fatigue[Math.min(fatigue.length - 1, recent.filter((s) => s === source).length)];
   if (real) [mood, tired] = [Math.max(mood, REAL_FLOOR), Math.max(tired, REAL_FLOOR)];

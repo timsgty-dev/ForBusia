@@ -1,0 +1,70 @@
+/* The potion of luck: the flask, its scene, the sign on the house, the golden phrase. */
+.ql-bottle { display: block; overflow: visible; }
+.ql-shade { fill: rgba(0, 0, 0, 0.35); }
+.ql-wave { animation: ql-wave 4s linear infinite; }
+.ql-wave.is-back { animation: ql-wave 6s linear infinite reverse; }
+@keyframes ql-wave { to { transform: translateX(100px); } }
+.ql-swirl { animation: ql-swirl 5s ease-in-out infinite alternate; }
+@keyframes ql-swirl { from { transform: translate(-10px, -4px); } to { transform: translate(8px, 8px); } }
+.ql-bubble { fill: #fffbd8; opacity: 0; animation: ql-rise 3s ease-in infinite; }
+@keyframes ql-rise { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 0.9; } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-78px); } }
+.ql-star { fill: #fffbe0; transform: scale(0); animation: ql-star 2.8s ease-in-out infinite; }
+@keyframes ql-star { 0%, 60%, 100% { transform: scale(0) rotate(0); } 30% { transform: scale(1) rotate(45deg); } }
+.ql-tag { transform-origin: 117px 81px; animation: ql-tag 3s ease-in-out infinite alternate; }
+@keyframes ql-tag { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+
+.ql-scene { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; padding: 24px; overflow: hidden auto; background: radial-gradient(circle at 50% 36%, #7a4a12, #35200f 48%, #140d14 82%); color: #fff6e3; text-align: center; animation: ql-in 0.4s ease both; }
+@keyframes ql-in { from { opacity: 0; } }
+.ql-rays { position: absolute; top: 36%; left: 50%; width: 640px; height: 640px; margin: -320px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 215, 100, 0.17) 0 9deg, transparent 9deg 22deg); -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); animation: ql-turn 40s linear infinite; }
+@keyframes ql-turn { to { transform: rotate(360deg); } }
+.ql-dust { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ql-dust i { position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 9px 2px rgba(255, 214, 90, 0.7); animation: ql-dust 8s linear infinite; }
+@keyframes ql-dust { 0% { opacity: 0; transform: translateY(0); } 15%, 70% { opacity: 0.85; } 100% { opacity: 0; transform: translate(24px, -96vh); } }
+.ql-stand { position: relative; flex: none; width: min(230px, 56vw, 34vh); filter: drop-shadow(0 0 34px rgba(255, 196, 50, 0.65)); animation: ql-land 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes ql-land { from { opacity: 0; transform: translateY(-60px) scale(0.6) rotate(-10deg); } }
+.ql-words { position: relative; max-width: 340px; animation: ql-up 0.5s 0.45s ease both; }
+@keyframes ql-up { from { opacity: 0; transform: translateY(16px); } }
+.ql-words h2 { margin: 0 0 8px; color: #ffe08a; font: 400 1.8rem/1.2 "Yeseva One", Georgia, serif; }
+.ql-words p { margin: 0 0 8px; font-size: 1.02rem; line-height: 1.45; }
+.ql-choice { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.ql-choice button { min-width: 136px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: linear-gradient(#ffe88f, #f2ad25); color: #3a2206; font: inherit; font-weight: 800; cursor: pointer; }
+.ql-choice .is-quiet { border: 2px solid rgba(255, 224, 138, 0.6); background: transparent; color: #ffe9b5; }
+
+/* drunk: the cork flies off, the flask bows, gold drops fall */
+.is-pouring .ql-cork { animation: ql-cork 0.8s ease-out both; }
+@keyframes ql-cork { to { opacity: 0; transform: translate(46px, -90px) rotate(150deg); } }
+.is-pouring .ql-bottle { animation: ql-pour 1.8s ease-in-out both; }
+@keyframes ql-pour { 0%, 15% { transform: rotate(0); } 45%, 85% { transform: rotate(112deg); opacity: 1; } 100% { transform: rotate(112deg); opacity: 0; } }
+/* the potion stays level while the flask turns, and runs out */
+.ql-liquid { transform-origin: 100px 160px; }
+.is-pouring .ql-liquid { animation: ql-level 1.8s ease-in-out both; }
+@keyframes ql-level { 0%, 15% { transform: rotate(0) translateY(0); } 45% { transform: rotate(-112deg) translateY(0); } 85%, 100% { transform: rotate(-112deg) translateY(100px); } }
+.is-pouring .ql-shade, .is-pouring .ql-swirl, .is-pouring .ql-bubble { visibility: hidden; }
+.is-pouring .ql-words { opacity: 0; animation: none; transition: opacity 0.3s; }
+.ql-drops i { position: absolute; top: 58%; left: 75%; width: 13px; height: 17px; border-radius: 60% 60% 50% 50% / 80% 80% 40% 40%; background: radial-gradient(circle at 40% 60%, #fffbd0, #ffc62e); box-shadow: 0 0 14px #ffd34f; opacity: 0; }
+.is-pouring .ql-drops i { animation: ql-drop 0.75s ease-in both; }
+@keyframes ql-drop { 0% { opacity: 0; transform: scale(0.3); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(210px); } }
+
+/* on the evening house: a golden sign with the flask on it */
+.ch-luck { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 24px); min-height: 62px; margin: 0 12px 14px; padding: 4px 14px; border: 2px solid #ffeaa0; border-radius: 12px; background: linear-gradient(100deg, #8a5510, #c98a1c 50%, #8a5510); color: #fff8dc; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; text-decoration: none; animation: ql-glow 2.4s ease-in-out infinite alternate; }
+.ch-luck .ql-bottle { width: 44px; height: 53px; }
+.ch-luck b, .ch-luck small { display: block; text-shadow: 0 1px 2px rgba(60, 30, 0, 0.7); }
+.ch-luck small { font-size: 0.85rem; }
+@keyframes ql-glow { from { box-shadow: 0 0 6px rgba(255, 210, 80, 0.45); } to { box-shadow: 0 0 20px 3px rgba(255, 210, 80, 0.9); } }
+
+/* the golden phrase, and the message it becomes */
+.ct-phrases:has(> .is-luck, > .is-potion) { margin-bottom: 9px; }
+.ct-phrases .is-luck { position: relative; display: flex; align-items: center; gap: 9px; overflow: hidden; border: 2px solid #e2a21b; background: linear-gradient(100deg, #fff3bf, #ffe07a 55%, #fff0b0); color: #4a2c05; animation: ql-glow 1.8s ease-in-out infinite alternate; }
+.ct-phrases .is-luck { min-height: 52px; font-size: 1.05rem; animation: ql-born 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both, ql-glow 1.8s 0.9s ease-in-out infinite alternate; }
+@keyframes ql-born { from { opacity: 0; transform: scale(0.7); box-shadow: 0 0 60px 20px rgba(255, 220, 100, 0.9); } }
+.ct-phrases .is-potion { display: flex; align-items: center; gap: 9px; border: 2px solid #ffeaa0; background: linear-gradient(100deg, #8a5510, #b87a16); color: #fff8dc; }
+.ct-phrases .is-potion .ql-bottle { flex: none; width: 30px; height: 36px; }
+.ct-phrases .is-luck::after { content: ""; position: absolute; inset: 0 auto 0 -40%; width: 34%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent); animation: ql-shine 3.2s ease-in-out infinite; }
+@keyframes ql-shine { 0%, 35% { left: -40%; } 75%, 100% { left: 115%; } }
+.qc .tg-msg.is-me .tg-bubble.is-luck { border: 2px solid #ffe9a0; background: linear-gradient(120deg, #fff1b0, #ffd25a); color: #4a2c05; box-shadow: 0 0 18px 2px rgba(255, 206, 70, 0.75); }
+.qc .tg-msg.is-me .tg-bubble.is-luck .tg-meta { color: #6b460f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-scene *, .ch-luck, .ch-luck *, .ct-phrases .is-luck, .ct-phrases .is-luck *, .ct-phrases .is-luck::after { animation: none !important; }
+  .ql-star { transform: none; }
+}

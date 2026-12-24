@@ -30,6 +30,7 @@ import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
 import { CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { PotionScene } from "./chat/Potion";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
@@ -177,6 +178,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
           onClose={onDone}
         />
       );
+    case "luck":
+      return <PotionScene onDone={onDone} onClose={onDone} />;
+    case "luckSip":
+      return <PotionScene name="Бард" onDone={onDone} onClose={onDone} />;
     case "trustHeart":
       return <HeartScene id="friend-szczepin" name="Бард" color="#3f7ac9" emoji="🎸" hearts={4} onClose={onDone} />;
     case "shadow-scared":

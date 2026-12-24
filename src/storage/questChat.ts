@@ -13,6 +13,8 @@ export type ChatMessage = {
   seen?: boolean;
   /** Mine only: a clue, a question from words, news: such things do not tire him. */
   deed?: boolean;
+  /** Mine only: the golden words that luck told her. */
+  luck?: boolean;
   /** Theirs only: he has said goodbye and is away for a while. */
   bye?: boolean;
   /** Mine only: the last answer to it is a goodbye. */

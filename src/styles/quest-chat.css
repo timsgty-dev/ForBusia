@@ -150,8 +150,9 @@ a.ch-win:active { transform: scale(0.96); }
 .cs-about h1 { margin: 2px 88px 3px 0; font: 400 1.3rem/1.15 var(--title); overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(40, 15, 20, 0.6); }
 .cs-about small { font-size: 0.88rem; font-weight: 700; text-shadow: 0 1px 3px rgba(40, 15, 20, 0.6); }
 .qc .tg-hearts { display: flex; align-items: center; margin: 0; color: rgba(40, 14, 22, 0.45); font-size: 1.1rem; line-height: 1.2; }
-.qc .tg-hearts span { opacity: 1; }
-.qc .tg-hearts .is-full { color: #ffc2cb; }
+/* drawn, not typed: a phone may show ♥ as a red emoji, and then the empty ones look full */
+.qc .tg-hearts > span { width: 19px; height: 19px; font-size: 0; opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C5 15.5 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2.2 5 5 0 0 1 9.5 2.2c0 3.5-2.5 7-9.5 12z' fill='none' stroke='%23ffc2cb' stroke-opacity='.7' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+.qc .tg-hearts > .is-full { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C5 15.5 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2.2 5 5 0 0 1 9.5 2.2c0 3.5-2.5 7-9.5 12z' fill='%23ffc2cb' stroke='%23ffc2cb' stroke-width='1.8'/%3E%3C/svg%3E"); }
 .qc .tg-points { width: 44px; height: 6px; margin: 0 0 0 7px; border-radius: 3px; background: rgba(40, 14, 22, 0.45); }
 .qc .tg-points b { background: #ffc2cb; }
 /* a thought, with two bubbles leading to his head */
