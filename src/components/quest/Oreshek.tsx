@@ -111,12 +111,16 @@ type Step = "hint" | "asking" | "more" | "offended" | "madeUp";
 type HintsProps = {
   /** A nudge, almost the answer, the answer. */
   hints: readonly [string, string, string];
+  /** Called for him by a button: talks at once, and leaves when closed. */
+  onLeave?: () => void;
+  /** Where the task is done: he offers to take her there. */
+  go?: { href: string };
 };
 
-export function OreshekHints({ hints }: HintsProps) {
-  const [open, setOpen] = useState(false);
+export function OreshekHints({ hints, onLeave, go: way }: HintsProps) {
+  const [open, setOpen] = useState(Boolean(onLeave));
   const [step, setStep] = useState<Step>("hint");
-  const close = () => setOpen(false);
+  const close = () => (onLeave ? onLeave() : setOpen(false));
   const go = (text: string, next: Step): Answer => ({ text, onClick: () => setStep(next) });
 
   const steps: Record<Step, { mood: string; hint?: string; answers: Answer[] }> = {
@@ -126,7 +130,8 @@ export function OreshekHints({ hints }: HintsProps) {
     offended: { mood: t.offended, hint: hints[2], answers: [go(t.makeUp, "madeUp")] },
     madeUp: { mood: t.madeUp, hint: hints[2], answers: [] },
   };
-  const { mood, hint, answers } = steps[step];
+  const { mood, hint, answers: talk } = steps[step];
+  const answers = way ? [...talk, { text: t.take, onClick: () => (window.location.hash = way.href) }] : talk;
 
   return (
     <Frame

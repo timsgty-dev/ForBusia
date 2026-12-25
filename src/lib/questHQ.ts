@@ -1,4 +1,4 @@
-import { boss, coins, meetings, money, staffTalk, terms, treats, type TreatId } from "../config/questHQ";
+import { boss, meetings, money, staffTalk, terms, treats, type TreatId } from "../config/questHQ";
 import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
 import type { Evidence } from "../config/questIdeas";
 import { readGnome, writeGnome } from "../storage/questGnomes";
@@ -259,14 +259,11 @@ export const bossFound = () => readQuestDone().includes(boss.id);
 export const BOSS = "boss";
 
 /** Why the boss cannot take the important mission now; null when he can. */
-export const missionPrice = (hq: HQState) => money.mission - (hq.decor.includes("clock") ? 5 : 0);
-
 export function cannotMission(hq: HQState): string | null {
   if (!hq.boss) return `${boss.name} ещё не нанят`;
   if (dark(hq)) return "нет света";
   if (jobOf(hq, BOSS)) return "занят";
   if (onStrike(hq.boss.paidDay)) return "бастует: не плачено";
-  if (hq.money < missionPrice(hq)) return `нужно ${coins(missionPrice(hq))}`;
   return null;
 }
 
@@ -274,12 +271,13 @@ export function cannotMission(hq: HQState): string | null {
 export const mission = (clue: string) =>
   change((hq) => {
     if (cannotMission(hq) || hq.jobs.some((job) => job.clue === clue)) return false;
-    hq.money -= missionPrice(hq);
     const morning = new Date();
     // asked after midnight, it is ready this same morning
     if (morning.getHours() >= 5) morning.setDate(morning.getDate() + 1);
     morning.setHours(7, 0, 0, 0);
-    hq.jobs.push({ clue, by: BOSS, from: Date.now(), until: morning.getTime(), detailed: true });
+    // with the wall clock he does not put it off till morning
+    const until = hq.decor.includes("clock") ? Math.min(morning.getTime(), Date.now() + 6 * HOUR) : morning.getTime();
+    hq.jobs.push({ clue, by: BOSS, from: Date.now(), until, detailed: true });
   });
 
 export const readReport = (clue: string) =>

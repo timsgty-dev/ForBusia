@@ -12,6 +12,10 @@ export type FilmWords = { from: number; to: number; text: string; red?: boolean;
 export type FilmSpec = {
   label: string;
   closeLabel: string;
+  /** The second the film begins with, if it is a later part of its song; `sounds` begin with it too. */
+  start?: number;
+  /** Here everything stops until she presses; the film goes on from `resume`. */
+  hold?: { at: number; resume: number; button: string; hint: string };
   /** After this second nothing moves any more. */
   end: number;
   /** Every line is read by the narrator when its words appear. */
@@ -27,12 +31,15 @@ export type FilmSpec = {
    */
   words?: "ticket" | "ink" | "cinema";
   picture: () => Promise<{
-    draw: (c: CanvasRenderingContext2D, t: number, width: number, height: number) => void;
+    /** held — how many seconds the film has been waiting for her at `hold.at`. */
+    draw: (c: CanvasRenderingContext2D, t: number, width: number, height: number, held?: number) => void;
   }>;
   /** Seconds that are drawn once before the film starts, so that nothing stumbles later. */
   rehearse?: readonly number[];
   voices: () => Promise<(FilmLine | null)[]>;
   sounds: Recording;
+  /** How quiet the music becomes under a voice, if not as usual. */
+  musicUnderVoice?: number;
   /** `under` makes the levels quieter while the narrator speaks. */
   playMusic: (
     from: number,
@@ -68,13 +75,15 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [second, setSecond] = useState(0);
   const [film] = useState(given);
+  const [isHolding, setHolding] = useState(false);
+  const goOn = useRef(() => {});
 
   useEffect(() => silenceQuestMusic(), []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const c = canvas?.getContext("2d", { alpha: false });
-    const { end, lines } = film;
+    const { end, lines, start = 0, hold } = film;
     // a film that cannot be shown must not stop the story: its last button comes at once
     const giveUp = () => setSecond(end);
     if (!canvas || !c) {
@@ -87,7 +96,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
     let music: Playback | null = null;
     let sounds: Playback | null = null;
     /** Second of the film; `since` is when the clock was last set. */
-    let at = still ? end : 0;
+    let at = still ? end : start;
     let since = 0;
     let shown = -1;
     let soundsAsked = 0;
@@ -103,7 +112,9 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       canvas.width = Math.round(canvas.clientWidth * sharpness);
       canvas.height = Math.round(canvas.clientHeight * sharpness);
     };
-    const position = () => (music ? music.position() : at + (performance.now() - since) / 1000);
+    /** null — not come to it yet; then when it began to wait and how long it has waited. */
+    let waiting: { since: number; done: boolean; held: number } | null = null;
+    const position = () => (waiting && !waiting.done && hold ? hold.at : music ? music.position() : at + (performance.now() - since) / 1000);
     /** Where the music stands still, and since when: a phone call may silence it for good. */
     let stuckAt = -1;
     let stuckSince = 0;
@@ -114,7 +125,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
     const playMusic = async () => {
       if (still || at >= end) return;
       music = await film
-        .playMusic(at, isWanted, (levels) => under(levels, MUSIC_UNDER_VOICE))
+        .playMusic(at, isWanted, (levels) => under(levels, film.musicUnderVoice ?? MUSIC_UNDER_VOICE))
         .catch(() => null);
     };
     const playSounds = async () => {
@@ -123,7 +134,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       try {
         const buffer = await film.sounds.prepare();
         if (!isWanted() || asked !== soundsAsked) return;
-        sounds = playRecording(buffer, film.sounds.volume, position(), under([], SOUNDS_UNDER_VOICE));
+        sounds = playRecording(buffer, film.sounds.volume, position() - start, under([], SOUNDS_UNDER_VOICE).map(([second, level]) => [second - start, level] as const));
       } catch {
         // the film goes on with the music only
       }
@@ -159,8 +170,17 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
       const tick = () => {
         if (!alive) return;
         // the picture follows the music; without it, the usual clock
-        const current = Math.min(position(), end);
+        let current = Math.min(position(), end);
         const frameAt = performance.now();
+        if (hold && !waiting && !still && current >= hold.at) {
+          waiting = { since: frameAt, done: false, held: 0 };
+          current = hold.at;
+          music?.stop(0.25);
+          sounds?.stop(0.25);
+          music = null;
+          setHolding(true);
+        }
+        if (waiting && !waiting.done) waiting.held = (frameAt - waiting.since) / 1000;
         if (current !== stuckAt) {
           stuckAt = current;
           stuckSince = frameAt;
@@ -178,7 +198,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           fit();
         }
         try {
-          picture.draw(c, current, canvas.width, canvas.height);
+          picture.draw(c, current, canvas.width, canvas.height, waiting?.held);
         } catch {
           giveUp();
           return;
@@ -202,6 +222,10 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           music = null;
           return;
         }
+        if (waiting && !waiting.done) {
+          frame = requestAnimationFrame(tick);
+          return;
+        }
         void playMusic().then(() => {
           since = performance.now();
           if (!isWanted()) return;
@@ -209,9 +233,19 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           frame = requestAnimationFrame(tick);
         });
       };
+      goOn.current = () => {
+        if (!waiting || waiting.done || !hold) return;
+        setHolding(false);
+        waiting.done = true;
+        at = hold.resume;
+        since = performance.now();
+        void playMusic().then(() => {
+          if (isWanted()) void playSounds();
+        });
+      };
       const resize = () => {
         fit();
-        picture.draw(c, Math.min(shown / 10, end), canvas.width, canvas.height);
+        picture.draw(c, Math.min(shown / 10, end), canvas.width, canvas.height, waiting?.held);
       };
       document.addEventListener("visibilitychange", pause);
       window.addEventListener("resize", resize);
@@ -255,6 +289,12 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           </p>
         ) : null}
       </div>
+      {isHolding && film.hold ? (
+        <button type="button" className="pe-hold" onClick={() => goOn.current()}>
+          <small>{film.hold.hint}</small>
+          <span>{film.hold.button}</span>
+        </button>
+      ) : null}
       {second >= film.finishAt ? (
         <button type="button" className="market-button pe-finish" onClick={onFinish}>
           {film.finish}

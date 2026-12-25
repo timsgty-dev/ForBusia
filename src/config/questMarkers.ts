@@ -67,9 +67,9 @@ export const markerMeta: Record<MarkerKind, MarkerMeta> = {
     description: "Необязательно, но приятно.",
   },
   gnome: {
-    label: "Зелёный — гном",
-    // a side task like the others; his own colour (questGnomes.ts) is seen once he is found
-    color: "#30a46c",
+    label: "Бирюзовый — гном",
+    // the patina of the bronze gnomes of Wrocław; his own colour (questGnomes.ts) is seen once he is found
+    color: "#0f9d9a",
     badge: "?",
     sign: "Вместо метки сам гном, вопрос над колпаком",
     description: "Пока не найден, прячется в тумане своего района.",

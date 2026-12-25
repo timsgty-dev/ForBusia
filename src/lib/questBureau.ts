@@ -33,7 +33,7 @@ export const liftedDecrees = ({ lifted }: BureauState) => allDecrees.filter(({ i
 export function freeDistricts(): string[] | null {
   if (!isBureauOpen()) return null;
   const state = readBureau();
-  const back = departments.filter(({ id }) => state.signed.includes(id)).flatMap(({ office, districts = [] }) => [office, ...districts]);
+  const back = departments.filter(({ id }) => state.signed.includes(id)).flatMap(({ office, districts = [], also = [] }) => [office, ...districts, ...also]);
   return [...new Set([...(isMarketFree(state) ? ["old"] : []), ...state.won, ...back])];
 }
 
@@ -77,7 +77,7 @@ function isBossIn({ day }: Department): boolean {
 export type DepartmentStage = "closed" | "locked" | "work" | "wait" | "boss" | "gone";
 
 export function departmentStage(department: Department, state: BureauState): DepartmentStage {
-  if (!department.boss) return "closed";
+  if (!department.boss && !department.empty) return "closed";
   if (state.signed.includes(department.id)) return "gone";
   const before = departments[departments.indexOf(department) - 1];
   if (!isMarketFree(state) || (before && !state.signed.includes(before.id))) return "locked";
@@ -102,7 +102,7 @@ export function departmentStatus(department: Department, state: BureauState): st
   const t = questBureau.ui;
   const stage = departmentStage(department, state);
   const text = { closed: t.closed, locked: t.locked, work: t.count, wait: t.wait, boss: t.ready, gone: t.gone }[stage];
-  return text.replace("{hours}", department.hours).replace("{free}", String(freeOf(department))).replace("{need}", String(department.need));
+  return ((stage === "wait" && department.empty?.wait) || text).replace("{hours}", department.hours).replace("{free}", String(freeOf(department))).replace("{need}", String(department.need));
 }
 
 export const isMarketFree = ({ lifted }: BureauState) => lifted.includes(questBureau.start.decree.id);
@@ -114,13 +114,20 @@ export const currentDepartment = (state: BureauState) =>
 /** Beaten, but the game with pan Ned after it is not played yet. */
 export const nedWaits = (state: BureauState) => departments.find(({ id }) => state.signed.includes(id) && !state.ned.includes(id));
 
+/** All five are beaten and their puzzles solved: the game for a question is on, until she has asked. */
+export const questionWaits = (state: BureauState) => state.asked < 0 && !nedWaits(state) && departments.every(({ id }) => state.signed.includes(id));
+
 /** Which department holds a district; undefined while that one is not made yet. */
 export const holderOf = (district: string) =>
   departments.find(({ boss, office, districts = [] }) => boss && (office === district || districts.includes(district)));
 
+const hourThere = () => new Date(Date.now() + getZoneOffsetMs(Date.now(), appConfig.timeZone)).getUTCHours();
+
+export const isBeforeNed = () => hourThere() < questNed.hours.from;
+
 /** Pan Ned is on his bench: every day till five sharp. */
 export function isNedHere(): boolean {
-  const hour = new Date(Date.now() + getZoneOffsetMs(Date.now(), appConfig.timeZone)).getUTCHours();
+  const hour = hourThere();
   return hour >= questNed.hours.from && hour < questNed.hours.till;
 }
 

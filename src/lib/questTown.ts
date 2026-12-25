@@ -57,7 +57,7 @@ export const closeTown = () =>
   change((hq) => {
     if (townStage(hq) !== "outcome") return false;
     hq.money += rewardNow(hq);
-    hq.town = { index: hq.town.index + 1 };
+    hq.town = { index: hq.town.index + 1, closed: today() };
   });
 
 export const buyDecor = (id: DecorId) =>

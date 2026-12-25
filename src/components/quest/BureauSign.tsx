@@ -15,7 +15,7 @@ export const Hidden = () => (
 );
 
 /** The paper about the end of a department: she draws her signature, then the head signs, too. */
-export function BureauPaper({ paper, signed, sign, onSign }: { paper: string[]; signed: boolean; /** Her signature of that day. */ sign?: string; onSign: (sign: string) => void }) {
+export function BureauPaper({ she, absent, paper, signed, sign, onSign }: { she?: boolean; /** Nobody signs for the head: this is stamped there instead. */ absent?: string; paper: string[]; signed: boolean; /** Her signature of that day. */ sign?: string; onSign: (sign: string) => void }) {
   const [lines, setLines] = useState<string[]>([]);
   const [length, setLength] = useState(0);
   const last = useRef<[number, number] | null>(null);
@@ -53,9 +53,9 @@ export function BureauPaper({ paper, signed, sign, onSign }: { paper: string[]; 
       </ol>
       <div className="bu-signs">
         <p>
-          <Hidden />
-          {signed ? <svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 28C20 2 26 4 24 24S40 8 48 14s-8 20 4 14 12-18 20-10 2 14 14 6 14-8 26-8" /></svg> : null}
-          <small>{t.head}</small>
+          {absent ? signed ? <b className="bu-absent">{absent}</b> : <span className="bu-blank" /> : <Hidden />}
+          {signed && !absent ? <svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 28C20 2 26 4 24 24S40 8 48 14s-8 20 4 14 12-18 20-10 2 14 14 6 14-8 26-8" /></svg> : null}
+          <small>{she ? t.headShe : t.head}</small>
         </p>
         {signed ? (
           <>

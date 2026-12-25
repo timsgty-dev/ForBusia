@@ -2,12 +2,15 @@ import { useState } from "react";
 import { questBureau, departments } from "../../config/questBureau";
 import { bureauLessons } from "../../config/questBureauSchool";
 import { gnomeFriends } from "../../config/questGnomes";
+import { bones, dossiers } from "../../config/questDossier";
+import { noTable } from "../../lib/nedTable";
+import { NED_LEAVES } from "./BureauNed";
 import { gnomeTraits, raidEvents, raidRules } from "../../config/questRaids";
 import { isWelcomeSeen, resetWelcome } from "../../lib/bureauWelcome";
 import { isClockMoved } from "../../lib/authorClock";
 import { sideTimes } from "../../lib/authorDates";
 import { activeRaids, matchOf, newRaidDay, raidGnomes, raidScore, raidsLeft, skipHour, startScore, tripsLeft } from "../../lib/bureauRaids";
-import { departmentStatus, districtStatus } from "../../lib/questBureau";
+import { currentDepartment, departmentStatus, districtStatus } from "../../lib/questBureau";
 import { bureauDays, bureauStep, bureauSteps, dressGnomes, openBureau, prepareBureau } from "../../lib/questMoments";
 import { readHQ } from "../../storage/questHQ";
 import { readBureau, writeBureau, type BureauState } from "../../storage/questBureau";
@@ -21,6 +24,7 @@ const parts = [
   ["Вылазки", "raids"],
   ["Гномы", "gnomes"],
   ["Отделы", "departments"],
+  ["Пан Нед", "ned"],
   ["Обучение", "school"],
   ["Дни", "days"],
 ] as const;
@@ -63,6 +67,24 @@ export function AuthorBureau({ attempt, launch, onDirty }: Props) {
         if (changed) writeBureau(changed);
         setState(readBureau());
         onDirty();
+      }),
+    );
+  const now = currentDepartment(state);
+  const dossier = now && dossiers[now.id];
+  /** Six districts free and the ordinary bans down: only the head's own is left. */
+  const toCourt = () =>
+    attempt(
+      openBureau(`/quest/buro/${now!.id}`).then(() => {
+        const was = readBureau();
+        const his = now!.boss!.decree.id;
+        writeBureau({
+          won: [...new Set([...was.won, ...(now!.districts ?? []).slice(0, now!.need)])],
+          lifted: [...new Set([...was.lifted.filter((id) => id !== his), questBureau.start.decree.id, ...now!.decrees.map(({ id }) => id)])],
+          court: { ...was.court, [now!.id]: 0 },
+          strikes: 0,
+          pauseTill: 0,
+        });
+        window.location.reload();
       }),
     );
   const rig = (part: BureauState["rig"]) => tweak((now) => ({ rig: { ...now.rig, ...part } }));
@@ -266,6 +288,65 @@ export function AuthorBureau({ attempt, launch, onDirty }: Props) {
               </div>
             </Part>
           ))}
+        </>
+      ) : null}
+      {part === "ned" ? (
+        <>
+          <Part title="Костяшки в кармане" note="Тратятся в районе (переиграть, лишняя вылазка) и в кабинете (перерыв).">
+            <Choice options={Array.from({ length: bones.max + 1 }, (_, n) => [String(n), n])} value={state.bones} onPick={(n) => tweak(() => ({ bones: n }))} />
+          </Part>
+          <Part title="Партия на вопрос" note="Финал после всех пяти отделов. Кнопка подписывает все акты и открывает лавку; сидеть можно с 8 до 17.">
+            <div className="author-chips">
+              <button
+                type="button"
+                onClick={() => {
+                  const all = departments.map(({ id }) => id);
+                  tweak((was) => ({ lifted: [...new Set([...was.lifted, questBureau.start.decree.id])], signed: all, ned: all, asked: -1, table: noTable }));
+                  void attempt(openBureau("/quest/buro/ned"));
+                }}
+              >
+                Показать партию на вопрос
+              </button>
+            </div>
+          </Part>
+          <Part title="Партия на лавке" note="Доска лежит между визитами. Пять ходов в день, с 8 до 17.">
+            <div className="author-chips">
+              <button type="button" onClick={() => tweak(() => ({ table: noTable }))}>
+                Новая сдача
+              </button>
+              <button type="button" onClick={() => tweak((was) => ({ table: { ...was.table, day: 0, moves: 0 } }))}>
+                Вернуть ходы на сегодня
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.setItem(NED_LEAVES, "1");
+                  void attempt(openBureau("/quest/buro/ned"));
+                }}
+              >
+                Посмотреть уход в пять
+              </button>
+            </div>
+          </Part>
+          {now && dossier ? (
+            <Part title={`Досье: ${now.title}`} note="Сколько листков рассказано. Когда кабинет открыт (и при раннем доступе), видны все пять.">
+              <Choice options={[0, ...dossier.pages.map((_, i) => i + 1)].map((n) => [String(n), n])} value={state.pages[now.id] ?? 0} onPick={(n) => tweak((was) => ({ pages: { ...was.pages, [now.id]: n } }))} />
+              <div className="author-chips">
+                <button type="button" onClick={() => tweak(() => ({ visit: 0 }))}>
+                  Можно посидеть ещё раз
+                </button>
+                <button type="button" onClick={() => attempt(openBureau("/quest/buro/ned"))}>
+                  Открыть скамейку
+                </button>
+                <button type="button" onClick={toCourt}>
+                  К отговоркам начальника
+                </button>
+              </div>
+              <p className="author-hint">«К отговоркам»: на странице отдела нажми «Войти в кабинет».</p>
+            </Part>
+          ) : (
+            <p className="author-hint">Сейчас нет открытого отдела с досье.</p>
+          )}
         </>
       ) : null}
       {part === "school" ? (

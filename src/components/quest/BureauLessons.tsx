@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { departments, questBureau } from "../../config/questBureau";
 import { bureauLessons, bureauMemo, bureauQuiz, bureauSchoolTexts as T, bureauWorld as W } from "../../config/questBureauSchool";
+import { dossierTexts } from "../../config/questDossier";
 import { questNed } from "../../config/questNed";
 import { raidRules as r, raidTexts, tripRules } from "../../config/questRaids";
 import { useTicker } from "../../hooks/useTicker";
@@ -10,8 +11,10 @@ import { isNedHere } from "../../lib/questBureau";
 import { formatLeft } from "../../lib/questStatus";
 import { sfxOops, sfxRip, sfxRustle, sfxSelect, sfxSuccess, sfxTick } from "../../lib/sfx";
 import { BanPaper } from "./BureauBan";
+import { Card, Pocket } from "./BureauDossier";
 import { DistrictsMap } from "./BureauMap";
-import { Bench, Bone } from "./BureauNed";
+import { Bone } from "./Bone";
+import { Bench, NedHead } from "./NedFigure";
 import { Answer, Dock, GnomeCard, NoSign, Problem, RoadView, ScaleBar, Shots, type Look } from "./BureauRaid";
 import { RaidArt } from "./BureauRaidArt";
 import { CabinetScene, OfficeScene } from "./BureauScenes";
@@ -53,11 +56,14 @@ type Scene = {
   ban: number;
   sign: string | null;
   bone: boolean;
+  /** She has sat down; the head's excuse is broken. */
+  sat: boolean;
+  argued: boolean;
 };
 
 const plain: Scene = {
   view: "pond", lifted: 0, missed: null, opened: false, choosing: false, gnome: null, picks: [], problem: false, reading: false,
-  started: false, walked: false, shots: 0, error: null, today: false, ban: 0, sign: null, bone: false,
+  started: false, walked: false, shots: 0, error: null, today: false, ban: 0, sign: null, bone: false, sat: false, argued: false,
 };
 
 /** Every lesson starts from its own place, so any of them can be taken alone. */
@@ -117,25 +123,7 @@ function NedPortrait() {
         <path d="M27 57l-6 5 6 8 2-3 5 14zM45 57l6 5-6 8-2-3-5 14z" fill="#80858f" />
         <circle cx="30" cy="80" r="2.200" fill="#e98a2b" />
         <path d="M30 50h12v9q-6 6-12 0z" fill="#d9b091" />
-        {/* the head */}
-        <ellipse cx="19.500" cy="37" rx="3" ry="5" fill="#e2b898" /><ellipse cx="52.500" cy="37" rx="3" ry="5" fill="#e2b898" />
-        <path d="M20 33C20 18 28 13 36 13s16 5 16 20c0 13-7 23-16 23S20 46 20 33z" fill="#ecc9ab" />
-        <path d="M46 16c5 4 6 10 6 17 0 13-7 23-16 23 9-5 13-18 10-40z" fill="#dfb795" opacity=".7" />
-        <path d="M18 33C14 12 26 5 37 6c13 0 20 9 17 27-2-7-4-12-9-14-9 1-17 0-21 4-3 3-4 6-6 10z" fill="#eef0f2" />
-        <path d="M24 17q8-7 18-5M21 25q3-6 8-7M50 21q-2-5-7-8" fill="none" stroke="#cdd2d8" strokeWidth="1.500" strokeLinecap="round" />
-        <path d="M29 24.500q7-2 14 0M31 27.500q5-1.300 10 0" fill="none" stroke="#d3a685" strokeWidth="1" strokeLinecap="round" />
-        <path d="M24 32q4.500-4 9-.500M39 31.500q4.500-3.500 9 .500" fill="none" stroke="#c7ccd2" strokeWidth="3" strokeLinecap="round" />
-        <g className="bs-eyes">
-          <path d="M25.500 37q3.500-2.600 7 0-3.500 2-7 0zM39.500 37q3.500-2.600 7 0-3.500 2-7 0z" fill="#fff" />
-          <circle cx="29.200" cy="36.800" r="1.600" fill="#3f5a6b" /><circle cx="43.200" cy="36.800" r="1.600" fill="#3f5a6b" />
-          <path d="M25 37q4-3.200 8 0M39 37q4-3.200 8 0" fill="none" stroke="#5a463b" strokeWidth="1.300" strokeLinecap="round" />
-        </g>
-        <path d="M26 41q3 1.600 6 0M40 41q3 1.600 6 0M23 38l-2.500-1.500M23.500 40.500l-2 .500M49 38l2.500-1.500M48.500 40.500l2 .500" fill="none" stroke="#c99a78" strokeWidth="1" strokeLinecap="round" />
-        <path d="M36 35q-4.500 8 .500 8.500" fill="none" stroke="#c08e6c" strokeWidth="1.500" strokeLinecap="round" />
-        <ellipse cx="25.500" cy="44" rx="3" ry="2" fill="#e2a587" opacity=".6" /><ellipse cx="46.500" cy="44" rx="3" ry="2" fill="#e2a587" opacity=".6" />
-        <path d="M31 50q5 3.500 10 0" fill="none" stroke="#a86a55" strokeWidth="1.800" strokeLinecap="round" />
-        <path d="M36 45q-5-2.500-10 3 5 2.500 10-.500 5 3 10 .500-5-5.500-10-3z" fill="#eef0f2" />
-        <path d="M29 48q3-1 6-1.500M43 48q-3-1-6-1.500" fill="none" stroke="#cdd2d8" strokeWidth="1" />
+        <NedHead />
       </g>
     </svg>
   );
@@ -319,6 +307,14 @@ function Practice({ id, onDone }: { id: string; onDone: () => void }) {
       case "sign":
         sfxSuccess();
         change({ sign: drawing ?? W.cabinet.sign });
+        break;
+      case "sit":
+        sfxSuccess();
+        change({ sat: true });
+        break;
+      case "card":
+        sfxSuccess();
+        change({ argued: true });
         break;
       case "bench":
         change({ view: "bench" });
@@ -520,7 +516,17 @@ function Practice({ id, onDone }: { id: string; onDone: () => void }) {
                     <BanPaper decree={decrees[scene.ban]} lifted={scene.lifted > scene.ban} missed={scene.missed} act={wordAct} />
                   </>
                 )}
-                {scene.lifted === decrees.length ? (
+                {scene.lifted === decrees.length && !scene.argued && wanted[0] === "card:0" ? (
+                  <>
+                    <p className="bu-says"><b><Hidden /></b>{W.cabinet.excuse}</p>
+                    <ul className="bu-hand">
+                      {W.cabinet.cards.map((card, i) => (
+                        <li key={card}><button type="button" {...act(`card:${i}`)}>{card}</button></li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {scene.lifted === decrees.length && (scene.argued || wanted[0] !== "card:0") ? (
                   <>
                     {scene.sign === null ? <p className="bu-tells">{decrees[1].won}</p> : W.cabinet.after.map(({ who, text }) => (
                       <p key={text} className={who ? "bu-says" : "bu-tells"}>{who ? <b><Hidden /></b> : null}{text}</p>
@@ -548,7 +554,14 @@ function Practice({ id, onDone }: { id: string; onDone: () => void }) {
             {view === "bench" ? (
               <>
                 <Bench here={isNedHere()} />
-                {wanted[0] === "bone:0" || scene.bone ? (
+                {wanted[0] === "sit" ? (
+                  <button type="button" className="tr-button" {...act("sit")}>{dossierTexts.sit}</button>
+                ) : scene.sat && wanted[0] !== "bone:0" && !scene.bone ? (
+                  <>
+                    <Pocket n={1} fresh />
+                    <div className="bu-folder"><div className="bu-folder-inside"><ol><Card n={0} text={W.page} fresh /></ol></div></div>
+                  </>
+                ) : wanted[0] === "bone:0" || scene.bone ? (
                   <>
                     <div className="bu-bones is-line">
                       <Bone a={W.bones.line[0]} b={W.bones.line[1]} />

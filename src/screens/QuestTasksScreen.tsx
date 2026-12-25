@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from "react";
-import { MainTaskBanner } from "../components/quest/MainTaskBanner";
+import { useState } from "react";
+import { Notebook, type NoteTask } from "../components/quest/Notebook";
 import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { QuestPinIcon } from "../components/quest/QuestPin";
@@ -19,6 +19,10 @@ import { boss } from "../config/questHQ";
 import { readHQ } from "../storage/questHQ";
 import { marketPlaces, questMarket } from "../config/questMarket";
 import { markerMeta, type MarkerKind } from "../config/questMarkers";
+import { wantsErrand } from "../lib/gnomeTrust";
+import { dailyList, takePay } from "../lib/questDaily";
+import { readNit } from "../lib/questNit";
+import { notebookHints } from "../lib/questNotebookHints";
 import { questPaper, rubrics } from "../config/questPaper";
 import { DRIVER_ID, questTram } from "../config/questTram";
 import { bakingSteps, questYadviga, YADVIGA_ID } from "../config/questYadviga";
@@ -48,7 +52,6 @@ import { readYadviga } from "../storage/questYadviga";
 import { openPupils, pupilSkills } from "../lib/questPupils";
 import { readPupil } from "../storage/questPupils";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
-import "../styles/quest-tasks.css";
 
 type CaseTask = {
   /** Its own importance, when not the one of the section. */
@@ -469,7 +472,9 @@ function sideTasks(): CaseTask[] {
           text: done
             ? "Поручение выполнено."
             : met
-              ? "Найден. Поговори с ним в чате, у него есть просьба."
+              ? wantsErrand(readGnome(friend.id))
+                ? "Найден. Поговори с ним в чате, у него есть просьба."
+                : "Найден. Подружись с ним в чате."
               : `${friend.district}, остановка ${friend.stop}. Гном ${friend.polish}.`,
           done,
           again: true,
@@ -499,51 +504,19 @@ function sideTasks(): CaseTask[] {
 }
 
 /** The colours of importance are the same as on the map: see config/questMarkers. */
-function TaskRows({ tasks, kind }: { tasks: CaseTask[]; kind: MarkerKind }) {
-  return (
-    <ul className="task-rows">
-      {tasks.map((task) => {
-        const marker = markerMeta[task.locked ? "locked" : kind === "side" ? (task.kind ?? kind) : kind];
-        const opens = task.done ? task.again : !task.locked;
-        const row = (
-          <>
-            <i aria-hidden="true">{task.done ? "✓" : task.locked ? "🔒" : task.emoji}</i>
-            <span>
-              <strong>{task.title}</strong>
-              {task.text}
-              {kind === "urgent" && task.msLeft ? (
-                <em>
-                  {marker.badge} Осталось {formatLeft(task.msLeft)}
-                </em>
-              ) : null}
-            </span>
-            {opens ? <b aria-hidden="true">›</b> : null}
-          </>
-        );
-        return (
-          <li
-            key={task.id}
-            className={task.done ? "is-done" : task.locked ? "is-locked" : undefined}
-            style={{ "--kind": marker.color } as CSSProperties}
-          >
-            {opens ? (
-              <a className="task-row" href={task.go.href}>
-                {row}
-              </a>
-            ) : (
-              <div className="task-row">{row}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+const marked = (tasks: CaseTask[], kind: MarkerKind): NoteTask[] =>
+  tasks.map((task) => ({
+    ...task,
+    mark: kind === "side" ? (task.kind ?? kind) : kind,
+    hints: notebookHints(task.id),
+    msLeft: kind === "urgent" ? task.msLeft : null,
+  }));
 
-/** The main task stays on top; below it what comes next, the side tasks and what is done. */
+/** The notebook: the main task, what else is open, the chapters behind and the finds. */
 function PrologueTasks() {
   // a chapter opens by the clock, also on an open screen
   useTicker(15_000);
+  const [, setPaid] = useState(0);
   const { photos, step } = readCase();
   const shots = questCase.shots.map((shot): CaseTask => ({
     id: shot.id,
@@ -564,13 +537,33 @@ function PrologueTasks() {
   const current = main.find((task) => !task.done && !task.locked);
   const chapter =
     chapters.find(({ tasks }) => current && tasks.includes(current)) ?? chapters[chapters.length - 1];
+  // read once an opening: the marks «новое» stay while she looks
+  const [nit] = useState(() => readNit(chapters.indexOf(chapter)));
   const next = main.filter((task) => !task.done && task !== current);
   const side = sideTasks();
-  const urgent = side.filter((task) => !task.done && task.msLeft);
-  const secret = side.filter((task) => !task.done && task.secret);
-  const sideLeft = side.filter((task) => !task.done && !task.msLeft && !task.secret);
-  const sideDone = side.filter((task) => task.done);
-  const done = [...main.filter((task) => task.done).reverse(), ...sideDone];
+  const left = side.filter((task) => !task.done);
+  const isGnome = (task: CaseTask) => gnomeFriends.some((friend) => friend.id === task.id);
+
+  const found = readQuestDone();
+  const gnomes = readMarket().told
+    ? gnomeFriends.map((friend) => {
+        const has = found.includes(friend.id);
+        return {
+          id: friend.id,
+          emoji: friend.emoji,
+          title: has ? friend.title : "Кто-то в колпаке",
+          text: has ? friend.district : "Ещё прячется",
+          has,
+        };
+      })
+    : [];
+  const skills = pupilSkills().map(({ pupil, open, has }) => ({
+    id: pupil.id,
+    emoji: pupil.skill.emoji,
+    title: has ? pupil.skill.title : "Пока не умеешь",
+    text: has ? pupil.skill.text : open ? `Научит ${pupil.name}, лицей № 14` : "Скоро",
+    has,
+  }));
 
   return (
     <section className="quest-page is-tasks" aria-labelledby="tasks-title">
@@ -579,117 +572,44 @@ function PrologueTasks() {
           ←
         </a>
         <h1 id="tasks-title" className="tg-header-title">
-          Список задач
+          Блокнот дела
         </h1>
         {/* keeps the title in the middle */}
         <span className="tg-header-count" aria-hidden="true" />
       </header>
 
-      <MainTaskBanner
-        title={current?.title ?? questCase.tasksNext.title}
-        text={current?.text ?? questCase.tasksNext.text}
-        go={current?.go}
-        chapter={chapter.title}
-        done={chapter.tasks.filter((task) => task.done).length}
-        total={chapter.tasks.length}
+      <Notebook
+        current={current && marked([current], "main")[0]}
+        nit={nit}
+        chapter={{
+          index: chapters.indexOf(chapter),
+          title: chapter.title,
+          steps: marked(chapter.tasks, "main"),
+        }}
+        groups={[
+          { title: "Горит", note: "Успей, пока не догорела свеча.", tasks: marked(left.filter((task) => task.msLeft), "urgent") },
+          { title: "Секретное", note: "Это видят не все.", tasks: marked(left.filter((task) => task.secret), "secret") },
+          { title: "Дальше по делу", note: "Двигает историю вперёд.", tasks: marked(next, "main") },
+          { title: gnomeTexts.tasksTitle, note: "Не обязательно, но приятно.", tasks: marked(left.filter((task) => !task.msLeft && !task.secret && !isGnome(task)), "side") },
+        ]}
+        gnomeTasks={marked(left.filter(isGnome), "gnome")}
+        gnomes={gnomes}
+        daily={dailyList()}
+        onPay={(id) => {
+          takePay(id);
+          setPaid((n) => n + 1);
+        }}
+        contents={questChapters.map(({ label, name }, i) => ({
+          label,
+          // a chapter is named only once it is open
+          name: chapters[i] ? name : undefined,
+          tasks: chapters[i] ? marked(chapters[i].tasks, "archive") : [],
+        }))}
+        sideDone={marked(side.filter((task) => task.done), "archive")}
+        finds={[{ title: "Навыки", items: skills }]}
       />
-
-      <div className="task-scroll">
-        {urgent.length ? (
-          <>
-            <h2>Ограничено по времени</h2>
-            <TaskRows tasks={urgent} kind="urgent" />
-          </>
-        ) : null}
-        {secret.length ? (
-          <>
-            <h2>Секретное задание</h2>
-            <TaskRows tasks={secret} kind="secret" />
-          </>
-        ) : null}
-        {next.length ? (
-          <>
-            <h2>Дальше</h2>
-            <TaskRows tasks={next} kind="main" />
-          </>
-        ) : null}
-        {sideLeft.length ? (
-          <>
-            <h2>
-              {gnomeTexts.tasksTitle}
-              <span>
-                {sideDone.length} из {side.length - urgent.length - secret.length}
-              </span>
-            </h2>
-            <TaskRows tasks={sideLeft} kind="side" />
-          </>
-        ) : null}
-        <Skills />
-        <Contents chapters={chapters} current={chapter} />
-        {done.length ? (
-          <details open={!next.length && !sideLeft.length && !urgent.length && !secret.length}>
-            <summary>
-              Выполнено<span>{done.length}</span>
-            </summary>
-            <TaskRows tasks={done} kind="archive" />
-          </details>
-        ) : null}
-      </div>
       <QuestBottomBar active="questTasks" />
     </section>
-  );
-}
-
-/** The case as a book: opened chapters by name, the rest only as dots under a lock. */
-function Contents({ chapters, current }: { chapters: { title: string; tasks: CaseTask[] }[]; current: { title: string } }) {
-  return (
-    <>
-      <h2>
-        Оглавление дела
-        <span>
-          {chapters.length} из {questChapters.length}
-        </span>
-      </h2>
-      <ol className="task-contents">
-        {questChapters.map(({ label, name }, i) => {
-          const open = chapters[i];
-          const closed = !!open && open.tasks.every((task) => task.done);
-          const now = !!open && open.title === current.title && !closed;
-          return (
-            <li key={label} className={now ? "is-now" : closed ? "is-done" : open ? undefined : "is-locked"}>
-              <small>{label}</small>
-              <strong>{open ? `«${name}»` : "· · ·"}</strong>
-              <i aria-hidden="true">{closed ? "✓" : now ? "●" : open ? "" : "🔒"}</i>
-            </li>
-          );
-        })}
-      </ol>
-    </>
-  );
-}
-
-/** What the pupils have taught her: one slot each, blank until the lesson is done. */
-function Skills() {
-  const skills = pupilSkills();
-  if (!skills.length) return null;
-  return (
-    <>
-      <h2>
-        Навыки
-        <span>
-          {skills.filter((s) => s.has).length} из {skills.length}
-        </span>
-      </h2>
-      <ul className="task-skills">
-        {skills.map(({ pupil, open, has }) => (
-          <li key={pupil.id} className={has ? "is-had" : undefined}>
-            <span aria-hidden="true">{has ? pupil.skill.emoji : "?"}</span>
-            <strong>{has ? pupil.skill.title : "Пока не умеешь"}</strong>
-            <small>{has ? pupil.skill.text : open ? `Научит ${pupil.name}, лицей № 14` : "Скоро"}</small>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
 

@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { lineScenes } from "./BureauRaidArtLines";
+import { quietScenes } from "./BureauRaidArtQuiet";
+import { foodScenes } from "./BureauRaidArtFood";
 
 /**
  * «Бюро Скуки»: the little picture over every district page. The same place twice: grey, with the
@@ -6,13 +9,13 @@ import type { ReactNode } from "react";
  * Everything stands on the ground: the origin of every figure is the point between its feet.
  */
 
-type Free = { free: boolean };
-type Point = [number, number];
+export type Free = { free: boolean };
+export type Point = [number, number];
 
-const INK = "#2c2f34";
-const PAPER = "#f7f6f1";
-const ORANGE = "#e98a2b";
-const RED = "#b3202c";
+export const INK = "#2c2f34";
+export const PAPER = "#f7f6f1";
+export const ORANGE = "#e98a2b";
+export const RED = "#b3202c";
 
 const GREY = {
   sky: "#b9bdc4", far: "#a3a8b0", near: "#8f949d", snow: "#dfe1e4", shade: "#c6cad0", wall: "#9a9fa8", wall2: "#858a93",
@@ -22,17 +25,17 @@ const WARM: typeof GREY = {
   sky: "#fbdcae", far: "#efb98f", near: "#dd9a77", snow: "#fdf5e8", shade: "#efdcc4", wall: "#e8a25f", wall2: "#cf7f4e",
   roof: "#9c4434", dark: "#5b4440", glass: "#ffe08a", trim: "#fff3d9", skin: "#f0c5a0", coat: "#4f6b8c", water: "#6fa9b8",
 };
-const tone = (free: boolean) => (free ? WARM : GREY);
+export const tone = (free: boolean) => (free ? WARM : GREY);
 
-const at = (x: number, y: number, s = 1, flip = false) => `translate(${x} ${y}) scale(${flip ? -s : s} ${s})`;
+export const at = (x: number, y: number, s = 1, flip = false) => `translate(${x} ${y}) scale(${flip ? -s : s} ${s})`;
 
 /* ---------- the place ---------- */
 
 const CITY = "M0 112V74h24V60h26v-8l8-12 8 12v22h28V56h34v18h22V62h30v12h26V50h10l7-16 7 16h10v24h30V60h34v14h20V54h28v14h18v44z";
-const TREES = "M0 112V88q14-12 28-3 16-14 34 0 18-10 36 2 20-12 40-1 22-12 42 1 18-11 38-1 20-12 42 0 18-10 36 1 20-11 40-1 12-7 24 0v26z";
+export const TREES = "M0 112V88q14-12 28-3 16-14 34 0 18-10 36 2 20-12 40-1 22-12 42 1 18-11 38-1 20-12 42 0 18-10 36 1 20-11 40-1 12-7 24 0v26z";
 
 /** Sky, the far line and the snow; the ground starts at y = 112. */
-function Place({ free, far = CITY, sun = [52, 34], children }: Free & { far?: string; sun?: Point; children: ReactNode }) {
+export function Place({ free, far = CITY, sun = [52, 34], children }: Free & { far?: string; sun?: Point; children: ReactNode }) {
   const c = tone(free);
   return (
     <>
@@ -49,12 +52,12 @@ function Place({ free, far = CITY, sun = [52, 34], children }: Free & { far?: st
   );
 }
 
-const Shadow = ({ x, y, r, free }: Free & { x: number; y: number; r: number }) => <ellipse cx={x} cy={y} rx={r} ry={Math.min(5, r / 5)} fill={tone(free).shade} />;
+export const Shadow = ({ x, y, r, free }: Free & { x: number; y: number; r: number }) => <ellipse cx={x} cy={y} rx={r} ry={Math.min(5, r / 5)} fill={tone(free).shade} />;
 
 type HouseProps = Free & { x: number; y: number; w: number; h: number; cols: number; rows: number; fill?: string; lit?: number[] };
 
 /** A block of flats; y is the ground, lit are the windows with somebody at home. */
-function House({ free, x, y, w, h, cols, rows, fill, lit = [] }: HouseProps) {
+export function House({ free, x, y, w, h, cols, rows, fill, lit = [] }: HouseProps) {
   const c = tone(free);
   const dx = w / cols;
   const dy = (h - 10) / rows;
@@ -78,7 +81,7 @@ function House({ free, x, y, w, h, cols, rows, fill, lit = [] }: HouseProps) {
 }
 
 /** The Bureau's round ban, no words; in a free district its blank side is out, with a smile in chalk. */
-function Ban({ x, y, free, r = 12, pole, children }: Free & { x: number; y: number; r?: number; pole?: number; children?: ReactNode }) {
+export function Ban({ x, y, free, r = 12, pole, children }: Free & { x: number; y: number; r?: number; pole?: number; children?: ReactNode }) {
   return (
     <g>
       {pole ? <path d={`M${x} ${y}V${pole}`} stroke={tone(free).dark} strokeWidth="3.4" /> : null}
@@ -95,7 +98,7 @@ function Ban({ x, y, free, r = 12, pole, children }: Free & { x: number; y: numb
   );
 }
 
-const Note = ({ x, y, fill, s = 1 }: { x: number; y: number; fill: string; s?: number }) => (
+export const Note = ({ x, y, fill, s = 1 }: { x: number; y: number; fill: string; s?: number }) => (
   <g transform={at(x, y, s)} fill={fill}>
     <ellipse cx="-3" cy="5" rx="3.6" ry="2.8" transform="rotate(-18 -3 5)" />
     <path d="M-.8 5V-8q7 1 7 7-2-4-5-4v10z" />
@@ -108,7 +111,7 @@ type Mood = "strict" | "sad" | "bored" | "glad" | "sing";
 type Hat = "bowler" | "pom";
 
 /** A head; the origin is under the chin. */
-function Head({ free, mood, hat = "bowler", hatFill }: Free & { mood: Mood; hat?: Hat; hatFill?: string }) {
+export function Head({ free, mood, hat = "bowler", hatFill }: Free & { mood: Mood; hat?: Hat; hatFill?: string }) {
   const c = tone(free);
   const happy = mood === "glad" || mood === "sing";
   return (
@@ -153,7 +156,7 @@ function Head({ free, mood, hat = "bowler", hatFill }: Free & { mood: Mood; hat?
 type ManProps = Free & { x: number; y: number; s?: number; flip?: boolean; mood?: Mood; hat?: Hat; coat?: string; hatFill?: string; scarf?: string; tie?: string; left?: Point; right?: Point; children?: ReactNode };
 
 /** A small official in a bowler hat, or anybody in a woolly one. left and right are the hands. */
-function Man({ free, x, y, s = 1, flip, mood = "strict", hat, coat, hatFill, scarf, tie, left = [-13, -13], right = [13, -13], children }: ManProps) {
+export function Man({ free, x, y, s = 1, flip, mood = "strict", hat, coat, hatFill, scarf, tie, left = [-13, -13], right = [13, -13], children }: ManProps) {
   const c = tone(free);
   const cloth = coat ?? c.coat;
   const arm = ([hx, hy]: Point, side: number) => (
@@ -186,7 +189,7 @@ function Man({ free, x, y, s = 1, flip, mood = "strict", hat, coat, hatFill, sca
 }
 
 /** A dog looking right: sitting and waiting, or running. */
-function Dog({ x, y, s = 1, flip, fill, ear, run, howl, collar = INK }: { x: number; y: number; s?: number; flip?: boolean; fill: string; ear: string; run?: boolean; howl?: boolean; collar?: string }) {
+export function Dog({ x, y, s = 1, flip, fill, ear, run, howl, collar = INK }: { x: number; y: number; s?: number; flip?: boolean; fill: string; ear: string; run?: boolean; howl?: boolean; collar?: string }) {
   const head = (
     <g>
       <path d="M-6-3Q-7-13 2-13q6 0 7 5l8 1.4q2.4 3.6-1 5.6l-8 .6Q4 3-1 2z" fill={fill} />
@@ -1025,7 +1028,7 @@ const SCENES: Record<string, (props: Free) => ReactNode> = {
 
 /** The picture of a district, grey or free; nothing for a district without one. */
 export function RaidArt({ id, free }: { id: string; free: boolean }) {
-  const Scene = SCENES[id];
+  const Scene = SCENES[id] ?? lineScenes[id] ?? quietScenes[id] ?? foodScenes[id];
   if (!Scene) return null;
   return (
     <svg className="bu-art" viewBox="0 0 360 150" aria-hidden="true">

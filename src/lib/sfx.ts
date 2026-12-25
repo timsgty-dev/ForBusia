@@ -20,7 +20,8 @@ function wake(): AudioContext | null {
       return null;
     }
   }
-  if (ctx?.state === "suspended") void ctx.resume();
+  // not only "suspended": after a call or a locked screen iOS says "interrupted"
+  if (ctx && ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -1287,4 +1288,43 @@ export function sfxKitchenTimer() {
       tone(at, 3520, { peak: 0.06, attack: 0.002, length: 0.1 });
     }
   }
+}
+
+/* ---------- the bench by the river ---------- */
+
+/** A domino put down on wood. */
+export function sfxBone(delayS = 0) {
+  const r = ready();
+  if (!r) return;
+  const at = r.now + delayS;
+  hiss(at, { from: 2200, q: 5, peak: 0.22, length: 0.03 });
+  tone(at, 320, { type: "triangle", peak: 0.14, length: 0.06 });
+}
+
+/** Quiet water under the bench, and a duck now and then. Returns a stop function. */
+export function startRiver(): () => void {
+  const r = ready();
+  if (!r) return () => {};
+  const c = r.ctx;
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  src.loop = true;
+  const low = c.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 480;
+  const level = c.createGain();
+  level.gain.setValueAtTime(0, r.now);
+  level.gain.linearRampToValueAtTime(0.05, r.now + 2);
+  src.connect(low).connect(level).connect(r.out);
+  src.start(r.now);
+  const duck = window.setInterval(() => {
+    syllable(c.currentTime + 0.05, 420, 0.09, "a", 0.07, 300, 0.6);
+    syllable(c.currentTime + 0.2, 400, 0.11, "a", 0.05, 280, 0.6);
+  }, 13_000);
+  return () => {
+    window.clearInterval(duck);
+    level.gain.cancelScheduledValues(c.currentTime);
+    level.gain.setTargetAtTime(0, c.currentTime, 0.2);
+    src.stop(c.currentTime + 1);
+  };
 }

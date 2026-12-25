@@ -74,6 +74,36 @@ export function ScenaristFilm(props: ComponentProps<typeof Scenarist>) {
   );
 }
 
+const loadBureauFinal = () => import("./BureauFinalFilm");
+const loadLookRound = () => import("./BureauLookRound");
+export const preloadBureauFinal = ahead(() => Promise.all([loadBureauFinal().then((m) => m.prepareBureauFinal()), loadLookRound()]));
+const LookRound = lazy(() => loadLookRound().then((m) => ({ default: m.BureauLookRound })));
+const Hall = lazy(() => loadLookRound().then((m) => ({ default: m.BureauHall })));
+
+export function BureauLookRound(props: ComponentProps<typeof LookRound>) {
+  return (
+    <Suspense fallback={waiting}>
+      <LookRound {...props} />
+    </Suspense>
+  );
+}
+
+export const BureauHall = () => (
+  <Suspense fallback={null}>
+    <Hall />
+  </Suspense>
+);
+
+const BureauFinal = lazy(() => loadBureauFinal().then((m) => ({ default: m.BureauFinalFilm })));
+
+export function BureauFinalFilm(props: ComponentProps<typeof BureauFinal>) {
+  return (
+    <Suspense fallback={waiting}>
+      <BureauFinal {...props} />
+    </Suspense>
+  );
+}
+
 const loadGnomes = () => import("./GnomesFilm");
 export const preloadGnomesFilmCode = ahead(loadGnomes);
 const Gnomes = lazy(() => loadGnomes().then((m) => ({ default: m.GnomesFilm })));

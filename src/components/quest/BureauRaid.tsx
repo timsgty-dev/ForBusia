@@ -1,9 +1,11 @@
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cityLands, shortDistricts } from "../../config/questCity";
 import { gnomeFriends } from "../../config/questGnomes";
+import { dossierTexts as d } from "../../config/questDossier";
 import { gnomeTraits, raidDistricts, raidEvents, raidRules, raidTexts as t, tripPrompts, type RaidEvent, type RaidOption } from "../../config/questRaids";
 import { hrefFor } from "../../hooks/useRoute";
 import { useTicker } from "../../hooks/useTicker";
+import { canRedo, extraRaid, redo } from "../../lib/bureauBones";
 import {
   activeRaids, addPhoto, cannotGo, choose, clockOf, forgetRaid, hasProblem, matchOf, raidGnomes, raidScore, raidsLeft, scoreParts, startRaid, startTrip, tripsLeft,
 } from "../../lib/bureauRaids";
@@ -101,6 +103,15 @@ export function BureauRaid({ district, onSaved }: Props) {
           setReading(false);
         }}
         onAgain={() => act(forgetRaid(district))}
+        onRedo={
+          canRedo(district, state)
+            ? () => {
+                if (!act(redo(district))) return;
+                sfxRustle();
+                setReading(false);
+              }
+            : undefined
+        }
       />
     );
   } else if (status === "free") {
@@ -129,6 +140,9 @@ export function BureauRaid({ district, onSaved }: Props) {
           isOpen={status === "open"}
           onSend={(gnome) => {
             if (act(startRaid(district, gnome))) sfxRustle();
+          }}
+          onExtra={() => {
+            if (act(extraRaid())) sfxSuccess();
           }}
           onWon={() => {
             sfxSuccess();
@@ -261,10 +275,10 @@ export function Problem({ event, second, order, act, onPick }: { event: RaidEven
   );
 }
 
-type OnWayProps = { raid: Raid; reading: boolean; onPick: (pick: number) => void; onNext: () => void; onAgain: () => void };
+type OnWayProps = { raid: Raid; reading: boolean; onPick: (pick: number) => void; onNext: () => void; onAgain: () => void; onRedo?: () => void };
 
 /** Two hours in real time, with a problem after each of them. */
-function OnWay({ raid, reading, onPick, onNext, onAgain }: OnWayProps) {
+function OnWay({ raid, reading, onPick, onNext, onAgain, onRedo }: OnWayProps) {
   const { district, gnome: id, picks, events } = raid;
   const step = reading ? picks.length - 1 : picks.length;
   const event = raidEvents[events[step]];
@@ -277,8 +291,13 @@ function OnWay({ raid, reading, onPick, onNext, onAgain }: OnWayProps) {
         <h3>{raid.won ? t.won : t.lost}</h3>
         <Scale raid={raid} />
         <p className={raid.won ? "bu-win" : "bu-tells"}>{raid.won ? raidDistricts[district].back : matchOf(district, id) === "bad" ? t.lostBad : t.lostNote}</p>
+        {raid.won || !onRedo ? null : (
+          <button type="button" className="tr-button" onClick={onRedo}>
+            {d.redo}
+          </button>
+        )}
         {raid.won ? null : (
-          <button type="button" className="tr-button" onClick={onAgain}>
+          <button type="button" className={`tr-button${onRedo ? " is-quiet" : ""}`} onClick={onAgain}>
             {t.again}
           </button>
         )}
@@ -309,16 +328,21 @@ function OnWay({ raid, reading, onPick, onNext, onAgain }: OnWayProps) {
           {t.next}
         </button>
       ) : null}
+      {chosen && chosen.score < 0 && onRedo ? (
+        <button type="button" className="tr-button is-quiet" onClick={onRedo}>
+          {d.redo}
+        </button>
+      ) : null}
       <Scale raid={raid} />
     </div>
   );
 }
 
-type WaysProps = { district: string; state: BureauState; isOpen: boolean; onSend: (gnome: string) => void; onWon: () => void };
+type WaysProps = { district: string; state: BureauState; isOpen: boolean; onSend: (gnome: string) => void; onExtra: () => void; onWon: () => void };
 
 /** The two ways to free it, one at a time. */
-function Ways({ district, state, isOpen, onSend, onWon }: WaysProps) {
-  const [own, setOwn] = useState(() => !isOpen || !raidsLeft(state) || readTrip()?.district === district);
+function Ways({ district, state, isOpen, onSend, onExtra, onWon }: WaysProps) {
+  const [own, setOwn] = useState(() => !isOpen || (!raidsLeft(state) && !state.bones) || readTrip()?.district === district);
   return (
     <>
       <div className="bu-tabs" role="group" aria-label={t.howFree}>
@@ -329,7 +353,7 @@ function Ways({ district, state, isOpen, onSend, onWon }: WaysProps) {
           {t.trip.title}
         </button>
       </div>
-      {own ? <TripPart district={district} state={state} onWon={onWon} /> : <Send district={district} state={state} isOpen={isOpen} onSend={onSend} />}
+      {own ? <TripPart district={district} state={state} onWon={onWon} /> : <Send district={district} state={state} isOpen={isOpen} onSend={onSend} onExtra={onExtra} />}
     </>
   );
 }
@@ -366,13 +390,23 @@ export function Dock({ trait, rule, ...button }: ComponentProps<"button"> & { tr
   );
 }
 
-function Send({ district, state, isOpen, onSend }: Omit<WaysProps, "onWon">) {
+function Send({ district, state, isOpen, onSend, onExtra }: Omit<WaysProps, "onWon">) {
   const [picked, setPicked] = useState<string | null>(null);
   const gnomes = raidGnomes();
   const left = raidsLeft(state);
   const missing = gnomes.filter(({ found }) => !found);
   if (!isOpen) return <p className="bu-tells">{t.far}</p>;
-  if (!left) return <p className="bu-tells">{t.none}</p>;
+  if (!left)
+    return (
+      <section className="bu-part">
+        <p className="bu-tells">{t.none}</p>
+        {state.bones ? (
+          <button type="button" className="tr-button" onClick={onExtra}>
+            {d.extra}
+          </button>
+        ) : null}
+      </section>
+    );
   const ready = gnomes.filter(({ found }) => found).map((gnome) => ({ ...gnome, why: cannotGo(gnome.id, state) }));
   // those who can go stand first
   ready.sort((a, b) => Number(Boolean(a.why)) - Number(Boolean(b.why)));

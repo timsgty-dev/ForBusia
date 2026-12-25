@@ -35,6 +35,16 @@ function mayReload(): boolean {
   return true;
 }
 
+/** While a screen is still downloading; it shows itself only if that takes a moment. */
+export function Loading() {
+  return (
+    <div className="load-guard load-wait" role="status">
+      <span aria-hidden="true">🐾</span>
+      <p>Открываю…</p>
+    </div>
+  );
+}
+
 /** Instead of an empty page: says what is wrong and tries again. */
 export class LoadGuard extends Component<Props, State> {
   state: State = { failed: false, checking: false, offline: false };

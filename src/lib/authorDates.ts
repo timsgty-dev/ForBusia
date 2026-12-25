@@ -134,8 +134,8 @@ function appDates(): AuthorDate[] {
     });
   }
   const office = { hash: hash({ name: "questMap" }), needs: "chapter1" as const, side: true };
-  for (const { id, boss, day, title } of departments) {
-    if (boss) dates.push({ ...office, id: `bureau-${id}`, at: at(`${day}T00:00:00`), title: `${title}: кабинет открыт`, note: "Если свободны шесть районов. И каждую неделю в тот же день." });
+  for (const { id, boss, empty, day, title } of departments) {
+    if (boss || empty) dates.push({ ...office, id: `bureau-${id}`, at: at(`${day}T00:00:00`), title: `${title}: кабинет открыт`, note: empty ? "Районы не нужны: кабинет не заперт. И каждую неделю в тот же день." : "Если свободны шесть районов. И каждую неделю в тот же день." });
   }
   const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true, limited: true };
   dates.push(

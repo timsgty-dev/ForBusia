@@ -1,0 +1,25 @@
+/* she looks round the last office with a sparkler (components/quest/BureauLookRound.tsx) */
+.bl-screen { animation: none; background: #050608; }
+.bl-screen .pe-film { touch-action: none; cursor: none; }
+.bl-words { position: absolute; top: calc(66px + var(--safe-top)); left: 16px; right: 16px; display: grid; gap: 8px; max-width: 400px; margin: 0 auto; pointer-events: none; animation: bl-in 0.35s both; }
+.bl-screen .bu-says, .bl-screen .bu-tells { margin: 0; font-size: 1.06rem; line-height: 1.35; }
+.bl-screen .bu-tells { color: #fff6dc; text-align: center; text-shadow: 0 1px 8px #000, 0 0 20px #000; }
+.bl-screen .bu-says { background: #f6f4ec; color: #1b1e24; }
+.bl-screen .bu-says b { color: #b23c12; }
+.bl-foot { position: absolute; left: 16px; right: 16px; bottom: calc(16px + var(--safe-bottom)); display: grid; gap: 10px; max-width: 430px; margin: 0 auto; pointer-events: none; }
+.bl-count { display: flex; justify-content: center; align-items: center; gap: 7px; margin: 0; color: #fff6dc; text-shadow: 0 1px 8px #000; }
+.bl-count i { width: 11px; height: 11px; border: 2px solid #ffcf6a; border-radius: 50%; }
+.bl-count i.is-on { background: #ffcf6a; box-shadow: 0 0 10px #ffb347; }
+.bl-count span { margin-left: 4px; }
+.bl-screen .bl-go { width: 100%; margin: 0; background: #ff9a3c; color: #20140a; pointer-events: auto; }
+.bl-screen .bl-go.is-quiet { background: rgba(20, 22, 28, 0.78); color: #fff6dc; box-shadow: inset 0 0 0 1px rgba(255, 246, 220, 0.5); }
+/* only for the keyboard and for those who listen to the screen */
+.bl-things button { position: absolute; left: 16px; bottom: 150px; padding: 8px 14px; clip-path: inset(50%); }
+.bl-things button:focus-visible { clip-path: none; z-index: 2; }
+.bl-sheet { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 10px; box-sizing: border-box; width: 100%; max-width: 460px; max-height: 88%; margin: 0 auto; padding: 14px 16px calc(16px + var(--safe-bottom)); overflow-y: auto; animation: bl-up 0.5s 0.5s both cubic-bezier(0.2, 0.8, 0.3, 1); }
+.bl-sheet:has(.bu-paper) { padding-inline: 8px; animation-delay: 0s; }
+.bl-picture { aspect-ratio: 4 / 5; overflow: hidden; }
+.bl-after { display: block; width: 100%; aspect-ratio: 9 / 16; margin-top: -26%; }
+@keyframes bl-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes bl-up { from { opacity: 0; transform: translateY(60%); } }
+@media (prefers-reduced-motion: reduce) { .bl-words, .bl-sheet { animation: none; } }

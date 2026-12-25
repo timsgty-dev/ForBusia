@@ -12,7 +12,7 @@ import { getZoneOffsetMs } from "../time/warsaw";
 import { districtStatus } from "./questBureau";
 
 /** The number of the day in Wrocław. */
-const dayNow = () => Math.floor((Date.now() + getZoneOffsetMs(Date.now(), appConfig.timeZone)) / 86_400_000);
+export const dayNow = () => Math.floor((Date.now() + getZoneOffsetMs(Date.now(), appConfig.timeZone)) / 86_400_000);
 
 const usedToday = ({ day }: BureauState) => (day.n === dayNow() ? day : { n: dayNow(), raids: 0, trips: 0 });
 

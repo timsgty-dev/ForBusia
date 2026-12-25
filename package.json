@@ -9,7 +9,8 @@
     "build:gh": "tsc -b && vite build --base /ForBusia/",
     "preview": "vite preview --host",
     "check:radio": "node scripts/check-radio.mjs",
-    "check:chat": "node scripts/check-chat.mjs"
+    "check:chat": "node scripts/check-chat.mjs",
+    "check:ned": "node scripts/check-ned.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

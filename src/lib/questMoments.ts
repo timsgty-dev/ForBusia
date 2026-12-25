@@ -24,7 +24,7 @@ import { readBureau, resetBureau, writeBureau, type BureauState } from "../stora
 import { gnomeTraits } from "../config/questRaids";
 import { markWelcomeSeen, resetWelcome } from "./bureauWelcome";
 import { clearTrip } from "../storage/bureauTrip";
-import { departmentStage, isMarketFree } from "./questBureau";
+import { departmentStage, isMarketFree, freeOf } from "./questBureau";
 import { clueReadings, versions } from "../config/questTalk";
 import { readTalk, resetTalk, type TalkState } from "../storage/questTalk";
 import { talkStage, type TalkStage } from "./questTalk";
@@ -670,13 +670,37 @@ async function moveTalk(index: number) {
 
 /* ---------- the side quest: the Bureau ---------- */
 
-const [friday] = departments;
+const [friday, monday, wednesday, thursday, tuesday] = departments;
 const marketBan = questBureau.start.decree.id;
 const fridayDistricts = (friday.districts ?? []).slice(0, friday.need);
 const fridayBans = [...friday.decrees, friday.boss!.decree].map(({ id }) => id);
 const sixFree = { lifted: [marketBan], won: fridayDistricts };
 const allLifted = { ...sixFree, lifted: [marketBan, ...fridayBans] };
 const fridayHash = "/quest/buro/friday";
+/** The second department begins when the first is over and its game is played. */
+const fridayDone = { ...allLifted, signed: [friday.id], ned: [friday.id] };
+const mondayDistricts = (monday.districts ?? []).slice(0, monday.need);
+const mondayBans = [...monday.decrees, monday.boss!.decree].map(({ id }) => id);
+const mondayFree = { ...fridayDone, won: [...fridayDistricts, ...mondayDistricts] };
+const mondayLifted = { ...mondayFree, lifted: [...fridayDone.lifted, ...mondayBans] };
+const mondaySigned = { ...mondayLifted, signed: [friday.id, monday.id] };
+const mondayHash = "/quest/buro/monday";
+const mondayDone = { ...mondaySigned, ned: [friday.id, monday.id] };
+const wednesdayDistricts = (wednesday.districts ?? []).slice(0, wednesday.need);
+const wednesdayBans = [...wednesday.decrees, wednesday.boss!.decree].map(({ id }) => id);
+const wednesdayFree = { ...mondayDone, won: [...mondayDone.won, ...wednesdayDistricts] };
+const wednesdayLifted = { ...wednesdayFree, lifted: [...mondayDone.lifted, ...wednesdayBans] };
+const wednesdaySigned = { ...wednesdayLifted, signed: [friday.id, monday.id, wednesday.id] };
+const wednesdayHash = "/quest/buro/wednesday";
+const wednesdayDone = { ...wednesdaySigned, ned: [friday.id, monday.id, wednesday.id] };
+const thursdayDistricts = (thursday.districts ?? []).slice(0, thursday.need);
+const thursdayBans = [...thursday.decrees, thursday.boss!.decree].map(({ id }) => id);
+const thursdayFree = { ...wednesdayDone, won: [...wednesdayDone.won, ...thursdayDistricts] };
+const thursdayLifted = { ...thursdayFree, lifted: [...wednesdayDone.lifted, ...thursdayBans] };
+const thursdaySigned = { ...thursdayLifted, signed: [...wednesdayDone.signed, thursday.id] };
+const thursdayHash = "/quest/buro/thursday";
+const thursdayDone = { ...thursdaySigned, ned: [...wednesdayDone.ned, thursday.id] };
+const tuesdaySigned = { ...thursdayDone, signed: [...thursdayDone.signed, tuesday.id], films: ["storm", "freedom"] };
 
 export const bureauSteps: { title: string; hash: string; state: Partial<BureauState> }[] = [
   { title: "Всё закрыто, город серый", hash: "/quest/map", state: {} },
@@ -690,7 +714,25 @@ export const bureauSteps: { title: string; hash: string; state: Partial<BureauSt
   { title: "Шесть районов свободны, кабинет открыт", hash: fridayHash, state: sixFree },
   { title: "Все запреты сняты, пора подписывать", hash: fridayHash, state: allLifted },
   { title: "Отдел закрыт, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: { ...allLifted, signed: [friday.id] } },
-  { title: "Партия сыграна", hash: "/quest/map", state: { ...allLifted, signed: [friday.id], ned: [friday.id] } },
+  { title: "Партия сыграна", hash: "/quest/map", state: fridayDone },
+  { title: "Понедельник: районы ещё серые", hash: mondayHash, state: fridayDone },
+  { title: "Понедельник: шесть районов свободны, кабинет открыт", hash: mondayHash, state: mondayFree },
+  { title: "Понедельник: запреты сняты, пора подписывать", hash: mondayHash, state: mondayLifted },
+  { title: "Понедельник закрыт, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: mondaySigned },
+  { title: "Понедельник: партия сыграна", hash: "/quest/map", state: mondayDone },
+  { title: "Среда: районы ещё серые", hash: wednesdayHash, state: mondayDone },
+  { title: "Среда: шесть районов свободны, кабинет открыт", hash: wednesdayHash, state: wednesdayFree },
+  { title: "Среда: запреты сняты, пора подписывать", hash: wednesdayHash, state: wednesdayLifted },
+  { title: "Среда закрыта, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: wednesdaySigned },
+  { title: "Среда: партия сыграна", hash: "/quest/map", state: wednesdayDone },
+  { title: "Четверг: районы ещё серые", hash: thursdayHash, state: wednesdayDone },
+  { title: "Четверг: шесть районов свободны, кабинет открыт", hash: thursdayHash, state: thursdayFree },
+  { title: "Четверг: запреты сняты, пора подписывать", hash: thursdayHash, state: thursdayLifted },
+  { title: "Четверг закрыт, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: thursdaySigned },
+  { title: "Четверг: партия сыграна", hash: "/quest/map", state: thursdayDone },
+  { title: "Вторник: кабинет не заперт", hash: "/quest/buro/tuesday", state: thursdayDone },
+  { title: "Вторник закрыт, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: tuesdaySigned },
+  { title: "Вторник: партия сыграна", hash: "/quest/map", state: { ...tuesdaySigned, ned: [...thursdayDone.ned, tuesday.id] } },
 ];
 
 /** How far she has got: an index in bureauSteps, -1 before the Bureau. */
@@ -699,7 +741,29 @@ export function bureauStep(): number {
   if (!state.started) return -1;
   if (!isMarketFree(state)) return 0;
   const stage = departmentStage(friday, state);
-  if (stage === "gone") return state.ned.includes(friday.id) ? 7 : 6;
+  if (stage === "gone") {
+    if (!state.ned.includes(friday.id)) return 6;
+    const next = departmentStage(monday, state);
+    if (next === "gone") {
+      if (!state.ned.includes(monday.id)) return 11;
+      const third = departmentStage(wednesday, state);
+      if (third === "gone") {
+        if (!state.ned.includes(wednesday.id)) return 16;
+        const fourth = departmentStage(thursday, state);
+        if (fourth === "gone") {
+          if (!state.ned.includes(thursday.id)) return 21;
+          if (departmentStage(tuesday, state) !== "gone") return 23;
+          return state.ned.includes(tuesday.id) ? 25 : 24;
+        }
+        if (fourth !== "work") return thursdayBans.every((id) => state.lifted.includes(id)) ? 20 : 19;
+        return freeOf(thursday) ? 18 : 17;
+      }
+      if (third !== "work") return wednesdayBans.every((id) => state.lifted.includes(id)) ? 15 : 14;
+      return freeOf(wednesday) ? 13 : 12;
+    }
+    if (next !== "work") return mondayBans.every((id) => state.lifted.includes(id)) ? 10 : 9;
+    return freeOf(monday) ? 8 : 7;
+  }
   if (stage !== "work") return fridayBans.every((id) => state.lifted.includes(id)) ? 5 : 4;
   if (state.won.length >= friday.need! - 1) return 3;
   return state.raids.some(({ won }) => won === undefined) ? 2 : 1;
@@ -752,6 +816,10 @@ export const bureauDays: { day: string; title: string; note: string; state: Part
   { day: "2027-01-07", title: "7 января: Пятницы ещё нет", note: "Шесть районов свободны, но сегодня четверг", state: { ...sixFree, started: true } },
   { day: "2027-01-08", title: "8 января: Пятница принимает", note: "Можно войти в кабинет, читать запреты и подписывать", state: { ...sixFree, started: true } },
   { day: "2027-01-09", title: "9 января: опоздала на день", note: "Ждать следующей пятницы", state: { ...sixFree, started: true } },
+  { day: "2027-01-18", title: "18 января: Понедельник принимает", note: "Пятница закрыта, шесть новых районов свободны", state: { ...mondayFree, started: true } },
+  { day: "2027-01-27", title: "27 января: Среда принимает", note: "Два отдела закрыты, шесть новых районов свободны", state: { ...wednesdayFree, started: true } },
+  { day: "2027-02-04", title: "4 февраля: Четверг принимает", note: "Три отдела закрыты, шесть новых районов свободны", state: { ...thursdayFree, started: true } },
+  { day: "2027-02-09", title: "9 февраля: Вторник не заперт", note: "Четыре отдела закрыты, в пятом никого", state: { ...thursdayDone, started: true } },
 ];
 
 /* ---------- the side quests: the pupils of the lyceum ---------- */

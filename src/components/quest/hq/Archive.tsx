@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { boss, coins, money, readingFallback, readings, staffTalk } from "../../../config/questHQ";
+import { boss, money, readingFallback, readings, staffTalk } from "../../../config/questHQ";
 import { questCase } from "../../../config/questCase";
 import type { Evidence } from "../../../config/questIdeas";
 import {
@@ -11,7 +11,6 @@ import {
   gnomeById,
   hoursFor,
   mission,
-  missionPrice,
   readReport,
 } from "../../../lib/questHQ";
 import type { HQState, Report } from "../../../storage/questHQ";
@@ -119,7 +118,7 @@ export function Archive({ hq, onChange, onPin, onCaseFile, onClose }: Props) {
             {hq.boss ? (
               <button type="button" className="hq-row is-mission" disabled={Boolean(cannotMission(hq))} onClick={() => onChange(mission(clue.id))}>
                 <b>📮 Важная миссия начальнику</b>
-                <small>{cannotMission(hq) ?? `${coins(missionPrice(hq))} · подробно, к утру`}</small>
+                <small>{cannotMission(hq) ?? "бесплатно · подробно, к утру"}</small>
               </button>
             ) : null}
           </>
@@ -130,8 +129,12 @@ export function Archive({ hq, onChange, onPin, onCaseFile, onClose }: Props) {
 
   return (
     <Sheet title="Архив дел" sub={`Улик ждут разбора: ${clues.length}`} tone="cabinet" onClose={onClose}>
-      <h3>Дело горожан · одно в день</h3>
-      <TownFolder hq={hq} onChange={onChange} />
+      {hq.staff.length || hq.town.by ? (
+        <>
+          <h3>Дело горожан · одно в день</h3>
+          <TownFolder hq={hq} onChange={onChange} />
+        </>
+      ) : null}
       <h3>Улики</h3>
       {clues.length ? null : (
         <p className="hq-empty">

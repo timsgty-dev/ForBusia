@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Нить дела: прототип</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@400;700;800&family=Yeseva+One&display=swap" />
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9eff8; color: #1b2747; font: 400 1rem/1.45 Nunito, "Segoe UI", sans-serif; }
+main { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 48px; max-width: 960px; margin: 0 auto; padding: 28px 16px 48px; }
+aside { flex: 1 1 280px; max-width: 400px; }
+h1 { margin: 0 0 6px; font: 400 2rem/1.15 "Yeseva One", Georgia, serif; }
+aside p { margin: 0 0 18px; color: #55628a; }
+fieldset { margin: 0 0 20px; padding: 0; border: 0; }
+legend { padding: 0 0 6px; font-weight: 800; }
+fieldset button { min-height: 44px; margin: 0 6px 6px 0; padding: 0 14px; border: 2px solid #c3cfe2; border-radius: 12px; background: #fff; color: inherit; font: 700 .95rem Nunito, sans-serif; cursor: pointer; }
+fieldset button[aria-pressed="true"] { border-color: #1b2747; background: #1b2747; color: #fff; }
+button:focus-visible, a:focus-visible { outline: 3px solid #b4531f; outline-offset: 2px; }
+.phone { position: relative; width: 100%; max-width: 375px; height: 676px; overflow-y: auto; scrollbar-width: none; padding: 18px 18px 24px 34px; border-radius: 20px; color: #2b2620; background: radial-gradient(circle at 13px 14px, #3a2030 3.5px, transparent 4.5px) 0 0 / 100% 28px repeat-y local, #f5ebd3; box-shadow: 0 0 0 10px #3a2030, 0 24px 40px rgba(20, 20, 50, .35); }
+.goal { margin: 0; color: #7a2f2f; font: 700 1.35rem/1.15 Caveat, cursive; }
+.now { margin: 10px 0 0; padding: 12px 14px 14px; border-radius: 14px; background: #fffaf0; box-shadow: 0 4px 10px rgba(60, 35, 10, .18); }
+.now h2 { margin: 0; font: 400 1.4rem/1.15 "Yeseva One", Georgia, serif; }
+.now p { margin: 4px 0 0; color: #5d4f3b; }
+.go { display: grid; place-items: center; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 12px; background: #8e4ec6; box-shadow: 0 4px 0 #62318d; color: #fff; font: 800 1.05rem Nunito, sans-serif; cursor: pointer; }
+h3 { margin: 18px 0 6px; color: #7a2f2f; font: 700 1.45rem/1 Caveat, cursive; }
+h3 small { color: #6a5a44; font: 700 .85rem Nunito, sans-serif; }
+.thread { position: relative; margin: 0; padding: 0; list-style: none; }
+.thread::before { content: ""; position: absolute; left: 17px; top: 18px; bottom: -8px; width: 3px; border-radius: 2px; background: #c9283a; }
+.thread li { position: relative; }
+.thread button { display: grid; grid-template-columns: 37px 1fr; gap: 0 10px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
+.thread i { display: grid; place-items: center; width: 37px; height: 37px; border: 2px solid #c9283a; border-radius: 50%; background: #fffaf0; font-style: normal; font-size: 1.05rem; }
+.thread span { font-size: .95rem; line-height: 1.3; }
+.thread b { margin-right: 4px; }
+.thread .is-open button { align-items: start; }
+.thread .is-open span { padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: #fffaf0; box-shadow: 0 4px 10px rgba(60, 35, 10, .18); font-size: 1rem; }
+.thread .is-open b { display: block; }
+.ask { position: relative; margin-top: 8px; display: grid; grid-template-columns: 37px 1fr; gap: 10px; align-items: center; }
+.ask i { display: grid; place-items: center; width: 37px; height: 37px; border: 2px dashed #c9283a; border-radius: 50%; background: #f5ebd3; color: #c9283a; font: 800 1.2rem Nunito, sans-serif; }
+.ask span { font: 700 1.35rem/1.1 Caveat, cursive; }
+.side { margin: 0; padding: 0; list-style: none; }
+.side li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; padding: 7px 0; font-size: .92rem; line-height: 1.3; }
+.side i { font-style: normal; font-size: 1.25rem; }
+.side em { margin-left: 4px; padding: 1px 7px; border-radius: 8px; background: #ffe58a; font-style: normal; font-weight: 800; font-size: .75rem; }
+.guide dt { font-weight: 800; } .guide dd { margin: 0 0 12px; }
+.big { margin: 0 0 16px; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+  <aside>
+    <h1>Нить дела</h1>
+    <p>Прототип первой страницы блокнота. Нажимай на узлы нити.</p>
+    <fieldset id="when"><legend>Когда она открыла</legend></fieldset>
+    <fieldset id="kind"><legend>Вариант</legend></fieldset>
+  </aside>
+  <section class="phone" id="phone" aria-label="Экран телефона" tabindex="0"></section>
+</main>
+<script src="nit-data.js"></script>
+<script>
+const { nit } = window;
+const kinds = { guide: "Справочник", recap: "Пересказ", long: "Нить, вся сразу", nit: "Нить, коротко" };
+const state = { when: 0, kind: "nit", open: null };
+const $ = (id) => document.getElementById(id);
+const m = () => nit.moments[state.when];
+const now = () => `<section class="now"><h2>${m().now}</h2><p>${m().why}</p>${m().go ? `<button class="go" type="button">${m().go}</button>` : ""}</section>`;
+const goal = () => `<p class="goal">Цель: ${nit.goal[0].toLowerCase()}${nit.goal.slice(1)}</p>`;
+const ask = () => `<div class="ask"><i>?</i><span>Пока не знаем: ${m().ask[0].toLowerCase()}${m().ask.slice(1)}</span></div>`;
+const side = () => `<h3>Ещё можно <small>не обязательно</small></h3><ul class="side">${m().side.map((id) => { const s = nit.side[id]; return `<li><i>${s.icon}</i><span><b>${s.name}</b>${id === m().fresh ? "<em>новое</em>" : ""}<br>${s.text}</span></li>`; }).join("")}</ul>`;
+const thread = (all) => {
+  const list = nit.knots.slice(0, m().knots), last = state.open ?? list.length - 1;
+  return `<h3>Что уже случилось</h3><ol class="thread">${list.map((k, i) => { const open = all || i === last; return `<li class="${open ? "is-open" : ""}"><button type="button" data-knot="${i}" aria-expanded="${open}"><i>${k.icon}</i><span><b>${k.name}.</b>${open ? k.full : k.short}</span></button></li>`; }).join("")}</ol>`;
+};
+const views = {
+  guide: () => `<h3>Как тут всё работает</h3><dl class="guide">${nit.guide.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`,
+  recap: () => `<h3>В прошлых главах</h3>${nit.knots.slice(0, m().knots).map((k) => `<p class="big">${k.full}</p>`).join("")}<button class="go" type="button">Дальше</button>`,
+  long: () => goal() + thread(true) + ask() + now() + side(),
+  nit: () => goal() + now() + thread(false) + ask() + side(),
+};
+function draw() {
+  $("when").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === state.when));
+  $("kind").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === state.kind));
+  const top = $("phone").scrollTop;
+  $("phone").innerHTML = views[state.kind]();
+  $("phone").scrollTop = top;
+}
+nit.moments.forEach((x, i) => $("when").insertAdjacentHTML("beforeend", `<button type="button" data-i="${i}">${x.tab}</button>`));
+Object.entries(kinds).forEach(([k, t]) => $("kind").insertAdjacentHTML("beforeend", `<button type="button" data-k="${k}">${t}</button>`));
+document.addEventListener("click", ({ target }) => {
+  const b = target.closest("button");
+  if (!b) return;
+  if (b.dataset.i) Object.assign(state, { when: +b.dataset.i, open: null });
+  if (b.dataset.k) Object.assign(state, { kind: b.dataset.k, open: null });
+  if (b.dataset.i || b.dataset.k) $("phone").scrollTop = 0;
+  if (b.dataset.knot) state.open = +b.dataset.knot;
+  if (b.dataset.i || b.dataset.k || b.dataset.knot) draw();
+});
+draw();
+</script>
+</body>
+</html>

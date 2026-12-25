@@ -1,3 +1,4 @@
+import * as film from "../../lib/bureauFilm/art";
 import { useId, type ReactNode } from "react";
 
 /** Hand-drawn scenes of «Бюро Скуки»: the Market, an office of a department and the cabinet of its head. */
@@ -564,95 +565,41 @@ export function OfficeScene({ lit, total, mood }: { lit: number; total: number; 
 
 /* ───────── The cabinet ───────── */
 
-/** The head of the department; 0,0 is the floor between her feet. Her eyes are always blacked out. */
-function Lady({ free }: { free: boolean }) {
-  const cloak = free ? "#777b84" : "#565b64";
-  const fold = free ? "#62666f" : "#454a52";
-  const light = free ? "#8d919a" : "#6d727b";
-  return (
-    <g>
-      <ellipse cx="2" cy="0" rx="36" ry="4" opacity=".25" />
-      <path d="M-9-3q-7 0-8 4h12zM9-3q7 0 8 4H5z" fill={INK} />
-      {/* the collar behind the head */}
-      <path d="M-15-102l-3-21q10 3 18 14 8-11 18-14l-3 21z" fill={fold} />
-      <path d="M-4.5-118h9v14h-9z" fill="#d3ab8c" />
-      {free ? (
-        <>
-          {/* the dress */}
-          <path d="M-9-107Q0-101 9-107l3 40 9 65Q0 3-21-2l9-65z" fill="#8f2440" />
-          <path d="M-9-107Q0-101 9-107l1 10Q0-92-10-97z" fill="#a93350" />
-          <path d="M-4-66l-6 64M4-66l6 64" stroke="#741a32" strokeWidth="1.5" />
-          <path d="M-11-70q11 4 22 0l.5 5q-11.5 4-23 0z" fill={ORANGE} />
-          <g fill="#ffe39a">
-            {[[-4, -88], [5, -82], [-3, -54], [7, -46], [-9, -34], [1, -30], [11, -20], [-13, -14], [-3, -12], [6, -8]].map(([x, y], i) => {
-              const r = i % 2 ? 2.4 : 3.4;
-              return <path key={i} d={`M${x} ${y - r}L${x + r * 0.28} ${y - r * 0.28}L${x + r} ${y}L${x + r * 0.28} ${y + r * 0.28}L${x} ${y + r}L${x - r * 0.28} ${y + r * 0.28}L${x - r} ${y}L${x - r * 0.28} ${y - r * 0.28}z`} />;
-            })}
-          </g>
-          {/* the cloak, open */}
-          <path d="M-7-108Q-19-105-20-92C-22-60-28-26-34-3q9 4 17 2 3-52 9-66 0-22-1-39z" fill={cloak} />
-          <path d="M7-108Q19-105 20-92C22-60 28-26 34-3q-9 4-17 2-3-52-9-66 0-22 1-39z" fill={cloak} />
-          <path d="M-16-70q-5 38-9 68M16-70q5 38 9 68" fill="none" stroke={fold} strokeWidth="2" />
-          <path d="M-8-106l0 39q-6 14-9 66M8-106l0 39q6 14 9 66" fill="none" stroke={light} strokeWidth="2" />
-        </>
-      ) : (
-        <>
-          <path d="M-7-108Q-19-105-20-92C-22-60-25-26-30-3Q0 4 30-3C25-26 22-60 20-92Q19-105 7-108Q0-102-7-108z" fill={cloak} />
-          <path d="M-14-66q-3 36-7 65M13-66q4 36 8 65M-6-50q-1 28-3 51" fill="none" stroke={fold} strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M1-104q2 52 4 105" fill="none" stroke={light} strokeWidth="1.8" />
-        </>
-      )}
-      <path d="M-9-108l9 8 9-8 4 6-10 9h-6l-10-9z" fill={light} />
-      <circle cx="0" cy="-97" r="2.8" fill={free ? ORANGE : "#c4c8cd"} stroke={fold} />
-      {/* the head, tall hair */}
-      <path d="M-10-126C-13-142-8-148-3-149-7-161 9-163 6-149 11-147 13-140 10-126z" fill="#c9cdd3" />
-      <path d="M-9.5-128C-9.5-116-5-110.5 0-110.5S9.5-116 9.5-128C8-135 3-137-1-136-5-136-9-133-9.5-128z" fill="#efd0b5" />
-      <path d="M-10-126c-1-10 3-14 9-14 7 0 11 4 11 14-2-5-5-8-10-8.5-5 1-8 4-10 8.5z" fill="#dde0e4" />
-      <path d="M-3.5-149q4.5 3 9.5 0" fill="none" stroke="#9ba0a7" strokeWidth="1.8" />
-      <path d="M-5-143q-2 3-2 7M5-144q3 3 3 8M-1-158q3-1 4 2" fill="none" stroke="#a9aeb6" strokeWidth="1.2" strokeLinecap="round" />
-      <circle cx="-9.8" cy="-117.5" r="1.5" fill={free ? ORANGE : "#e4e6e8"} />
-      <circle cx="9.8" cy="-117.5" r="1.5" fill={free ? ORANGE : "#e4e6e8"} />
-      {free ? (
-        <path d="M-3.5-116.5q3.5 3.4 7 0-3.5-1.3-7 0z" fill="#b3202c" stroke="#8d1822" strokeWidth=".8" strokeLinejoin="round" />
-      ) : (
-        <>
-          <ellipse cx="-1" cy="-116" rx="3.6" ry="4.6" fill="#5a1d24" stroke="#a84048" strokeWidth="1.2" />
-          <path d="M-3.3-113.5q2.3-2 4.6 0-.8 1.8-2.3 1.8t-2.3-1.8z" fill="#d9757a" />
-        </>
-      )}
-      <path d="M-14-130.5h28v8h-28z" fill="#0d0e10" />
+/** The same figures as in the film «Лифт», so she knows them; in the end their greys take colour. */
+const FILM_CHIEF: Partial<Record<OfficeMood, () => string>> = {
+  sleep: () => film.fridayBack() + film.fridayFront() + film.fridayArm(),
+  lines: film.monday,
+  quiet: film.wednesday,
+  food: film.thursday,
+};
+const WARM: [string, string, string, string][] = [
+  ["cloak", "#5e0f22", "#c4364f", "#8f1d36"],
+  ["cape", "#6d1228", "#d9536a", "#a3243f"],
+  ["suit", "#24405e", "#5a83ad", "#2f5478"],
+  ["gown", "#2f7f74", "#8fd0c0", "#46a291"],
+  ["frock", "#4a2a17", "#b97a45", "#7d4a26"],
+];
 
-      {free ? (
-        <>
-          {/* one hand waves, the other keeps the cloak */}
-          <path d="M-18-97Q-31-86-33-78T-34-98" fill="none" stroke={fold} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-          <g fill="none" stroke="#efd0b5" strokeLinecap="round">
-            <path d="M-34.2-101v-3.5" strokeWidth="7" />
-            <path d="M-36.8-105l-1.6-6.5M-35-106l-.4-8M-33-106l1-7.5M-31.4-105l2.2-5.5" strokeWidth="2" />
-            <path d="M-31.5-101.5l3.6-3.3" strokeWidth="2.2" />
-          </g>
-          <path d="M18-97Q27-82 24-70L13-64" fill="none" stroke={fold} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="10.5" cy="-63" r="4" fill="#efd0b5" />
-        </>
-      ) : (
-        <>
-          {/* a hand to the yawn */}
-          <path d="M17-96Q29-84 27-79T11-105" fill="none" stroke={fold} strokeWidth="9.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M17-96Q29-84 27-79T11-105" fill="none" stroke={light} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-          <g transform="translate(13 -103) rotate(-44)">
-            <path d="M-4 1v-13q0-3.5 4-3.5t4.2 3.5V1q-4 2-8.2 0z" fill="#efd0b5" stroke="#c99a78" strokeWidth=".8" />
-            <path d="M-1.4-14.8v6M1.4-14.9v6" stroke="#c99a78" strokeWidth=".8" strokeLinecap="round" />
-            <path d="M3.5-3q3-2 3.2-6" fill="none" stroke="#efd0b5" strokeWidth="2.6" strokeLinecap="round" />
-          </g>
-          {/* a watch in the other */}
-          <path d="M-18-97Q-28-80-26-72L-33-66" fill="none" stroke={fold} strokeWidth="9.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M-18-97Q-28-80-26-72L-33-66" fill="none" stroke={light} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="-36" cy="-63" r="4" fill="#efd0b5" />
-          <path d="M-36-60v9" stroke="#d9dadb" strokeWidth="1.5" />
-          <circle cx="-36" cy="-45" r="6.5" fill="#d9dadb" stroke={INK} strokeWidth="1.6" />
-          <path d="M-36-49v4l-2.6 1.6" fill="none" stroke={INK} strokeWidth="1.3" strokeLinecap="round" />
-        </>
-      )}
+function FilmChief({ mood = "sleep", free, card }: { mood?: OfficeMood; free: boolean; card?: "hush" | "shout" }) {
+  const id = useId().replace(/:/g, "");
+  let art = FILM_CHIEF[mood]?.() ?? "";
+  let defs: string = film.defs;
+  if (free)
+    for (const [name, dark, light, mid] of WARM) {
+      defs += film.grad(`${name}Warm`, [[0, dark], [0.45, light], [1, mid]], "0 0 1 0");
+      art = art.split(`url(#${name})`).join(`url(#${name}Warm)`);
+    }
+  // the film's gradients get names of their own here
+  const own = (text: string) => text.split('id="').join(`id="${id}`).split("url(#").join(`url(#${id}`);
+  return (
+    <g transform="scale(.34)">
+      <g dangerouslySetInnerHTML={{ __html: `<defs>${own(defs)}</defs>${own(art)}` }} />
+      {/* the lady of silence speaks with her card */}
+      {mood === "quiet" ? (
+        <text x="0" y="-378" textAnchor="middle" fontSize={card === "shout" ? 38 : 34} fontFamily="Caveat, cursive" fontWeight="700" fill={card === "shout" ? "#b3202c" : INK}>
+          {free ? "♪ ля-ля ♪" : card === "shout" ? "ТИХО!" : "Тише."}
+        </text>
+      ) : null}
     </g>
   );
 }
@@ -713,7 +660,7 @@ function Ban({ x, y, w, h, down, n, warm }: { x: number; y: number; w: number; h
 }
 
 /** The cabinet: bans fall off the wall one by one, then she signs and leaves. */
-export function CabinetScene({ lifted, total, signed, head }: { lifted: number; total: number; signed: boolean; /** Another head instead of the real one, in the units of the whole picture. */ head?: ReactNode }) {
+export function CabinetScene({ lifted, total, signed, head, mood }: { lifted: number; total: number; signed: boolean; /** Another head instead of the real one, in the units of the whole picture. */ head?: ReactNode; /** Whose cabinet it is. */ mood?: OfficeMood }) {
   const id = useId();
   const cols = Math.max(1, Math.ceil(total / 2));
   const cell = 96 / cols;
@@ -787,7 +734,7 @@ export function CabinetScene({ lifted, total, signed, head }: { lifted: number; 
           </g>
           {head ?? (
             <g transform="translate(300 178)">
-              <Lady free />
+              <FilmChief mood={mood} free />
             </g>
           )}
         </>
@@ -795,7 +742,7 @@ export function CabinetScene({ lifted, total, signed, head }: { lifted: number; 
         <>
           {head ?? (
             <g transform="translate(236 182)">
-              <Lady free={false} />
+              <FilmChief mood={mood} free={false} card={lifted >= total - 1 ? "shout" : "hush"} />
             </g>
           )}
           <g transform="translate(314 188)">

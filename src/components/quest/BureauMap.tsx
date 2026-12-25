@@ -1,12 +1,11 @@
 import { questBureau, type Department } from "../../config/questBureau";
 import { toyMap } from "../../data/toyMap";
 import { navigate } from "../../hooks/useRoute";
+import { roadsTo } from "../../lib/questBureau";
 import type { BureauState } from "../../storage/questBureau";
 import { districtLine, districtName } from "./BureauRaid";
 
 const t = questBureau.ui;
-/** The old town, where every road of the gnomes begins. */
-const START = "old";
 
 /** Small districts stand close: their names step aside. */
 const aside: Record<string, [number, number]> = { zerniki: [-4, -10], "nowy-dwor": [6, 10], gadow: [6, 6], jerzmanowo: [0, 8], "friend-szczepin": [4, 6], "friend-popowice": [2, -4] };
@@ -26,13 +25,16 @@ function frameOf(ids: string[]) {
 export function BureauMap({ department, state }: { department: Department; state: BureauState }) {
   const { office, districts = [] } = department;
   const lines = districts.map((id) => ({ id, ...districtLine(id, state) }));
-  const all = [{ id: START, status: "free" }, { id: office, status: state.signed.includes(department.id) ? "free" : "office" }, ...lines];
+  // where the gnomes come from: the free districts next door
+  const own = [office, ...districts];
+  const roads = [...new Set(districts.flatMap((id) => roadsTo(id)))].filter((id) => !own.includes(id));
+  const all = [...roads.map((id) => ({ id, status: "free" })), { id: office, status: state.signed.includes(department.id) ? "free" : "office" }, ...lines];
   return (
     <DistrictsMap
-      frame={frameOf([START, office, ...districts])}
+      frame={frameOf(all.map(({ id }) => id))}
       areas={all.map(({ id, status }) => ({ ...shapeOf(id), id, status, name: districtName(id), aside: aside[id] }))}
       office={office}
-      onPick={(id) => (id === START || id === office ? undefined : navigate({ name: "questBureau", id }))}
+      onPick={(id) => (roads.includes(id) || id === office ? undefined : navigate({ name: "questBureau", id }))}
     />
   );
 }

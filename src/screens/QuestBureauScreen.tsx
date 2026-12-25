@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Ban } from "../components/quest/BureauBan";
+import { Court, Dossier } from "../components/quest/BureauDossier";
 import { bureauCourse } from "../components/quest/BureauLessons";
 import { BureauMap } from "../components/quest/BureauMap";
 import { BureauNed } from "../components/quest/BureauNed";
+import { BureauNext } from "../components/quest/BureauNext";
 import { BureauRaid, districtLine, districtName } from "../components/quest/BureauRaid";
 import { RaidArt } from "../components/quest/BureauRaidArt";
 import { CabinetScene, MarketScene, OfficeScene } from "../components/quest/BureauScenes";
+import { EmptyOffice } from "../components/quest/BureauEmpty";
+import { BureauFinalFilm, BureauLookRound, preloadBureauFinal } from "../components/quest/lazyFilms";
 import { BureauPaper, Hidden } from "../components/quest/BureauSign";
 import { Sheet } from "../components/quest/chat/ChatSheets";
 import { Memo, School, SchoolStrip, type HelpState } from "../components/quest/school/School";
@@ -14,15 +18,17 @@ import { bureauSchool } from "../lib/bureauWelcome";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { departments, hiddenName, questBureau, type Decree, type Department, type Line } from "../config/questBureau";
+import { dossiers, dossierTexts } from "../config/questDossier";
 import { questNed } from "../config/questNed";
 import { raidDistricts } from "../config/questRaids";
 import { cityNeighbours } from "../data/cityNeighbours";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
+import { endPause, knownPages } from "../lib/bureauBones";
 import { raidsLeft, tripsLeft } from "../lib/bureauRaids";
 import { departmentStage, departmentStatus, freeDistricts, freeOf, holderOf, isBureauOpen, isMarketFree, liftedDecrees, nedWaits, signOff, startBureau, type DepartmentStage } from "../lib/questBureau";
 import { formatLeft } from "../lib/questStatus";
-import { sfxRustle, sfxSuccess } from "../lib/sfx";
+import { sfxOops, sfxRustle, sfxSuccess } from "../lib/sfx";
 import { readBureau, writeBureau, type BureauState } from "../storage/questBureau";
 import "../styles/quest-market.css";
 import "../styles/quest-tram.css";
@@ -121,11 +127,15 @@ export function QuestBureauScreen({ id }: { id?: string }) {
             ) : null}
           </div>
         ) : district ? (
-          <BureauRaid key={district} district={district} onSaved={(done) => setError(!done)} />
+          <>
+            <BureauNext here={district} />
+            <BureauRaid key={district} district={district} onSaved={(done) => setError(!done)} />
+          </>
         ) : department ? (
           <Office key={department.id} department={department} state={state} onLift={lift} onSign={(drawing) => sign(department, drawing)} onChange={() => setState(readBureau())} />
         ) : (
           <>
+            <BureauNext />
             <div className="bu-scene">
               <h2>{t.offices}</h2>
               <p className="bu-tells">{t.officesNote}</p>
@@ -222,20 +232,21 @@ const bansOf = ({ decrees, boss }: Department) => (boss ? [...decrees, boss.decr
 
 /** The whole way to the end of a department, and where she is on it. */
 function Steps({ department, state, stage }: { department: Department; state: BureauState; stage: DepartmentStage }) {
-  const { need = 0, hours } = department;
+  const { need = 0, hours, empty } = department;
   const bans = bansOf(department);
   const free = freeOf(department);
   const down = bans.every(({ id }) => state.lifted.includes(id));
-  const now = stage === "gone" ? 4 : down ? 3 : bans.some(({ id }) => state.lifted.includes(id)) ? 2 : stage === "boss" || stage === "wait" ? 1 : 0;
+  // where nobody is, three steps of the four are done by themselves
+  const now = stage === "gone" ? 4 : empty ? (stage === "boss" ? 3 : 1) : down ? 3 : bans.some(({ id }) => state.lifted.includes(id)) ? 2 : stage === "boss" || stage === "wait" ? 1 : 0;
   const fill = (text: string) =>
-    text.replace("{need}", String(need)).replace("{free}", String(Math.min(free, need))).replace("{hours}", hours).replace("{n}", String(bans.length));
+    text.replace("{with}", department.she ? "с начальницей" : "с начальником").replace("{need}", String(need)).replace("{free}", String(Math.min(free, need))).replace("{hours}", hours).replace("{n}", String(bans.length));
   return (
     <ol className="bu-steps" aria-label={t.stepsTitle}>
-      {Object.values(t.steps).map(([title, note], n) => (
+      {(empty?.steps ?? Object.values(t.steps)).map(([title, note], n) => (
         <li key={title} className={n < now ? "is-done" : n === now ? "is-now" : undefined} aria-current={n === now ? "step" : undefined}>
           <strong>{fill(title)}</strong>
           <small>{fill(note)}</small>
-          {n === 0 && now === 0 ? (
+          {n === 0 && now === 0 && !empty ? (
             <span className="bu-pips" aria-hidden="true">
               {Array.from({ length: need }, (_, k) => (
                 <i key={k} className={k < free ? "is-on" : undefined} />
@@ -250,12 +261,69 @@ function Steps({ department, state, stage }: { department: Department; state: Bu
 
 function Office({ department, state, onLift, onSign, onChange }: OfficeProps) {
   useTicker(10_000);
-  const { where, districts = [], boss, mood } = department;
+  const { where, districts = [], boss, mood, empty } = department;
   const stage: DepartmentStage = departmentStage(department, state);
   const [inside, setInside] = useState(false);
+  const [film, setFilm] = useState<1 | 2 | null>(null);
+  const hasFilm = Boolean(empty) && ["boss", "gone"].includes(stage);
+  useEffect(() => {
+    if (hasFilm) preloadBureauFinal();
+  }, [hasFilm]);
+  /** The part of the last film that is due: before the empty room, or after she has signed in it. */
+  const due = !hasFilm ? null : stage === "gone" ? (state.films.includes("freedom") ? null : 2) : state.films.includes("storm") ? null : 1;
+  if (film) {
+    // left with the cross, it comes again at the next visit
+    const leave = (seen: boolean) => {
+      if (seen) writeBureau({ films: [...new Set([...readBureau().films, film === 1 ? "storm" : "freedom"])] });
+      setFilm(null);
+      setInside(true);
+      onChange();
+      if (seen && film === 2) navigate({ name: "questMap" });
+    };
+    return <BureauFinalFilm part={film} sign={state.signs[department.id]} onFinish={() => leave(true)} onClose={() => leave(false)} />;
+  }
   // once she is in, midnight does not throw her out
   if (boss && inside && ["boss", "wait", "gone"].includes(stage))
     return <Cabinet department={department} boss={boss} state={state} signed={stage === "gone"} onLift={onLift} onSign={onSign} onChange={onChange} />;
+
+  if (empty && inside && stage === "boss")
+    return (
+      <BureauLookRound
+        empty={empty}
+        onClose={() => setInside(false)}
+        onSign={(sign) => {
+          onSign(sign);
+          // not when the phone had no room to keep the signature
+          if (readBureau().signed.includes(department.id)) setFilm(2);
+        }}
+      />
+    );
+
+  if (empty && inside && stage === "gone")
+    return (
+      <>
+        <EmptyOffice
+          department={department}
+          empty={empty}
+          sign={state.signs[department.id]}
+          onSign={onSign}
+          ned={
+            nedWaits(state) ? (
+              <>
+                <p className="bu-tells">{questBureau.task.ned}</p>
+                <a className="tr-button" href={hrefFor({ name: "questBureau", id: "ned" })}>
+                  {questBureau.task.nedGo}
+                </a>
+              </>
+            ) : null
+          }
+        />
+        <nav className="bu-links">
+          <a href={hrefFor({ name: "questBureau" })}>{t.back}</a>
+          <a href={hrefFor({ name: "questMap" })}>{t.toMap}</a>
+        </nav>
+      </>
+    );
 
   const free = freeOf(department);
   const lines = districts.map((id) => ({ id, ...districtLine(id, state) }));
@@ -280,14 +348,29 @@ function Office({ department, state, onLift, onSign, onChange }: OfficeProps) {
 
   return (
     <div className={`bu-scene${stage === "gone" ? " is-warm" : ""}`}>
+      <BureauNext here={department.id} />
       <div className="bu-picture">
         <OfficeScene lit={free} total={districts.length || 10} mood={mood} />
         <span className="bu-tag">{where}</span>
       </div>
-      {boss && stage !== "locked" ? (
+      {empty && stage !== "locked" ? (
         <>
           <p className="bu-plate">
-            {t.head} <Hidden />
+            {t.head} <span className="bu-blank" />
+          </p>
+          <Steps department={department} state={state} stage={stage} />
+          {stage === "wait" ? (
+            <p className="bu-tells">{departmentStatus(department, state)}</p>
+          ) : (
+            <button type="button" className={`tr-button${stage === "gone" ? " is-quiet" : ""}`} onClick={() => (due ? setFilm(due) : setInside(true))}>
+              {stage === "gone" ? t.reread : t.enter}
+            </button>
+          )}
+        </>
+      ) : boss && stage !== "locked" ? (
+        <>
+          <p className="bu-plate">
+            {department.she ? t.headShe : t.head} <Hidden />
           </p>
           <Steps department={department} state={state} stage={stage} />
           {stage === "boss" || stage === "gone" ? (
@@ -295,6 +378,7 @@ function Office({ department, state, onLift, onSign, onChange }: OfficeProps) {
               {stage === "gone" ? t.reread : t.enter}
             </button>
           ) : null}
+          {stage === "gone" ? null : <Dossier department={department} known={knownPages(department, state)} />}
           {list(null, urgent)}
           <BureauMap department={department} state={state} />
           {stage === "gone" ? null : (
@@ -337,6 +421,16 @@ function Cabinet({ department, boss, state, signed, onLift, onSign, onChange }: 
     top.current?.scrollIntoView({ block: "end" });
   }, [current, signed]);
 
+  // the head's own ban does not fall at once: first his excuses
+  const excuses = dossiers[department.id]?.excuses.length ?? 0;
+  const isHis = current === bans.length - 1 && excuses > 0;
+  const broken = state.court[department.id];
+  const inCourt = isHis && broken !== undefined && broken < excuses;
+  const argue = (done: number) => {
+    writeBureau({ strikes: 0, court: { ...readBureau().court, [department.id]: done } });
+    onChange();
+  };
+
   const miss = () => {
     const strikes = readBureau().strikes + 1;
     writeBureau(strikes < t.wrong.length ? { strikes } : { strikes: 0, pauseTill: Date.now() + t.pauseMinutes * 60_000 });
@@ -346,19 +440,51 @@ function Cabinet({ department, boss, state, signed, onLift, onSign, onChange }: 
   return (
     <div className={`bu-scene${signed ? " is-warm" : ""}`}>
       <div className="bu-picture" ref={top}>
-        <CabinetScene lifted={current} total={bans.length} signed={signed} />
+        <CabinetScene lifted={current} total={bans.length} signed={signed} mood={department.mood} />
       </div>
       <p className="bu-plate">
-        {t.head} <Hidden />
+        {department.she ? t.headShe : t.head} <Hidden />
       </p>
       {current === 0 ? <Lines lines={boss.before} /> : null}
       {/* the one she has just brought down; the others hang torn in the picture */}
-      {current > 0 && !signed ? <Ban key={bans[current - 1].id} decree={bans[current - 1]} lifted onLift={() => true} /> : null}
+      {current > 0 && !signed && !inCourt ? <Ban key={bans[current - 1].id} decree={bans[current - 1]} lifted onLift={() => true} /> : null}
       {current < bans.length ? (
         pause > 0 ? (
-          <p className="bu-says" role="status">
-            {t.pause.replace("{left}", formatLeft(pause))}
-          </p>
+          <>
+            <p className="bu-says" role="status">
+              {t.pause.replace("{left}", formatLeft(pause))}
+            </p>
+            {state.bones ? (
+              <button
+                type="button"
+                className="tr-button"
+                onClick={() => {
+                  if (!endPause()) return;
+                  sfxSuccess();
+                  onChange();
+                }}
+              >
+                {dossierTexts.unlock}
+              </button>
+            ) : null}
+          </>
+        ) : inCourt ? (
+          <Court
+            key={department.id}
+            department={department}
+            ban={bans[current].text}
+            done={broken}
+            onRight={() => {
+              if (broken + 1 < excuses) {
+                sfxRustle();
+                argue(broken + 1);
+              } else if (onLift(bans[current])) sfxSuccess();
+            }}
+            onWrong={() => {
+              sfxOops();
+              miss();
+            }}
+          />
         ) : (
           <>
             {current === bans.length - 1 ? <Lines lines={boss.beforeLast} /> : null}
@@ -370,7 +496,9 @@ function Cabinet({ department, boss, state, signed, onLift, onSign, onChange }: 
               lifted={false}
               onLift={() => {
                 writeBureau({ strikes: 0 });
-                return onLift(bans[current]);
+                if (!isHis) return onLift(bans[current]);
+                argue(0);
+                return true;
               }}
               onMiss={miss}
             />
@@ -378,8 +506,16 @@ function Cabinet({ department, boss, state, signed, onLift, onSign, onChange }: 
         )
       ) : (
         <>
+          {/* what the last page did to him */}
+          {!signed && excuses && state.court[department.id] !== undefined ? <p className="bu-tells">{dossiers[department.id].excuses[excuses - 1].crack}</p> : null}
           {signed ? null : <Lines lines={boss.beforeSign} />}
-          <BureauPaper paper={boss.paper} signed={signed} sign={state.signs[department.id]} onSign={onSign} />
+          {!signed && knownPages(department, state).every(Boolean) && dossiers[department.id] ? (
+            <p className="bu-bonus">
+              <b>{dossierTexts.bonus}</b>
+              {dossiers[department.id].bonus}
+            </p>
+          ) : null}
+          <BureauPaper she={department.she} paper={boss.paper} signed={signed} sign={state.signs[department.id]} onSign={onSign} />
           {signed ? (
             <>
               <Lines lines={boss.after} />

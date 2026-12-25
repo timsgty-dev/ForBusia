@@ -55,8 +55,10 @@ const isSaved = (name: string) =>
   !/^kotik\.(pass|author|reloaded)\.|\.(music\.off|early)\.v1$/.test(name);
 
 /** The rest (compliments seen and the like) goes along, but is not worth a question. */
+// the notebook is written on every visit of the tasks, so it alone is no reason to ask
 const isImportant = (name: string) =>
-  name.startsWith("kotik.quest.") || name.startsWith("kotik.survey.answers.");
+  (name.startsWith("kotik.quest.") && !name.startsWith("kotik.quest.notebook.")) ||
+  name.startsWith("kotik.survey.answers.");
 
 const readRaw = (): Raw =>
   Object.fromEntries(

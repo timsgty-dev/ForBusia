@@ -1,3 +1,4 @@
+import { noTable, type Table } from "../lib/nedTable";
 import { readState, writeJson } from "./json";
 
 const KEY = "kotik.quest.bureau.v1";
@@ -47,8 +48,23 @@ export type BureauState = {
   /** Wrong words in a row in the cabinet, and till when it is shut. */
   strikes: number;
   pauseTill: number;
+  /** Which parts of the last film she has watched: "storm" before the fifth office, "freedom" after she signs there. */
+  films: string[];
   /** For the author only: how the next raids end, their first problem, and «I am there» for a trip. */
   rig?: { won?: boolean; event?: number; here?: boolean };
+  /** Domino bones in her pocket, and the number of the day when she last sat with pan Ned. */
+  bones: number;
+  visit: number;
+  /** The game with pan Ned that lies on the bench, the score (hers, his) and how many stories she has heard. */
+  table: Table;
+  score: number[];
+  tales: number;
+  /** The question she has put to pan Ned after all five: an index in questNed.question.asks, -1 — not yet. */
+  asked: number;
+  /** Department → pages of its dossier he has told. */
+  pages: Record<string, number>;
+  /** Department → excuses of its head she has broken; set once she has caught his ban. */
+  court: Record<string, number>;
 };
 
 export const freshBureau: BureauState = {
@@ -65,6 +81,15 @@ export const freshBureau: BureauState = {
   day: { n: 0, raids: 0, trips: 0 },
   strikes: 0,
   pauseTill: 0,
+  films: [],
+  bones: 0,
+  visit: 0,
+  table: noTable,
+  score: [0, 0],
+  tales: 0,
+  asked: -1,
+  pages: {},
+  court: {},
 };
 
 export const readBureau = (): BureauState => readState(KEY, freshBureau);

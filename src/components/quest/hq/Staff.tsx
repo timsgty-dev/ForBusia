@@ -18,7 +18,6 @@ import {
   hoursFor,
   jobOf,
   mission,
-  missionPrice,
   onStrike,
   pinnedClues,
   owedDays,
@@ -281,7 +280,7 @@ export function BossSheet({ hq, onChange, onArchive, onClose, onMeeting }: Commo
           ) : (
             <button type="button" className="hq-row" onClick={onArchive}>
               <b>📮 Важная расшифровка</b>
-              <small>{coins(missionPrice(hq))} · выбрать новую улику</small>
+              <small>бесплатно · выбрать новую улику</small>
             </button>
           )}
           {!job && again.length ? (
@@ -292,11 +291,11 @@ export function BossSheet({ hq, onChange, onArchive, onClose, onMeeting }: Commo
                   key={clue.id}
                   type="button"
                   className="hq-row"
-                  disabled={strike || hq.money < missionPrice(hq)}
+                  disabled={strike}
                   onClick={() => onChange(mission(clue.id))}
                 >
                   <b>🔎 {clue.title}</b>
-                  <small>{coins(missionPrice(hq))} · найдёт ещё одну деталь к утру</small>
+                  <small>бесплатно · найдёт ещё одну деталь к утру</small>
                 </button>
               ))}
             </>

@@ -70,7 +70,7 @@ export type HQState = {
   gifts: Record<string, string>;
   meetings: number[];
   /** The town folder of the day. */
-  town: { index: number; by?: string; choice?: number; chosen?: string };
+  town: { index: number; by?: string; choice?: number; chosen?: string; /** The day she last took a reward. */ closed?: string };
   /** Things bought for the room. */
   decor: string[];
   /** Bought promises; `kept` once he has done it. */

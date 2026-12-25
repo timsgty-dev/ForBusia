@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { ComplimentPopup } from "./components/ComplimentPopup";
-import { LoadGuard } from "./components/LoadGuard";
+import { Loading, LoadGuard } from "./components/LoadGuard";
 import { PreviewBar } from "./components/PreviewBar";
 import { appConfig } from "./config/app";
 import { busiSection } from "./config/busi";
@@ -203,13 +203,13 @@ export default function App() {
 
   if (isQuest) {
     screen = (
-      <Suspense fallback={null}>
+      <Suspense fallback={<Loading />}>
         <QuestRoutes route={route} />
       </Suspense>
     );
   } else if (route.name === "events") {
     screen = (
-      <Suspense fallback={null}>
+      <Suspense fallback={<Loading />}>
         <EventsScreen />
       </Suspense>
     );

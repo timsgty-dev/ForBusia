@@ -1,0 +1,139 @@
+/* Pan Ned's gifts: the pocket with bones, the folder of the dossier, and the head's excuses. */
+
+/* the pocket: tweed, a flap stitched in orange thread, bones standing in it */
+.is-bureau .bu-pocket { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 10px; background: rgba(28, 30, 35, 0.4); }
+.bu-pocket-bag { position: relative; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: end; height: 88px; padding: 0 10px 14px; box-sizing: border-box; }
+.bu-pocket-bag span { position: relative; width: 32px; height: 62px; }
+.bu-pocket-bag span:not(.is-in) { border: 2px dashed rgba(255, 255, 255, 0.3); border-radius: 6px; box-sizing: border-box; }
+.bu-pocket-bag svg { display: block; width: 100%; height: 100%; }
+.bu-pocket-bag .is-in:nth-child(1) { transform: rotate(-7deg); }
+.bu-pocket-bag .is-in:nth-child(2) { transform: rotate(8deg); }
+.bu-pocket-bag > i { position: absolute; inset: auto 0 0; height: 46px; border-radius: 4px 4px 22px 22px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 6px), #6b5a4c; box-shadow: 0 4px 0 #463a31, inset 0 3px 0 #826e5d; }
+.bu-pocket-bag > i::after { content: ""; position: absolute; inset: 8px 8px 8px; border: 2px dashed #f0a24a; border-top: 0; border-radius: 0 0 16px 16px; opacity: 0.8; }
+.is-bureau .bu-pocket p { display: grid; gap: 3px; }
+.bu-pocket p strong { font: 400 1.2rem/1.2 "Yeseva One", Georgia, serif; }
+.bu-pocket p small { color: var(--soft); line-height: 1.35; }
+.bu-pocket-bag .is-fresh svg { animation: bu-drop 0.8s cubic-bezier(0.5, 0, 0.7, 1) both; transform-origin: 50% 100%; }
+@keyframes bu-drop {
+  0% { transform: translateY(-74px) rotate(-50deg); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translateY(0) rotate(0); }
+  70% { transform: scale(1.14, 0.86); }
+  84% { transform: translateY(-9px) scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+
+/* the folder: manila cardboard with a tab, index cards inside */
+.bu-folder { position: relative; margin-top: 16px; border-radius: 0 8px 8px 8px; background: #d9b77c; color: #3a2a12; box-shadow: 0 5px 0 #a8874f, 0 12px 20px rgba(0, 0, 0, 0.3); }
+.bu-folder::before { content: ""; position: absolute; left: 0; bottom: 100%; width: 42%; height: 14px; border-radius: 9px 16px 0 0; background: #d9b77c; }
+.bu-folder summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; min-height: 52px; padding: 10px 14px 12px; cursor: pointer; list-style: none; }
+.bu-folder summary::-webkit-details-marker { display: none; }
+.bu-folder summary strong { font: 400 1.14rem/1.25 "Yeseva One", Georgia, serif; }
+.bu-folder summary small { padding: 2px 9px; border: 2px solid #8c2a1c; border-radius: 4px; color: #8c2a1c; font-weight: 800; transform: rotate(4deg); }
+.bu-folder-pips { grid-column: 1 / -1; display: flex; gap: 5px; }
+.bu-folder-pips i { flex: 1; height: 7px; border-radius: 4px; background: rgba(58, 42, 18, 0.22); }
+.bu-folder-pips .is-on { background: #7c3a1d; }
+.bu-folder-inside { display: grid; gap: 12px; padding: 2px 12px 14px; }
+.is-bureau .bu-folder-who { font-weight: 700; }
+.bu-folder ol, .bu-hand { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bu-folder li, .bu-hand button { position: relative; display: block; width: 100%; box-sizing: border-box; padding: 9px 14px 11px; border: 0; border-radius: 3px; background: repeating-linear-gradient(transparent 0 25px, #c9d6e4 25px 26px) 0 29px, #fdfcf7; color: #2c2f34; font: 700 1rem/26px "Courier New", Courier, monospace; text-align: left; box-shadow: 0 2px 5px rgba(60, 35, 5, 0.3); }
+.bu-folder li:nth-child(odd), .bu-hand li:nth-child(odd) button { transform: rotate(-0.6deg); }
+.bu-folder li:nth-child(even), .bu-hand li:nth-child(even) button { transform: rotate(0.5deg); }
+.bu-folder li b, .bu-hand button b { display: block; color: #9b2a2a; font: 800 0.8rem/20px sans-serif; }
+/* a paper clip */
+.bu-folder li:not(.is-empty)::after { content: ""; position: absolute; top: -7px; right: 18px; width: 9px; height: 30px; border: 2.5px solid #8b929c; border-radius: 6px; }
+.bu-folder li.is-empty { background: transparent; border: 2px dashed rgba(58, 42, 18, 0.4); color: #5b461f; font-weight: 400; box-shadow: none; }
+.bu-folder li.is-empty b { color: #5b461f; }
+.is-bureau .bu-folder-note { font-size: 0.9rem; line-height: 1.4; }
+.bu-folder li.is-fresh { animation: bu-slip 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes bu-slip {
+  from { opacity: 0; transform: translateX(-40px) rotate(-7deg); }
+}
+.is-bureau .bu-folder :focus-visible { outline-color: #1f5fb5; }
+
+/* the excuses */
+.bu-court { display: grid; gap: 14px; }
+.bu-court > * { min-width: 0; }
+.bu-accused { position: relative; display: grid; gap: 14px; padding: 18px 16px 14px; background: #f7f6f1; color: #2c2f34; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); transform: rotate(-0.4deg); }
+.is-bureau .bu-accused p { font: 700 1.15rem/1.4 "Courier New", Courier, monospace; text-align: center; }
+/* three wax seals that hold the ban: each right page breaks one */
+.bu-seals { display: flex; justify-content: center; gap: 22px; }
+.bu-seals i { width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #b9bec6, #5f646e 70%); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.35), inset 0 0 0 5px rgba(255, 255, 255, 0.12); }
+.bu-seals .is-now { box-shadow: 0 0 0 4px #e98a2b, 0 3px 4px rgba(0, 0, 0, 0.35), inset 0 0 0 5px rgba(255, 255, 255, 0.12); }
+.bu-seals .is-broken { background: radial-gradient(circle at 36% 30%, #ffd08a, #d9791f 70%); clip-path: polygon(0 0, 46% 0, 36% 34%, 52% 52%, 38% 100%, 0 100%); animation: bu-crack 0.5s ease-out both; }
+@keyframes bu-crack {
+  0% { clip-path: polygon(0 0, 100% 0, 100% 34%, 100% 52%, 100% 100%, 0 100%); transform: scale(1.35); }
+  40% { transform: scale(0.9) rotate(-9deg); }
+}
+.bu-excuse { border-left: 5px solid #5f646e; font-size: 1.15rem; animation: bu-say 0.35s ease-out both; }
+@keyframes bu-say {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.bu-hand button { min-height: 48px; cursor: pointer; }
+.bu-hand button:hover { background: repeating-linear-gradient(transparent 0 25px, #e8c98d 25px 26px) 0 29px, #fff5df; }
+.is-bureau .bu-hand button:focus-visible { outline-color: #e98a2b; }
+.bu-hand button.is-missed { animation: bu-no 0.4s; box-shadow: 0 0 0 3px #b3202c; }
+@keyframes bu-no {
+  25% { translate: -8px 0; }
+  75% { translate: 8px 0; }
+}
+
+/* what he says as he hands it over */
+.bu-gift { display: grid; gap: 16px; }
+.is-bureau .bu-gift > .tr-note { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bu-pocket-bag .is-fresh svg, .bu-folder li.is-fresh, .bu-seals .is-broken, .bu-excuse, .bu-hand button.is-missed { animation: none; }
+}
+
+/* the bench is alive: he breathes, the ducks swim, the tea steams, it snows */
+.bu-stage { min-width: 0; }
+.bu-breath { transform-origin: 158px 154px; animation: bu-breathe 4.2s ease-in-out infinite; }
+.bu-head { animation: bu-nod 4.2s ease-in-out infinite; }
+@keyframes bu-breathe { 50% { transform: scale(1.012, 1.028); } }
+@keyframes bu-nod { 50% { transform: translateY(-1.4px); } }
+.bu-hand-tap { transform-origin: 184px 108px; animation: bu-tap 6s ease-in-out infinite; }
+.bu-hand-think { transform-origin: 184px 108px; animation: bu-think 1.6s ease-in-out infinite; }
+@keyframes bu-tap { 0%, 78%, 100% { transform: none; } 84% { transform: rotate(-9deg); } 90% { transform: rotate(3deg); } }
+@keyframes bu-think { 50% { transform: rotate(-14deg); } }
+.bu-duck { animation: bu-swim 9s ease-in-out infinite alternate; }
+.bu-duck.is-late { animation-duration: 12s; animation-delay: -4s; animation-direction: alternate-reverse; }
+@keyframes bu-swim { from { transform: translate(-14px, 0); } 50% { transform: translate(0, 2px); } to { transform: translate(16px, 0); } }
+.bu-water { animation: bu-flow 5s ease-in-out infinite alternate; }
+@keyframes bu-flow { to { transform: translateX(14px); opacity: 0.3; } }
+.bu-steam { animation: bu-rise 2.8s ease-in infinite; }
+@keyframes bu-rise { from { transform: translateY(4px); opacity: 0; } 40% { opacity: 0.9; } to { transform: translateY(-10px); opacity: 0; } }
+.bu-snow circle { opacity: 0.85; animation: bu-fall linear infinite; }
+@keyframes bu-fall { to { transform: translate(14px, 214px); } }
+/* up, a pause, and away along the river */
+.bu-leaving { animation: bu-away 7s ease-in forwards; }
+@keyframes bu-away { 0% { transform: translateY(16px); } 16%, 28% { transform: none; } 92% { opacity: 1; } 100% { transform: translateX(-230px); opacity: 0; } }
+.bu-step { transform-origin: 158px 184px; animation: bu-walk 0.7s 2s ease-in-out infinite; }
+@keyframes bu-walk { 25% { transform: rotate(2.5deg); } 75% { transform: rotate(-2.5deg); } }
+
+/* the game on the bench */
+.bu-table { display: grid; gap: 12px; }
+.bu-table > * { min-width: 0; }
+.bu-table-top { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; }
+.bu-his { display: flex; flex-wrap: wrap; gap: 5px; }
+.bu-his i { width: 20px; height: 38px; border-radius: 4px; background: #7e3522; box-shadow: inset 0 0 0 3px #a5492f, 0 2px 0 rgba(0, 0, 0, 0.35); }
+.bu-his .is-held { margin-left: auto; outline: 2px dashed #f0a24a; outline-offset: 3px; }
+.is-bureau .bu-table .bu-bones.is-line svg { width: 56px; }
+.bu-bones.bu-yours button.is-fit { box-shadow: 0 0 0 2px #f0a24a; }
+.bu-bones.bu-yours button:disabled { cursor: default; opacity: 0.75; background: rgba(255, 255, 255, 0.14); }
+.bu-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bu-sides span { grid-column: 1 / -1; font-weight: 800; text-align: center; }
+
+/* his stories */
+.bu-tales summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.bu-tales ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bu-tales li { padding: 10px 14px; border-radius: 4px 14px 14px 14px; background: rgba(255, 255, 255, 0.1); line-height: 1.4; }
+
+/* all five pages collected: what it does to the head */
+.bu-bonus { padding: 12px 14px; border-left: 5px solid #f0a24a; background: rgba(240, 162, 74, 0.14); line-height: 1.4; }
+.bu-bonus b { display: block; font-size: 0.84rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bu-breath, .bu-head, .bu-hand-tap, .bu-hand-think, .bu-duck, .bu-water, .bu-steam, .bu-leaving, .bu-step { animation: none; }
+  .bu-snow { display: none; }
+}
