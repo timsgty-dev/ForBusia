@@ -58,6 +58,7 @@ export function QuestIdeasScreen() {
   const [fileOpen, setFileOpen] = useState(false);
   const [lanternsOpen, setLanternsOpen] = useState(false);
   const [help, setHelp] = useState<HelpState>(null);
+  const [replay, setReplay] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const shotRef = useRef<ShotId>("envelope");
@@ -116,10 +117,16 @@ export function QuestIdeasScreen() {
   };
 
   // the first visit after the prologue: nothing else is open yet
-  const touring = !hq.toured && file.step === "done" && !boardOpen && spot === null && !lanternsOpen;
+  const touring = (!hq.toured || replay) && file.step === "done" && hqSchool.open() && !boardOpen && spot === null && !lanternsOpen;
   const nut = opened || touring ? null : (
     <OreshekTutorial step={file.step} error={error} onStep={(step) => save({ ...readCase(), step })} onShoot={shoot} />
   );
+  const endTour = () => {
+    // shown again from the memo it changes nothing
+    if (!hq.toured) hqSchool.begin();
+    setReplay(false);
+    setHQ(setToured(true));
+  };
   const toArchive = () => setSpot("archive");
 
   return (
@@ -137,7 +144,7 @@ export function QuestIdeasScreen() {
         <h1 id="ideas-title" className="tg-header-title">
           {boardOpen ? "Доска" : "Штаб"}
         </h1>
-        {boardOpen || file.step !== "done" ? null : (
+        {boardOpen || file.step !== "done" || !hqSchool.open() ? null : (
           <button type="button" className="tg-icon-btn" aria-label={hqSchoolTexts.memoTitle} onClick={() => setHelp({ memo: true })}>
             ?
           </button>
@@ -190,11 +197,11 @@ export function QuestIdeasScreen() {
       {touring ? (
         <Tour
           steps={hqTour}
-          finish="К снеговику"
+          finish="К фонарям"
           skip={hqSchoolTexts.later}
-          onSkip={() => setHQ(setToured(true))}
+          onSkip={endTour}
           onDone={() => {
-            setHQ(setToured(true));
+            endTour();
             setHelp({ lesson: hqSchool.next() ?? "lanterns" });
           }}
         />
@@ -207,7 +214,7 @@ export function QuestIdeasScreen() {
             onChange={setHelp}
             onTour={() => {
               setHelp(null);
-              setHQ(setToured(false));
+              setReplay(true);
             }}
           />
         </Sheet>

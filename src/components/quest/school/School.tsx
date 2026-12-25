@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type CSSProperties, ty
 import { createPortal } from "react-dom";
 import type { Lesson, Question, SchoolTexts } from "../../../config/questSchool";
 import { useEscape } from "../../../hooks/useEscape";
-import type { Progress } from "../../../lib/schoolProgress";
+import type { Portion, Progress } from "../../../lib/schoolProgress";
 import { sfxOops, sfxSuccess, sfxTick } from "../../../lib/sfx";
 import { OreshekSprite } from "../OreshekSprite";
 import "../../../styles/quest-chat.css";
@@ -79,11 +79,17 @@ export function School({ course, start, single, onClose }: Props) {
     course.progress.finish(lesson);
     sfxSuccess();
     if (single || lesson === "quiz") return setFinished(true);
+    if (portion) {
+      const following = portion.ids[portion.ids.indexOf(lesson) + 1];
+      return following ? setLesson(following) : setFinished(true);
+    }
     const i = lessons.findIndex((l) => l.id === lesson);
     setLesson(lessons[i + 1]?.id ?? "quiz");
   };
 
-  const all = [...lessons.map((l) => l.id), "quiz"];
+  // in portions the dots count only what is given now
+  const portion = course.progress.portionOf(lesson);
+  const all = portion?.ids ?? [...lessons.map((l) => l.id), "quiz"];
   return createPortal(
     <div ref={box} tabIndex={-1} className={`quest-page tg-chat qc sc-page${course.look ? ` ${course.look}` : ""}`} style={{ "--c": course.color } as CSSProperties} role="dialog" aria-modal="true" aria-label={T.label}>
       <div className="sc-top">
@@ -93,7 +99,7 @@ export function School({ course, start, single, onClose }: Props) {
         {finished ? null : <button type="button" aria-label={T.exit} onClick={() => setLeaving(true)}>✕</button>}
       </div>
       {finished ? (
-        <Finish course={course} single={single} onClose={onClose} />
+        <Finish course={course} single={single} portion={portion} onClose={onClose} />
       ) : lesson === "quiz" ? (
         <Quiz course={course} onDone={complete} />
       ) : (
@@ -156,13 +162,14 @@ function Quiz({ course, onDone }: { course: Course; onDone: () => void }) {
   );
 }
 
-function Finish({ course, single, onClose }: { course: Course; single?: boolean; onClose: () => void }) {
+function Finish({ course, single, portion, onClose }: { course: Course; single?: boolean; portion: Portion | null; onClose: () => void }) {
   const T = course.texts;
+  const whole = !portion || portion.ids.includes("quiz");
   return (
     <div className="sc-finish">
       {course.mascot}
-      <h2>{single ? "Урок пройден" : T.doneTitle}</h2>
-      {single ? null : T.done.map((line) => <p key={line}>{line}</p>)}
+      <h2>{single ? "Урок пройден" : whole ? T.doneTitle : T.portion}</h2>
+      {single ? null : (portion?.after ?? T.done).map((line) => <p key={line}>{line}</p>)}
       <button type="button" className="qc-main" autoFocus onClick={onClose}>{T.finish}</button>
     </div>
   );
@@ -173,12 +180,15 @@ export function SchoolStrip({ course, onStart }: { course: Course; onStart: () =
   const { progress, texts: T } = course;
   const [on, setOn] = useState(progress.offer);
   if (!on || !progress.offer()) return null;
-  const at = course.lessons.find((l) => l.id === progress.next())?.title ?? T.quizTitle;
+  const next = progress.next();
+  const at = course.lessons.find((l) => l.id === next)?.title ?? T.quizTitle;
   const begun = progress.read().done.length > 0;
+  // a new portion, not a lesson left in the middle
+  const fresh = begun && next !== null && progress.portionOf(next)?.ids[0] === next;
   return (
     <p className="qc-hint">
-      <span>{begun ? T.stripMore.replace("{title}", at) : T.strip}</span>
-      <button type="button" onClick={onStart}>{begun ? T.go : T.show}</button>
+      <span>{fresh ? T.stripNew.replace("{title}", at) : begun ? T.stripMore.replace("{title}", at) : T.strip}</span>
+      <button type="button" onClick={onStart}>{begun && !fresh ? T.go : T.show}</button>
       <button type="button" className="is-no" aria-label={T.no} onClick={() => { progress.refuse(); setOn(false); }}>✕</button>
     </p>
   );
@@ -190,23 +200,33 @@ export type HelpState = { memo?: boolean; lesson?: string; single?: boolean } | 
 export function Memo({ course, onChange, onTour }: { course: Course; onChange: (next: HelpState) => void; onTour?: () => void }) {
   const { lessons, memo, progress, texts: T } = course;
   const { done } = progress.read();
-  const next = done.length ? progress.next() : null;
+  const next = done.length || progress.paced() ? progress.next() : null;
+  const line = (l: Lesson) => (
+    <li key={l.id}>
+      <i aria-hidden="true">{l.icon}</i>
+      <div>
+        <b>{l.title}{done.includes(l.id) ? <small> ✓</small> : null}</b>
+        <p>{l.memo}</p>
+        <button type="button" aria-label={`${T.try}: ${l.title}`} onClick={() => onChange({ lesson: l.id, single: true })}>{T.try}</button>
+      </div>
+    </li>
+  );
+  const later = lessons.filter((l) => progress.isLater(l.id));
   return (
     <div className="qc">
       <ul className="sc-memo">
-        {lessons.map((l) => (
-          <li key={l.id}>
-            <i aria-hidden="true">{l.icon}</i>
-            <div>
-              <b>{l.title}{done.includes(l.id) ? <small> ✓</small> : null}</b>
-              <p>{l.memo}</p>
-              <button type="button" aria-label={`${T.try}: ${l.title}`} onClick={() => onChange({ lesson: l.id, single: true })}>{T.try}</button>
-            </div>
-          </li>
-        ))}
+        {lessons.filter((l) => !later.includes(l)).map(line)}
         {memo.map(([icon, text]) => <li key={text}><i aria-hidden="true">{icon}</i><div><p>{text}</p></div></li>)}
       </ul>
-      <button type="button" className="qc-main" onClick={() => onChange({ lesson: next ?? lessons[0].id })}>{next ? T.go : T.all}</button>
+      {later.length ? (
+        <details className="sc-later">
+          <summary>{T.laterMemo}: {later.length}</summary>
+          <ul className="sc-memo">{later.map(line)}</ul>
+        </details>
+      ) : null}
+      {next || !progress.paced() ? (
+        <button type="button" className="qc-main" onClick={() => onChange({ lesson: next ?? lessons[0].id })}>{next ? T.go : T.all}</button>
+      ) : null}
       {onTour ? <button type="button" className="ct-more" onClick={onTour}>{T.tour}</button> : null}
     </div>
   );

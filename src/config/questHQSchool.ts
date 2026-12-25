@@ -1,3 +1,4 @@
+import type { Portion } from "../lib/schoolProgress";
 import { schoolTexts, type Lesson, type Question, type SchoolTexts } from "./questSchool";
 
 /**
@@ -12,6 +13,18 @@ import { schoolTexts, type Lesson, type Question, type SchoolTexts } from "./que
  * не влияет; имя начальника не называть, его ищут сами; ни намёка на роль Орешка.
  */
 export type HQLessonId = "lanterns" | "hire" | "archive" | "board" | "town" | "money" | "treats" | "wishes" | "closed" | "quiz";
+
+/**
+ * Уроки идут порциями: каждая появляется, когда она нужна (условия — src/lib/hqSchool.ts).
+ * after — что сделать теперь по-настоящему. Новый урок добавить и сюда.
+ */
+export const hqPortions: Portion[] = [
+  { ids: ["lanterns"], after: ["Теперь по-настоящему: выбери сегодняшний фонарь.", "Ещё сюда можно позвать гнома на работу. Сначала найди его на карте, остальное покажу потом."] },
+  { ids: ["hire", "archive"], after: ["Теперь по-настоящему: посади друга за свободный стол и отдай ему улику из архива."] },
+  { ids: ["town", "money"], after: ["Загляни в архив: там дело горожан. А в бухгалтерии проверь, не пора ли платить."] },
+  { ids: ["board", "treats"], after: ["Доклад лежит в архиве. Прочитай и прицепи улику на доску."] },
+  { ids: ["wishes", "closed", "quiz"], after: ["Ты знаешь всё. Копи на желание.", "Забудешь что-то — кнопка «?» наверху."] },
+];
 
 export const hqLessons: Lesson<HQLessonId>[] = [
   {

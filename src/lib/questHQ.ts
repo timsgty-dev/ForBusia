@@ -66,7 +66,10 @@ export const jobOf = (hq: HQState, id: string) => hq.jobs.find((job) => job.by =
 export function syncHQ(): HQState {
   const hq = readHQ();
   const now = Date.now();
-  hq.kept ??= allClues().map((clue) => clue.id);
+  // only the snapshot of chapter 1 is decoded before the headquarters; the rest go through the archive
+  // it hangs there from the moment she has pinned it, even if she has looked in here before that
+  const own = boardItems().evidence.map((clue) => clue.id);
+  if (!hq.kept?.length && own.length) hq.kept = own;
   // who blocked her has left, with his unfinished clue
   const gone = new Set(hq.staff.filter((w) => readGnome(w.id).hearts <= 0).map((w) => w.id));
   hq.staff = hq.staff.filter((w) => !gone.has(w.id));
@@ -164,6 +167,7 @@ export const payWages = () =>
     const due = wageDue(hq);
     if (!due || hq.money < due) return false;
     hq.money -= due;
+    hq.settled = today();
     const paid = (w: Worker) => ({ ...w, paidDay: today() });
     hq.staff = hq.staff.map(paid);
     if (hq.boss) hq.boss.paidDay = today();
@@ -180,6 +184,7 @@ export const payOne = (id: string) =>
     const due = owedDays(who.paidDay) * (id === BOSS ? money.bossWage : termsFor(id).wage);
     if (!due || hq.money < due) return false;
     hq.money -= due;
+    hq.settled = today();
     who.paidDay = today();
   });
 
@@ -188,6 +193,7 @@ export const payBill = (index: number) =>
     const bill = hq.bills[index];
     if (!bill || hq.money < bill.amount) return false;
     hq.money -= bill.amount;
+    hq.settled = today();
     hq.bills.splice(index, 1);
   });
 
@@ -198,6 +204,7 @@ export const patchBill = (index: number) =>
     const half = bill ? Math.ceil(bill.amount / 2) : 0;
     if (!bill || bill.n === undefined || hq.money < half) return false;
     hq.money -= half;
+    hq.settled = today();
     hq.bills.splice(index, 1);
     hq.quietUntil = dayAfter(billRules.quietDays);
   });
@@ -366,7 +373,8 @@ export const author = {
   finish: () => change((hq) => void (hq.jobs = hq.jobs.map((job) => ({ ...job, until: 0 })))),
   archive: () =>
     change((hq) => {
-      hq.kept = [];
+      // not empty: an empty one is filled again, see syncHQ
+      hq.kept = ["-"];
       hq.reports = {};
       hq.jobs = [];
       hq.board = { pos: {}, add: [], cut: [] };

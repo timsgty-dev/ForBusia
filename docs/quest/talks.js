@@ -21,6 +21,7 @@ import { ids, voices } from "/src/config/questVoices.ts";
 import * as tim from "/src/config/questTim.ts";
 import { driver } from "/src/config/questTram.ts";
 import { yadviga } from "/src/config/questYadviga.ts";
+import { magpieTexts, scraps } from "/src/config/questMagpie.ts";
 import { news, questions, radioNames, stories } from "/src/config/questRadio.ts";
 
 const KEY = "kotik.author.talks.v1";
@@ -318,6 +319,14 @@ people.push({
     ]),
     section("Проверка", schoolQuiz.map((q) => t(q.ask, [`верно: ${q.right}`, ...q.wrong, q.why]))),
     section("Памятка «?»", [...lessons.map((l) => t(l.title, [l.memo])), ...schoolMemo.map((m) => t(null, [m.join(" ")]))]),
+  ],
+});
+
+people.push({
+  id: "magpie", group: "Общее", name: "Сорока", emoji: "🐦", color: "#24557c",
+  sections: [
+    section("Клочки записки: о чём, кто, как, точно", Object.values(scraps).map((lines) => t(lines[0], lines.slice(1)))),
+    section("Что написано вокруг", [t("на верёвке", [...magpieTexts.sign]), t("над запиской", [...magpieTexts.intro]), t("под запиской", [magpieTexts.next]), t("после успеха", [magpieTexts.thanks])]),
   ],
 });
 

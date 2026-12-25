@@ -6,7 +6,9 @@ import { chatCourse } from "../components/quest/chat/ChatLessons";
 import { SchoolStrip, type HelpState } from "../components/quest/school/School";
 import { Tour } from "../components/quest/hq/Tour";
 import { houseTour, schoolTexts } from "../config/questSchool";
-import { nextLesson, setHouseShown, tourDue } from "../lib/chatSchool";
+import { chatSchool, nextLesson, setHouseShown, tourDue } from "../lib/chatSchool";
+import { MagpieBird, MagpieSheet, MagpieSign } from "../components/quest/chat/Magpie";
+import { visitMagpie } from "../lib/questMagpie";
 import { FriendshipSheet } from "../components/quest/chat/FriendshipSheet";
 import { House, Marks } from "../components/quest/chat/House";
 import { PocketSheet } from "../components/quest/chat/RadioSheet";
@@ -31,7 +33,7 @@ import { readChat } from "../storage/questChat";
 import { readPupil, writePupil } from "../storage/questPupils";
 import "../styles/quest-chat.css";
 
-type SheetName = "pocket" | "case" | "friends";
+type SheetName = "pocket" | "case" | "friends" | "magpie";
 
 /** New messages hang on the line like washing: the first words are read without opening. */
 function Line({ news }: { news: Neighbour[] }) {
@@ -71,7 +73,7 @@ function Line({ news }: { news: Neighbour[] }) {
   );
 }
 
-function Row({ of: n }: { of: Neighbour & { match?: Match } }) {
+function Row({ of: n, bird }: { of: Neighbour & { match?: Match }; bird: boolean }) {
   const { match } = n;
   return (
     <li>
@@ -83,6 +85,7 @@ function Row({ of: n }: { of: Neighbour & { match?: Match } }) {
         </span>
         <span className="ch-row-end">
           {n.last ? <time>{formatListTime(n.last.at)}</time> : null}
+          {bird ? <i className="ch-perch"><MagpieBird /></i> : null}
           <Marks of={n} />
         </span>
       </a>
@@ -109,6 +112,9 @@ export function QuestChatsScreen() {
   };
 
   const contacts = useMemo(openContacts, []);
+  // after every sheet: what she has done there may send the bird away
+  const magpie = useMemo(() => visitMagpie(contacts), [contacts, turn, touring]);
+  const bird = magpie.level >= 2 ? magpie.hint?.who : undefined;
   const lucky = contacts.find((c) => c.id === luckyWith());
   const neighbours = useMemo(() => contacts.map((c) => neighbour(c, contacts)), [contacts, turn]);
   const byTime = [...neighbours].sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
@@ -154,7 +160,7 @@ export function QuestChatsScreen() {
             <path d={asList ? "M4 11L12 4L20 11V20H4ZM10 20V14H14V20" : "M9 6H20M9 12H20M9 18H20M4 6H4.01M4 12H4.01M4 18H4.01"} />
           </svg>
         </button>
-        <button type="button" className="tg-icon-btn ch-help" aria-label={schoolTexts.memoTitle} onClick={() => setHelp({ memo: true })}><b>?</b></button>
+        {chatSchool.open() ? <button type="button" className="tg-icon-btn ch-help" aria-label={schoolTexts.memoTitle} onClick={() => setHelp({ memo: true })}><b>?</b></button> : null}
         <MusicToggle />
       </header>
 
@@ -164,6 +170,7 @@ export function QuestChatsScreen() {
         {q && !touring ? null : (
           <>
             <Line news={byTime.filter((n) => n.isNew)} />
+            {touring ? null : <MagpieSign magpie={magpie} onOpen={() => setSheet("magpie")} />}
             {luck && !touring ? (
               <button type="button" className="ch-luck" onClick={() => setPotion(true)}>
                 <PotionBottle />
@@ -197,7 +204,7 @@ export function QuestChatsScreen() {
 
         {(asList || q) && !touring ? (
           <ul className="ch-rows">
-            {rows.map((n) => <Row key={n.contact.id} of={n} />)}
+            {rows.map((n) => <Row key={n.contact.id} of={n} bird={n.contact.id === bird} />)}
             {newPupil ? (
               <li>
                 <a className="ch-row has-news" href={hrefFor({ name: "questChat", id: newPupil.id })} onClick={() => writePupil(newPupil.id, { found: true })}>
@@ -212,12 +219,15 @@ export function QuestChatsScreen() {
             {rows.length === 0 && !newPupil ? <li className="ch-nobody">{questChatConfig.emptySearch}</li> : null}
           </ul>
         ) : (
-          <House neighbours={neighbours} />
+          <House neighbours={neighbours} bird={touring ? undefined : bird} />
         )}
       </div>
 
       {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={closeSheet} /> : null}
       {sheet === "friends" ? <FriendshipSheet onClose={closeSheet} /> : null}
+      {sheet === "magpie" && magpie.hint ? (
+        <MagpieSheet magpie={{ ...magpie, hint: magpie.hint }} onPocket={() => setSheet("pocket")} onCase={() => setSheet("case")} onClose={closeSheet} />
+      ) : null}
       {sheet === "case" ? <CaseSheet contacts={contacts} onDone={() => setTurn((n) => n + 1)} onClose={closeSheet} /> : null}
       {potion && !touring && !help ? <PotionScene onDone={takeLuck} onClose={takeLuck} /> : null}
       <ChatHelp state={help} onChange={setHelp} onTour={() => { setHelp(null); setQuery(""); setTouring(true); }} />

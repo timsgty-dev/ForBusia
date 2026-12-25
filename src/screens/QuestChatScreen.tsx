@@ -9,6 +9,8 @@ import { chatCourse } from "../components/quest/chat/ChatLessons";
 import { SchoolStrip, type HelpState } from "../components/quest/school/School";
 import { schoolTexts } from "../config/questSchool";
 import { nextLesson } from "../lib/chatSchool";
+import { MagpieBird } from "../components/quest/chat/Magpie";
+import { visitMagpie } from "../lib/questMagpie";
 import { StaffChat } from "../components/quest/chat/StaffChat";
 import { EvidenceFace } from "../components/quest/Evidence";
 import { DELETED, dialogTexts, STAFF_ID } from "../config/questDialog";
@@ -124,6 +126,11 @@ function Conversation({ id }: Props) {
   useTicker(20_000);
   const [contacts] = useState(openContacts);
   const contact = contacts.find((c) => c.id === id) ?? null;
+  /** With three scraps the magpie sits on the right tab, till she has tried it. */
+  const [perch, setPerch] = useState(() => {
+    const { level, hint } = visitMagpie(contacts, contact !== null);
+    return level >= 3 && hint?.who === id ? hint.tab : undefined;
+  });
   const [sheet, setSheet] = useState<"dossier" | "pocket" | "case" | null>(null);
   const [tab, setTab] = useState<Tab | null>("say");
   /** Who else has written; one tap goes there. */
@@ -306,6 +313,7 @@ function Conversation({ id }: Props) {
   /** A message of hers with the answers that are on their way. */
   const post = (mine: Partial<ChatMessage> & { text: string }, reply: string[]) => {
     setTab("say");
+    setPerch(undefined);
     setFound(null);
     const at = Date.now();
     keep([...messages, { id: `m-${at}`, from: "me", at, seen: false, owed: reply, deed: true, ...mine }]);
@@ -681,6 +689,7 @@ function Conversation({ id }: Props) {
                     className={(t === "say" && opener) || t === fresh || (t === "news" && wish && !cannotTell(contact.id, "")) ? "is-calling" : undefined}
                     onClick={() => setTab(tab === t ? null : t)}
                   >
+                    {perch === t ? <MagpieBird /> : null}
                     {tabs[t]}
                   </button>
                 ))}

@@ -115,3 +115,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-phone [data-lit], .sc-ring, .sc-alert { animation: none; }
 }
+.sc-later summary { min-height: 44px; font-weight: 800; line-height: 44px; cursor: pointer; }

@@ -6,6 +6,7 @@ import { writeLuck } from "../storage/questLuck";
 import { authorAnimations, type AuthorAnimation } from "./authorAnimations";
 import { authorDates, kindOf, sideTimes, type DateKind, type SideTime } from "./authorDates";
 import { resetSchool } from "./chatSchool";
+import { setMagpie } from "./questMagpie";
 import { bureauLessons } from "../config/questBureauSchool";
 import { resetHQSchool } from "./hqSchool";
 import { author as hq } from "./questHQ";
@@ -178,6 +179,16 @@ export const hqTools: { title: string; tools: Tool[] }[] = [
       { id: "lanterns", title: "Фонари: серия 2, остался один", run: almost },
       { id: "town", title: "Дело горожан: наступило завтра", run: townTomorrow },
       { id: "chapter4", title: "Считать главу 4 пройденной", run: hq.chapter4 },
+    ],
+  },
+  {
+    title: "Чат: сорока с подсказкой",
+    tools: [
+      { id: "magpie-1", title: "2 дня без успеха: о чём", run: () => setMagpie(1), hash: CHAT },
+      { id: "magpie-2", title: "3 дня: кто, сорока на его окне", run: () => setMagpie(2), hash: CHAT },
+      { id: "magpie-3", title: "4 дня: как, сорока на вкладке", run: () => setMagpie(3), hash: CHAT },
+      { id: "magpie-4", title: "5 дней: точный ответ", run: () => setMagpie(4), hash: CHAT },
+      { id: "magpie-0", title: "Сорока улетела", run: () => setMagpie(0), hash: CHAT },
     ],
   },
   {

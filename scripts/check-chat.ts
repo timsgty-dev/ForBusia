@@ -269,6 +269,115 @@ check("пять «почему?» подряд не дают повтора", !a
 const lines = [...openers.map((o) => o.more), ...Object.values(moreWords).flat()];
 check("пояснения влезают", lines.every((l) => l.length <= 140) && new Set(lines).size === lines.length, lines.length);
 
+/* the magpie: hints only after two days without a success, one scrap more each day */
+{
+  const P = await import("../src/lib/questMagpie");
+  const R = await import("../src/lib/questRadio");
+  const M = await import("../src/config/questMagpie");
+  const { stories, news } = await import("../src/config/questRadio");
+  const start = () => {
+    fill();
+    shift = 0;
+    put("dialog.v1", { confront: {}, dossier: {}, unread: {}, life: {}, later: [], school: { house: true, done: [], off: true } });
+  };
+  const day = (n: number, talking = true) => {
+    shift = n * DAY;
+    const all = openContacts();
+    P.visitMagpie(all);
+    return P.visitMagpie(all, talking);
+  };
+  start();
+  const levels = [0, 1, 2, 3, 4, 5, 6].map((n) => day(n).level);
+  check("сорока: два дня молчит, потом по клочку в день", levels.join() === "0,0,1,2,3,4,4", levels);
+  start();
+  [0, 1].forEach((n) => day(n));
+  const away = [9, 9].map((n) => day(n).level);
+  check("сорока: пропущенные дни не в счёт", away.join() === "1,1", away);
+  start();
+  const idle = [0, 1, 2, 3, 4].map((n) => day(n, false).level);
+  check("сорока: заглянула и ушла, это не неудача", idle.every((l) => l === 0), idle);
+
+  // small talk is no success, a success sends the bird away for two days
+  start();
+  [0, 1, 2].forEach((n) => day(n));
+  D.note("tim", "Просто строчка");
+  const still = day(3).level;
+  const helped = day(3).hint!;
+  D.catchSlip(`tim|${allClues().find((x) => x.title === "Забытый билет")!.id}`, confronts.find((x) => x.who === "tim" && x.slip)!.reply[confronts.find((x) => x.who === "tim" && x.slip)!.slip!.line]);
+  const flown = day(3);
+  const later = [4, 5, 6].map((n) => day(n).level);
+  check("сорока: болтовня не в счёт, после успеха улетает", still === 2 && Boolean(helped) && flown.level === 0 && flown.thanks && later.join() === "0,0,1", [still, flown, later]);
+
+  // whoever follows her hints, does move on; every kind is met on the way
+  const { asAdContact } = await import("../src/lib/adContacts");
+  const { adReply } = await import("../src/lib/adTalk");
+  start();
+  // neither the driver nor Yadviga has given anything yet
+  put("tram.v1", { line: 4, endedAt: Date.now(), read: true });
+  put("yadviga.v1", { bakedAt: Date.now(), read: true });
+  const met = new Set<string>();
+  const dead: string[] = [];
+  const texts: string[] = [];
+  const byText = (who: string, text: string) => writeChat(who, [...readChat(who), mine(text)]);
+  for (let n = 0; n < 60; n += 1) {
+    shift = n * DAY;
+    let all = openContacts();
+    // once she shows everybody everything: the links between the stories begin with that
+    if (n === 5) for (const c of all) for (const clue of allClues()) writeChat(c.id, [...readChat(c.id), ...D.clueReply(c.id, clue, readChat(c.id)).map(his)]);
+    const tried = new Set<string>();
+    for (let i = 0; i < 40; i += 1) {
+      all = openContacts();
+      const hint = P.possible(all).find((h) => !tried.has(h.id));
+      if (!hint) break;
+      tried.add(hint.id);
+      met.add(hint.kind);
+      texts.push(...hint.scraps);
+      P.setMagpie(0);
+      const [, a, b, x] = hint.id.split("|");
+      const who = hint.who!;
+      if (hint.kind === "take") R.takeNews(a);
+      if (hint.kind === "tell" || hint.kind === "trade") {
+        const lines = R.tell(who as never, hint.kind === "tell" ? b : Object.keys(R.readRadio().pocket).find((k) => hint.scraps[3].includes(news[k].text))!);
+        lines.forEach((l) => writeChat(who, [...readChat(who), his(l)]));
+      }
+      if (hint.kind === "check") { const st = stories.find((q) => q.id === a)!; R.checkStory(a, st.blanks.map((q) => q.accept.find((k) => R.readRadio().pocket[k])!), st.who?.right); }
+      if (hint.kind === "choose") R.choose(a, 0);
+      if (hint.kind === "ask") D.heardSuspect(who);
+      if (hint.kind === "accuse") { const w = D.weekCase(all)!; D.accuse(all, w.liar, w.file.proofs[0]); if (!hint.scraps[3].includes(w.names[w.liar]) || hint.scraps[1].includes(w.names[w.liar])) dead.push("не тот врёт"); }
+      if (hint.kind === "slip") D.catchSlip(`${a}|${b}`, hint.scraps[3].split("лишнее: «")[1].slice(0, -1));
+      if (hint.kind === "lead") {
+        const ad = asAdContact(who)!;
+        const r = adReply(ad.talk, readChat(who), hint.scraps[3].slice(1, -1))!;
+        byText(who, hint.scraps[3].slice(1, -1));
+        writeChat(who, [...readChat(who), ...r.reply.map(his)]);
+        if (r.last) ad.mark({ given: true });
+      }
+      if (hint.kind === "erased") {
+        const line = readChat(a).find((q) => q.id === hint.message)!.text;
+        const from = all.find((q) => q.id === a)!.name;
+        const r = D.forwardReply(a, from, "gnome-reporter", line, readChat("gnome-reporter"));
+        writeChat("gnome-reporter", [...readChat("gnome-reporter"), mine(line, { forwarded: from }), ...r.reply.map(his)]);
+        if (!r.reply.some((l) => l.includes(line.slice(1)))) dead.push(hint.id);
+      }
+      if (hint.kind === "forward" || hint.kind === "pass") {
+        const line = readChat(a).find((q) => q.id === hint.message)!.text;
+        const from = all.find((q) => q.id === a)!.name;
+        const r = D.forwardReply(a, from, b, line, readChat(b));
+        writeChat(b, [...readChat(b), mine(line, { forwarded: from }), ...r.reply.map(his)]);
+        if (hint.kind === "forward" ? r.match !== x : !Object.values(readDialog().dossier).flat().includes(x)) dead.push(hint.id);
+      }
+      if (hint.kind === "words") { const r = D.wordQuestion(who, b as never, x as never, readChat(who)); byText(who, r.ask); r.reply.forEach((l) => writeChat(who, [...readChat(who), his(l)])); }
+      // pocketed news of a rumour's kind or a trade that only tells the price would leave her where she was
+      if (P.possible(openContacts()).some((h) => h.id === hint.id)) dead.push(`${hint.id}: осталась на месте`);
+    }
+  }
+  shift = 0;
+  check("сорока: каждый её совет двигает дело", !dead.length, dead.slice(0, 8));
+  check("сорока: встречаются все виды подсказок", met.size === Object.keys(M.scraps).length, [...met]);
+  check("сорока: в клочках нет дыр и ничего лишнего", texts.every((l) => l && !/[{}]|undefined|«»/.test(l)) && !/ореш|дружб|сердеч/i.test(texts.join() + JSON.stringify(M.magpieTexts)), texts.filter((l) => !l || /[{}]|undefined|«»/.test(l)).slice(0, 5));
+  fill();
+}
+
 /* the peace after a quarrel */
 const T = await import("../src/lib/gnomeTrust");
 const { peace } = await import("../src/config/questGnomeTalks");
@@ -315,9 +424,31 @@ storage.setItem = realSet;
   school.finishLesson("talk");
   const goesOn = !school.tourDue() && school.nextLesson() === "who";
   L.lessons.forEach((l) => school.finishLesson(l.id));
-  const quizLast = school.nextLesson() === "quiz";
   school.finishLesson("quiz");
-  check("обучение: продолжается с места и больше не предлагается", first && goesOn && quizLast && !school.offerSchool(), readDialog().school);
+  check("обучение: продолжается с места и больше не предлагается", first && goesOn && !school.offerSchool(), readDialog().school);
+  // who has begun before the portions sees everything, as she did
+  school.resetSchool();
+  put("dialog.v1", { school: { house: true, done: ["talk", "who"] } });
+  const old = school.nextLesson() === "clue" && L.lessons.every((l) => !school.chatSchool.isLater(l.id)) && school.chatSchool.portionOf("clue") === null;
+  L.lessons.forEach((l) => school.finishLesson(l.id));
+  check("обучение, начатое раньше, остаётся открытым целиком", old && school.nextLesson() === "quiz", readDialog().school);
+  school.resetSchool();
+
+  /* the portions: nothing lost, nothing twice, never too much at once */
+  const H = await import("../src/config/questHQSchool");
+  const B = await import("../src/config/questBureauSchool");
+  const { hqTour } = await import("../src/config/questHQTour");
+  const sets = [
+    { name: "чат", portions: L.chatPortions, lessons: L.lessons, tour: L.houseTour.length },
+    { name: "штаб", portions: H.hqPortions, lessons: H.hqLessons, tour: hqTour.length },
+    { name: "бюро", portions: B.bureauPortions, lessons: B.bureauLessons, tour: 0 },
+  ];
+  for (const { name, portions, lessons, tour } of sets) {
+    const sizes = portions.map((p, i) => (i ? 0 : tour) + p.ids.reduce((n, id) => n + (lessons.find((l) => l.id === id)?.steps.length ?? 5), 0));
+    const same = portions.flatMap((p) => p.ids).join() === [...new Set(portions.flatMap((p) => p.ids))].join();
+    const whole = [...lessons.map((l) => l.id), "quiz"].every((id) => portions.some((p) => p.ids.includes(id)));
+    check(`порции, ${name}: все уроки по разу и не больше 18 шагов (${sizes.join(", ")})`, same && whole && Math.max(...sizes) <= 18, sizes);
+  }
 }
 
 /* the lessons of the headquarters */

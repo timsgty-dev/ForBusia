@@ -2,6 +2,7 @@ import type { Area } from "../components/quest/BureauMap";
 import { departments, hiddenName, questBureau, type Decree, type Line } from "./questBureau";
 import { questNed } from "./questNed";
 import { raidRules, tripRules, type RaidEvent } from "./questRaids";
+import type { Portion } from "../lib/schoolProgress";
 import { schoolTexts, type Lesson, type Question, type SchoolTexts } from "./questSchool";
 
 /**
@@ -15,6 +16,17 @@ import { schoolTexts, type Lesson, type Question, type SchoolTexts } from "./que
  * дружбы; не писать «забыли», «забытый день», «лишний»; на роль пана Неда не намекать ничем,
  * кроме ухода в пять. Числа брать из настроек, а не писать руками.
  */
+/**
+ * Уроки идут порциями: каждая появляется, когда она нужна (условия — src/lib/bureauWelcome.ts).
+ * after — что сделать теперь по-настоящему. Новый урок добавить и сюда.
+ */
+export const bureauPortions: Portion[] = [
+  { ids: ["ban", "map", "gnome"], after: ["Первый настоящий запрет висит на Рынке, на фонаре. С него всё и начинается.", "Остальное найдётся здесь же, когда понадобится."] },
+  { ids: ["raid", "trip"], after: ["Выбери на карте серый район и отправь туда гнома. Или поезжай сама."] },
+  { ids: ["cabinet"], after: ["Районов хватает. В день приёма можно идти к начальнику."] },
+  { ids: ["ned", "quiz"], after: ["Скамейка у Одры ждёт каждый день.", "Если что-то выпадет из головы, наверху есть кнопка «?»."] },
+];
+
 export type BureauLessonId = "ban" | "map" | "gnome" | "raid" | "trip" | "cabinet" | "ned";
 
 const { need = 6 } = departments[0];

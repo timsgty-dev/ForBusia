@@ -1,0 +1,41 @@
+/* The magpie: a bird on the line, and the note she brings scrap by scrap. */
+.mg-bird { display: block; width: 78px; height: 52px; flex: none; overflow: visible; }
+.mg-bird .mg-tail { transform-origin: 42px 40px; animation: mg-tail 2.6s ease-in-out infinite; }
+.mg-bird .mg-head { transform-origin: 66px 26px; animation: mg-head 4.2s steps(1) infinite; }
+@keyframes mg-tail { 0%, 62%, 100% { transform: none; } 70% { transform: rotate(9deg); } 78% { transform: rotate(-3deg); } 86% { transform: rotate(6deg); } }
+@keyframes mg-head { 0%, 100% { transform: none; } 40% { transform: rotate(-9deg); } 55% { transform: rotate(7deg); } 70% { transform: none; } }
+
+/* she stands on the wire itself */
+.mg-sign { position: relative; display: flex; align-items: flex-end; gap: 10px; width: 100%; min-height: 66px; margin: 0 0 16px; padding: 0 16px 0 20px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mg-sign::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: #f1dfb8; }
+.mg-sign .mg-bird { position: relative; z-index: 1; margin-bottom: -1px; animation: mg-land 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards; }
+@keyframes mg-land { from { transform: translate(-90px, -46px) rotate(-14deg); opacity: 0; } 70% { transform: translate(0, 3px); opacity: 1; } }
+.mg-sign > span { margin-bottom: 10px; padding: 7px 13px 8px; background: var(--paper); color: var(--ink-warm); clip-path: polygon(0 6%, 9% 0, 24% 5%, 41% 0, 60% 6%, 78% 1%, 100% 7%, 97% 38%, 100% 66%, 98% 100%, 76% 94%, 55% 100%, 33% 94%, 14% 100%, 2% 94%, 3% 52%); rotate: -1.5deg; }
+.mg-sign b, .mg-sign small { display: block; }
+.mg-sign b { font-size: 0.98rem; line-height: 1.25; }
+.mg-sign small { color: #7a4a2c; font-size: 0.85rem; font-weight: 700; }
+.mg-thanks { margin: 0 16px 14px; color: var(--light); font-size: 0.95rem; font-weight: 700; text-align: center; }
+
+.mg-note { margin: 12px 0 14px; padding: 0; list-style: none; }
+.mg-note li { position: relative; min-height: 60px; margin-top: -5px; padding: 13px 20px 15px; background: #fff; }
+.mg-note li:nth-child(odd) { clip-path: polygon(1% 0, 100% 0, 98.5% 30%, 100% 62%, 99% 88%, 90% 100%, 78% 90%, 64% 98%, 49% 89%, 35% 99%, 21% 90%, 9% 98%, 0 89%, 1.5% 45%); rotate: -0.7deg; }
+.mg-note li:nth-child(even) { clip-path: polygon(0 8%, 11% 0, 24% 9%, 38% 1%, 52% 10%, 66% 1%, 80% 9%, 92% 1%, 100% 10%, 98.5% 50%, 100% 92%, 88% 99%, 73% 91%, 58% 100%, 41% 91%, 26% 100%, 12% 92%, 0 99%, 1.5% 52%); margin-left: 7px; background: #fff3d6; rotate: 0.6deg; }
+.mg-note b { display: block; color: var(--wine); font-size: 0.82rem; }
+.mg-note span { font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
+.mg-note li.is-missing:nth-child(n) { background: repeating-linear-gradient(115deg, #ead8b4 0 9px, #e3cfa7 9px 18px); }
+.mg-note .is-missing b, .mg-note .is-missing span { color: #6b5333; }
+.mg-note .is-missing span { font-style: italic; }
+.mg-note .is-new { animation: mg-drop 0.7s 0.25s cubic-bezier(0.3, 0.9, 0.4, 1.1) backwards; }
+@keyframes mg-drop { from { transform: translate(60px, -90px) rotate(24deg); opacity: 0; } }
+.mg-go { display: grid; place-items: center; box-sizing: border-box; text-decoration: none; }
+
+/* from the second scrap on she waits on the right window, from the third on the right tab */
+.ch-perch { position: absolute; z-index: 2; top: -17px; left: -4px; pointer-events: none; }
+.ch-perch .mg-bird { width: 60px; height: 40px; filter: drop-shadow(0 0 2px #fff6e3) drop-shadow(0 0 2px #fff6e3); }
+.ch-tram .ch-perch { top: -8px; left: 30px; }
+.ch-row .ch-perch { position: static; }
+.ct-tabs button > .mg-bird { position: absolute; z-index: 1; top: -27px; left: 50%; width: 54px; height: 36px; margin-left: -30px; pointer-events: none; filter: drop-shadow(0 0 2px #fff6e3) drop-shadow(0 0 2px #fff6e3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-bird, .mg-bird *, .mg-note .is-new { animation: none !important; }
+}

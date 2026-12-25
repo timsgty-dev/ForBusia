@@ -59,6 +59,8 @@ export type HQState = {
   /** Her way through the lessons after it. */
   school?: SchoolProgress;
   boss?: { paidDay: string };
+  /** The day she last paid a wage or a bill. */
+  settled?: string;
   /** A worker has told her whom to make the boss: the secret task is on. */
   bossQuest?: boolean;
   jobs: Job[];

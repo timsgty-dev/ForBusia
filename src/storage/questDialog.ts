@@ -3,7 +3,15 @@ import { readState, writeJson } from "./json";
 const KEY = "kotik.quest.dialog.v1";
 
 /** How far she is in the lessons of the chat; off: she does not want to be asked. */
-export type SchoolProgress = { house?: boolean; done: string[]; off?: boolean };
+export type SchoolProgress = {
+  house?: boolean;
+  done: string[];
+  off?: boolean;
+  /** The lessons come in portions, when they are needed; without it all are open, as before 25.12.2026. */
+  paced?: boolean;
+  /** Portions she has said no to. */
+  skipped?: string[];
+};
 
 /** What the new chat remembers beyond the messages themselves. */
 export type DialogState = {

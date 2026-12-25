@@ -4,14 +4,16 @@ import { hrefFor } from "../../../hooks/useRoute";
 import type { Neighbour } from "../../../lib/chatHouse";
 import { kindOf, speaker, staffMembers } from "../../../lib/questDialog";
 import { hasNews } from "../../../lib/gnomeTrust";
+import { magpieTexts } from "../../../config/questMagpie";
+import { MagpieBird } from "./Magpie";
 import { wrapName } from "./ChatSheets";
 import { Figure, FigureArt } from "./Figure";
 
 const tint = (color: string) => ({ "--c": color }) as CSSProperties;
 
 /** What his window says without words, for those who cannot see it. */
-const spoken = (n: Neighbour) =>
-  [n.contact.name, n.isNew && "новое сообщение", n.wants && "хочет что-то узнать", n.suspect && "свидетель по делу недели", n.shut === "blocked" ? "не разговаривает" : n.shut ? "отошёл" : n.status]
+const spoken = (n: Neighbour, bird: boolean) =>
+  [n.contact.name, bird && magpieTexts.here, n.isNew && "новое сообщение", n.wants && "хочет что-то узнать", n.suspect && "свидетель по делу недели", n.shut === "blocked" ? "не разговаривает" : n.shut ? "отошёл" : n.status]
     .filter(Boolean)
     .join(", ");
 
@@ -25,7 +27,9 @@ export function Marks({ of: n }: { of: Neighbour }) {
   );
 }
 
-function Window({ of: n }: { of: Neighbour }) {
+const Perch = () => <i className="ch-perch"><MagpieBird /></i>;
+
+function Window({ of: n, bird }: { of: Neighbour; bird: boolean }) {
   const { contact } = n;
   const look = n.shut === "blocked" ? "is-shut" : n.shut === "away" ? "is-away" : n.asleep ? "is-asleep" : "is-lit";
   return (
@@ -33,8 +37,9 @@ function Window({ of: n }: { of: Neighbour }) {
       className={`ch-win ${look}${n.isNew ? " has-news" : ""}`}
       style={tint(contact.color)}
       href={hrefFor({ name: "questChat", id: contact.id })}
-      aria-label={spoken(n)}
+      aria-label={spoken(n, bird)}
     >
+      {bird ? <Perch /> : null}
       <span className="ch-glass">
         <Figure who={contact} talk={n.isNew} />
         <i className="ch-curtain" />
@@ -91,9 +96,10 @@ function Attic() {
 }
 
 /** The driver does not live in the house: his tram stands at the door. */
-function Tram({ of: n }: { of: Neighbour }) {
+function Tram({ of: n, bird }: { of: Neighbour; bird: boolean }) {
   return (
-    <a className={`ch-tram${n.isNew ? " has-news" : ""}`} href={hrefFor({ name: "questChat", id: n.contact.id })} aria-label={spoken(n)}>
+    <a className={`ch-tram${n.isNew ? " has-news" : ""}`} href={hrefFor({ name: "questChat", id: n.contact.id })} aria-label={spoken(n, bird)}>
+      {bird ? <Perch /> : null}
       <svg viewBox="0 0 300 112" aria-hidden="true">
         <path d="M150 22L132 6H172" fill="none" stroke="#1c2733" strokeWidth="3" />
         <rect x="6" y="20" width="288" height="76" rx="16" fill="#c23b35" />
@@ -125,7 +131,7 @@ function Tram({ of: n }: { of: Neighbour }) {
 }
 
 /** Everyone she writes to, at home: a lit window is somebody to talk to. */
-export function House({ neighbours }: { neighbours: Neighbour[] }) {
+export function House({ neighbours, bird }: { neighbours: Neighbour[]; bird?: string }) {
   const tram = neighbours.find((n) => kindOf(n.contact.id) === "driver");
   const inside = neighbours.filter((n) => n !== tram);
   // whole floors, and never a hut
@@ -135,7 +141,7 @@ export function House({ neighbours }: { neighbours: Neighbour[] }) {
       <Attic />
       <ul className="ch-wall">
         {inside.map((n) => (
-          <li key={n.contact.id}><Window of={n} /></li>
+          <li key={n.contact.id}><Window of={n} bird={n.contact.id === bird} /></li>
         ))}
         {Array.from({ length: places - inside.length }, (_, i) => (
           <li key={i}><Empty /></li>
@@ -146,7 +152,7 @@ export function House({ neighbours }: { neighbours: Neighbour[] }) {
         <i className="ch-door" />
         <i className="ch-bush" />
       </div>
-      <div className="ch-street">{tram ? <Tram of={tram} /> : null}</div>
+      <div className="ch-street">{tram ? <Tram of={tram} bird={tram.contact.id === bird} /> : null}</div>
     </div>
   );
 }
