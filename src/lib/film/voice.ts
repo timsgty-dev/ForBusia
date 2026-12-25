@@ -73,8 +73,9 @@ async function prepareLine(url: string | undefined, tone: Tone, speaker: Speaker
     return {
       tone,
       speaker,
-      voice: lowerVoice(c, words, speaker.pitch, speaker.tempo),
-      shadow: lowerVoice(c, words, shadowPitch, speaker.tempo),
+      // a voice as recorded needs no work: many lines are ready at once
+      voice: speaker.pitch === 1 && speaker.tempo === 1 ? words : lowerVoice(c, words, speaker.pitch, speaker.tempo),
+      shadow: speaker.shadow ? lowerVoice(c, words, shadowPitch, speaker.tempo) : words,
       rms,
       seconds: words.duration / speaker.tempo,
     };

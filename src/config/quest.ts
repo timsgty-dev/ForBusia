@@ -1,4 +1,5 @@
 import { questCase } from "./questCase";
+import type { FloatKind } from "./questCity";
 import type { MarkerKind } from "./questMarkers";
 
 /**
@@ -8,7 +9,7 @@ import type { MarkerKind } from "./questMarkers";
  * правый клик по месту → скопировать «51.1100, 17.0320».
  *
  * kind — тип маркера (цвета и знаки — в questMarkers.ts):
- *   "main" | "side" | "urgent" | "duo" | "character" | "secret".
+ *   "main" | "side" | "gnome" | "urgent" | "duo" | "character" | "secret".
  *   «locked» и «archive» ставятся сами: до opensAt точка закрыта,
  *   выполненные и просроченные (после until) уходят в архив.
  * Время — по Варшаве, формат YYYY-MM-DDTHH:mm:ss.
@@ -32,9 +33,29 @@ export type QuestPoint = {
   /** Для «secret»: сколько заданий нужно выполнить, чтобы он появился. */
   showAfterDone?: number;
   /** Вместо «Выполнено» на карточке кнопка, которая открывает этот экран. */
-  opens?: "questMarket" | "questCinema" | "questCafe" | "questChats";
+  opens?: "questMarket" | "questCinema" | "questCafe" | "questChats" | "questPaper" | "questTram" | "questYadviga" | "questFilm" | "questTalk" | "questBureau" | "questIdeas";
+  /** Для «questBureau»: какая контора. */
+  opensId?: string;
   /** Надпись на этой кнопке; без неё «Открыть карту Рынка». */
   opensLabel?: string;
+  /** Рисунок места на карте (components/quest/city/art.ts). */
+  look?: string;
+  /** Подпись под рисунком, если короче названия. */
+  name?: string;
+  /** Ехать туда не нужно, и почему (config/questCity.ts). */
+  float?: FloatKind;
+  /** У какого настоящего места нарисовано придуманное. */
+  near?: string;
+  /** Можно зайти, но дела там сейчас нет: не советуем и не считаем. */
+  idle?: boolean;
+  /** Вместо пояснения «ехать не надо» на карточке. */
+  note?: string;
+  /** Место на шариках: где висит, в единицах рисованной карты. */
+  at?: { x: number; y: number };
+  /** Для «gnome»: цвет колпака, район и остановка. */
+  color?: string;
+  district?: string;
+  stop?: string;
 };
 
 export const questConfig = {

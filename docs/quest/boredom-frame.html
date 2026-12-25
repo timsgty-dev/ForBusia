@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Название вкладки нарочно скучное: её может увидеть Буся. Тексты: boredom-frame.js, картинки: boredom-frame-art.js -->
+<title>Заметки</title>
+<style>
+:root { --bg: #dfe3e6; --sheet: #f7f8f8; --ink: #1d2229; --soft: #56606a; --line: #bcc4ca; --orange: #ff7a1a; --orange-ink: #a94400; --pink: #c42453; --secret: #ffe3cd; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.5 "Segoe UI", system-ui, sans-serif; transition: background-color .4s, color .4s; }
+body[data-act="1"] { --bg: #1b2129; --sheet: #28303a; --ink: #eef1f3; --soft: #a9b4be; --line: #44505c; --orange-ink: #ffa361; --pink: #ff7d9f; --secret: #47301f; }
+body[data-act="2"] { --bg: #ffe3bd; --sheet: #fff7ea; --ink: #2a1f16; --soft: #6e5946; --line: #e0bd90; --orange-ink: #9c3f00; --secret: #ffd3ab; }
+h1, h2, h3, p, ul, ol, blockquote { margin: 0; }
+h1, h2, h3, nav, .track, .step { font-family: Bahnschrift, "Arial Narrow", sans-serif; }
+h1, h2, h3 { font-weight: 700; line-height: 1.1; text-wrap: balance; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 12px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 1.25rem; }
+nav { display: flex; flex-wrap: wrap; gap: 2px; }
+nav button { padding: 8px 13px; border-radius: 6px; color: var(--soft); }
+nav button:hover { color: var(--ink); }
+nav button[aria-current="page"] { background: var(--ink); color: var(--bg); }
+main { max-width: 1240px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 56px; }
+h2 { font-size: 1.45rem; margin: 40px 0 12px; }
+main > h2:first-child { margin-top: 8px; }
+
+/* За минуту */
+.hook { font: 700 clamp(1.75rem, 4.2vw, 3.1rem)/1.08 Bahnschrift, "Arial Narrow", sans-serif; max-width: 21ch; text-wrap: balance; }
+.minute { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px 56px; align-items: start; }
+.minute svg { display: block; width: 100%; border-radius: 6px; margin: 24px 0 20px; }
+.go { background: var(--ink); color: var(--bg); padding: 12px 22px; border-radius: 6px; font-weight: 600; }
+.go:hover { background: var(--orange-ink); }
+.row { display: grid; grid-template-columns: 9.5rem 1fr; gap: 2px 24px; padding: 13px 0; border-top: 1px solid var(--line); }
+.row b { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-size: 1.12rem; line-height: 1.35; }
+.row:first-child { border-top: 0; padding-top: 4px; }
+
+/* По порядку */
+.track { display: grid; grid-template-columns: 4fr 5fr 4fr; gap: 14px; margin-bottom: 20px; }
+.track > div > span { display: block; font-size: .95rem; color: var(--soft); padding-bottom: 6px; }
+.track > div > span b { color: var(--ink); }
+.dots { display: flex; gap: 4px; }
+.dots button { flex: 1; height: 26px; padding: 9px 0; }
+.dots button::before { content: ""; display: block; height: 8px; border-radius: 2px; background: var(--line); }
+.dots button:hover::before { background: var(--soft); }
+.dots button.done::before { background: var(--soft); }
+.dots button[aria-current="step"]::before { background: var(--orange); }
+.step { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; font-family: inherit; }
+.pic svg { display: block; width: 100%; border-radius: 6px; }
+.date { color: var(--soft); }
+.step h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 14px; }
+.step .text p + p { margin-top: 9px; }
+blockquote { font: 700 1.35rem/1.25 Bahnschrift, "Arial Narrow", sans-serif; margin-top: 16px; }
+blockquote::before { content: "«"; } blockquote::after { content: "»"; }
+blockquote.by::after { content: "» — " attr(data-by); }
+.hit { color: var(--orange-ink); font-weight: 600; margin-top: 10px; }
+.under { display: grid; gap: 10px; margin-top: 14px; }
+.end b { font-weight: 600; }
+details { background: var(--sheet); border-radius: 6px; }
+summary { padding: 10px 16px; cursor: pointer; font-weight: 600; }
+details > div { padding: 0 16px 14px; }
+details.secret { background: var(--secret); }
+details p + p { margin-top: 8px; }
+.move { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.move button { padding: 11px 20px; border-radius: 6px; border: 1.5px solid var(--ink); font-weight: 600; }
+.move button:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+.move button.next { background: var(--ink); color: var(--bg); }
+.move button:disabled { opacity: .3; cursor: default; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-top: 1px solid var(--line); }
+th { color: var(--soft); font-weight: 600; border-top: 0; }
+.step + .wrap { margin-top: 20px; background: var(--sheet); border-radius: 6px; padding: 6px 20px; }
+
+/* Кто есть кто */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.card { background: var(--sheet); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.card > p { padding: 12px 18px 14px; }
+.card h3 { padding: 16px 18px 0; font-size: 1.3rem; }
+.card .true { background: var(--secret); flex: 1; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 56px; align-items: start; }
+.two table td:last-child { font-weight: 600; }
+.rings { width: 100%; max-width: 400px; display: block; margin: 0 auto; }
+.plain { padding: 0; list-style: none; } .plain li { padding: 9px 0; border-top: 1px solid var(--line); } .plain li:first-child { border-top: 0; }
+.soft { color: var(--soft); }
+@media (max-width: 860px) {
+  .minute, .step, .two { grid-template-columns: minmax(0, 1fr); }
+  .cards { grid-template-columns: 1fr; }
+  .track { gap: 8px; } .track > div > span i { display: none; }
+}
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } .move button { flex: 1; padding: 11px 8px; } }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+</style>
+</head>
+<body>
+<header><h1>Бюро Скуки</h1><nav></nav></header>
+<main></main>
+<script src="./boredom-frame.js"></script>
+<script src="./boredom-frame-art.js"></script>
+<script>
+const f = window.frame, art = window.frameArt
+const main = document.querySelector('main'), nav = document.querySelector('nav')
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const ps = (list) => list.map((t) => `<p>${esc(t)}</p>`).join('')
+const rows = (list) => list.map(([a, t]) => `<div class="row"><b>${esc(a)}</b><span>${esc(t)}</span></div>`).join('')
+const list = (l) => `<ul class="plain">${l.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`
+const table = (head, body) => `<div class="wrap"><table><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr>${body.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+
+const open = { secret: false, play: false } // раскрытое остаётся раскрытым при листании
+let at = 0
+
+const rings = () => {
+  const n = f.rings.length, R = 190
+  return `<svg class="rings" viewBox="0 0 400 400" role="img" aria-label="Что забирает Бюро: ${f.rings.join(', ')}">${f.rings.map((name, i) => {
+    const r = R - i * (R / n), shade = ['#cfd5da', '#aeb7bf', '#87929c', '#5f6b76', '#3b4550', '#ff7a1a'][i]
+    return `<circle cx="200" cy="200" r="${r}" fill="${shade}"/><text x="200" y="${i === n - 1 ? 206 : 200 - r + 21}" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-size="${i === n - 1 ? 17 : 16}" font-weight="700" fill="${i < 3 || i === n - 1 ? '#1d2229' : '#fff'}">${name}</text>`
+  }).join('')}</svg>`
+}
+
+const pages = {
+  minute: ['За минуту', () => `<div class="minute"><div><p class="hook">${esc(f.hook)}</p>${art.umbrella}<button class="go" data-page="story">Смотреть по порядку</button></div><div>${rows(f.minute)}</div></div>`],
+  story: ['По порядку', () => {
+    const s = f.steps[at]
+    return `<div class="track">${f.acts.map(([a, d], k) => `<div><span><b>${a}</b> <i>${d}</i></span><div class="dots">${f.steps.map((x, i) => x.act !== k ? '' : `<button data-step="${i}" class="${i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''} title="${esc(x.title)}" aria-label="${esc(x.title)}"></button>`).join('')}</div></div>`).join('')}</div>
+    <article class="step"><div class="pic">${art[s.id]}<blockquote${s.lineBy ? ` class="by" data-by="${esc(s.lineBy)}"` : ''}>${esc(s.line.replace(/\.$/, ""))}</blockquote><p class="hit">${esc(s.hit)}</p></div>
+      <div><p class="date">${esc(s.date)}</p><h2>${esc(s.title)}</h2><div class="text">${ps(s.text)}</div>
+      <div class="under"><p class="end"><b>Обрываем на:</b> ${esc(s.hook)}</p>
+        <details class="secret" data-k="secret" ${open.secret ? 'open' : ''}><summary>Что спрятано</summary><div><p>${esc(s.secret)}</p></div></details>
+        <details data-k="play" ${open.play ? 'open' : ''}><summary>Что делаем</summary><div><p><b>В приложении.</b> ${esc(s.play)}</p>${s.real ? `<p><b>Вживую.</b> ${esc(s.real)}</p>` : ''}</div></details></div>
+      <div class="move"><button data-step="${at - 1}" ${at ? '' : 'disabled'}>Назад</button><button class="next" data-step="${at + 1}" ${at < f.steps.length - 1 ? '' : 'disabled'}>Дальше</button></div></div></article>
+    ${s.table ? table(s.table.head, s.table.rows) : ''}`
+  }],
+  people: ['Кто есть кто', () => `<h2>Кем кажется и кто на самом деле</h2><div class="cards">${f.people.map(([n, , who, truth]) => `<section class="card"><h3>${esc(n)}</h3><p>${esc(who)}</p><p class="true">${esc(truth)}</p></section>`).join('')}</div>`],
+  danger: ['Почему страшнее', () => `<div class="two"><div><h2 style="margin-top:8px">Незнакомец и Директор</h2>${table(['Незнакомец в шляпе', 'Директор Бюро'], f.versus)}</div><div><h2 style="margin-top:8px">Каждый раз ближе к ней</h2>${rings()}</div></div>
+    <div class="two"><div><h2>Как он себя ведёт</h2>${list(f.manners)}</div><div><h2>Чтобы не перегнуть</h2>${list(f.safe)}</div></div><h2>Пять законов Бюро</h2>${list(f.laws)}`],
+  decide: ['Решить', () => `<h2>Что решить тебе</h2>${rows(f.decide)}<h2>Что изменилось против базы</h2>${rows(f.changed)}<p class="soft" style="margin-top:20px">Сцены с диалогами, запреты и мини-игры остались в <a href="./boredom.html" style="color:inherit">базе</a>.</p>`],
+}
+
+let page = 'minute'
+const show = (scroll) => {
+  main.innerHTML = pages[page][1]()
+  document.body.dataset.act = page === 'story' ? f.steps[at].act : ''
+  nav.innerHTML = Object.entries(pages).map(([k, [t]]) => `<button data-page="${k}" ${k === page ? 'aria-current="page"' : ''}>${t}</button>`).join('')
+  history.replaceState(null, '', page === 'story' ? `#story-${at + 1}` : `#${page}`)
+  if (scroll) scrollTo(0, 0)
+}
+const step = (i) => { if (i >= 0 && i < f.steps.length) { at = i; show(true) } }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || b.disabled) return
+  if (b.dataset.page) { page = b.dataset.page; show(true) }
+  else if (b.dataset.step) step(+b.dataset.step)
+})
+document.addEventListener('toggle', (e) => { if (e.target.dataset?.k) open[e.target.dataset.k] = e.target.open }, true)
+document.addEventListener('keydown', (e) => {
+  if (page !== 'story' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowRight') step(at + 1)
+  if (e.key === 'ArrowLeft') step(at - 1)
+})
+const [name, n] = location.hash.slice(1).split('-')
+if (pages[name]) { page = name; if (n) at = Math.min(Math.max(+n - 1 || 0, 0), f.steps.length - 1) }
+show()
+</script>
+</body>
+</html>

@@ -85,3 +85,18 @@ export function GnomesFilm(props: ComponentProps<typeof Gnomes>) {
     </Suspense>
   );
 }
+
+const loadBureau = () => import("./BureauFilm");
+/** The code, the song and the voice, while she is still on the home screen. */
+export const preloadBureauFilm = ahead(() =>
+  Promise.all([loadBureau(), import("../../lib/bureauFilm/sounds").then((m) => m.prepareBureauFilm())]),
+);
+const Bureau = lazy(() => loadBureau().then((m) => ({ default: m.BureauFilm })));
+
+export function BureauFilm(props: ComponentProps<typeof Bureau>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Bureau {...props} />
+    </Suspense>
+  );
+}

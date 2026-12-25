@@ -29,7 +29,7 @@ import { DeskAssembly } from "./hq/DeskAssembly";
 import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
-import { CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { BureauFilm, CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
 import { PotionScene } from "./chat/Potion";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
@@ -148,6 +148,8 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <CinemaFilm onFinish={onDone} onClose={onDone} />;
     case "scenarist":
       return <ScenaristFilm onFinish={onDone} onClose={onDone} />;
+    case "bureauFilm":
+      return <BureauFilm onFinish={onDone} onClose={onDone} />;
     case "gnomesFilm":
       return <Gnomes onDone={onDone} />;
     case "tramFilm":

@@ -5,6 +5,7 @@ import { questCafe } from "../config/questCafe";
 import { questCinema } from "../config/questCinema";
 import { questPaper } from "../config/questPaper";
 import { pupils, type Pupil } from "../config/questPupils";
+import { departments } from "../config/questBureau";
 import { questTalk } from "../config/questTalk";
 import { questTram } from "../config/questTram";
 import { hrefFor, type Route } from "../hooks/useRoute";
@@ -132,6 +133,10 @@ function appDates(): AuthorDate[] {
       side: true,
     });
   }
+  const office = { hash: hash({ name: "questMap" }), needs: "chapter1" as const, side: true };
+  for (const { id, boss, day, title } of departments) {
+    if (boss) dates.push({ ...office, id: `bureau-${id}`, at: at(`${day}T00:00:00`), title: `${title}: кабинет открыт`, note: "Если свободны шесть районов. И каждую неделю в тот же день." });
+  }
   const tram = { hash: hash({ name: "questTram" }), needs: "paperSent" as const, side: true, limited: true };
   dates.push(
     {
@@ -180,7 +185,7 @@ export type SideTime = {
   note: string;
 };
 
-/** Новый доп. квест — новая строка здесь и на вкладке «Доп. квесты» в AuthorMenu. */
+/** Новый доп. квест — новая строка здесь и в sideQuests (authorCatalog.ts). */
 export function sideTimes() {
   const ads: Partial<SideTime> = questPaper.opensAt
     ? { from: paperBack(questPaper.opensAt) }
@@ -204,11 +209,15 @@ export function sideTimes() {
     until: at(questTalk.until),
     note: "Открывается, когда пустая рамка из главы 4 висит на доске. После взлома «Эндокарп» гадать уже поздно.",
   };
+  const bureau: SideTime = {
+    after: "после Рынка",
+    note: "Начинается по кнопке «Карта»: фильм и обучение. Срока нет. Двое гномов в день по два часа, один район в день сама. После шести районов из десяти кабинет, но только в его день недели. Пока готов отдел раннего сна.",
+  };
   const pupil = ({ opensAt }: Pupil): SideTime => ({
     from: at(opensAt),
     note: "В этот день, если пройдена глава 2. Срока нет.",
   });
-  return { gnomes, tram, yadviga, film, talk, pupil };
+  return { gnomes, tram, yadviga, film, talk, bureau, pupil };
 }
 
 /** Everything after the real today, nearest first. */

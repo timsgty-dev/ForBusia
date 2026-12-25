@@ -8,6 +8,9 @@ import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCafe } from "../config/questCafe";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
+import { questBureau } from "../config/questBureau";
+import { districtName } from "../components/quest/BureauRaid";
+import { activeRaids, hasProblem } from "../lib/bureauRaids";
 import { questTalk } from "../config/questTalk";
 import { questFilm } from "../config/questFilm";
 import { questPoints } from "../config/quest";
@@ -24,6 +27,7 @@ import { useTicker } from "../hooks/useTicker";
 import { isCafeOpen } from "../lib/questCafe";
 import { isCinemaOpen } from "../lib/questCinema";
 import { canReadDigits, filmStage, isFilmOpen } from "../lib/questFilm";
+import { currentDepartment, departmentStatus, isBureauOpen, isMarketFree, nedWaits } from "../lib/questBureau";
 import { isTalkOpen, talkStage, talkTimeLeft } from "../lib/questTalk";
 import { isMarketOpen } from "../lib/questMarket";
 import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
@@ -37,6 +41,7 @@ import { readFilm } from "../storage/questFilm";
 import { readGnome } from "../storage/questGnomes";
 import { readMarket } from "../storage/questMarket";
 import { readPaper } from "../storage/questPaper";
+import { readBureau } from "../storage/questBureau";
 import { readTalk } from "../storage/questTalk";
 import { readTram } from "../storage/questTram";
 import { readYadviga } from "../storage/questYadviga";
@@ -46,6 +51,8 @@ import { readQuestDone, writeQuestDone } from "../storage/quest";
 import "../styles/quest-tasks.css";
 
 type CaseTask = {
+  /** Its own importance, when not the one of the section. */
+  kind?: MarkerKind;
   secret?: boolean;
   id: string;
   emoji: string;
@@ -362,6 +369,7 @@ function filmTasks(): CaseTask[] {
   return [
     {
       id: "film",
+      kind: "duo",
       emoji: "📽️",
       title: t.title,
       text: film.pinned ? (canReadDigits(film) ? t.cipher : t.done) : texts[filmStage(film)],
@@ -392,6 +400,36 @@ function talkTasks(): CaseTask[] {
   ];
 }
 
+/** The Bureau: the paper on the Market, then the offices one by one. No last day. */
+function bureauTasks(): CaseTask[] {
+  if (!isBureauOpen()) return [];
+  const state = readBureau();
+  const t = questBureau.task;
+  const free = isMarketFree(state);
+  const office = free ? currentDepartment(state) : undefined;
+  const problem = activeRaids(state).find(hasProblem);
+  const game = nedWaits(state);
+  const to = (text: string, id?: string) => ({ text, href: hrefFor({ name: "questBureau", id }) });
+  const [text, go] = !free
+    ? [t.first, to(t.firstGo)]
+    : problem
+      ? [t.raid.replace("{name}", districtName(problem.district)), to(t.raidGo, problem.district)]
+      : game
+        ? [t.ned, to(t.nedGo, "ned")]
+        : [office ? `${office.title}, ${office.where}. ${departmentStatus(office, state)}` : t.rest, to(t.go, office?.id)];
+  return [
+    {
+      id: "bureau",
+      emoji: "🎩",
+      title: free ? questBureau.title : questBureau.firstTitle,
+      text,
+      done: free && !office && !game,
+      again: true,
+      go,
+    },
+  ];
+}
+
 /** The pupils of the lyceum: no last day, side tasks. */
 function pupilTasks(): CaseTask[] {
   return openPupils().map((pupil) => {
@@ -400,6 +438,7 @@ function pupilTasks(): CaseTask[] {
     const text = state.played ? t.done : state.found ? t.game : t.fresh;
     return {
       id: pupil.id,
+      kind: "character",
       emoji: pupil.emoji,
       title: t.title,
       text,
@@ -424,6 +463,7 @@ function sideTasks(): CaseTask[] {
         const done = met && Boolean(readGnome(friend.id).errand);
         return {
           id: friend.id,
+          kind: "gnome" as const,
           emoji: friend.emoji,
           title: friend.title,
           text: done
@@ -455,7 +495,7 @@ function sideTasks(): CaseTask[] {
         },
       ]
     : [];
-  return [...tramTasks(), ...talkTasks(), ...filmTasks(), ...pupilTasks(), ...yadvigaTasks(), ...chief, ...gnomes];
+  return [...tramTasks(), ...talkTasks(), ...filmTasks(), ...bureauTasks(), ...pupilTasks(), ...yadvigaTasks(), ...chief, ...gnomes];
 }
 
 /** The colours of importance are the same as on the map: see config/questMarkers. */
@@ -463,7 +503,7 @@ function TaskRows({ tasks, kind }: { tasks: CaseTask[]; kind: MarkerKind }) {
   return (
     <ul className="task-rows">
       {tasks.map((task) => {
-        const marker = markerMeta[task.locked ? "locked" : kind];
+        const marker = markerMeta[task.locked ? "locked" : kind === "side" ? (task.kind ?? kind) : kind];
         const opens = task.done ? task.again : !task.locked;
         const row = (
           <>

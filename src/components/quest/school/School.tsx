@@ -8,6 +8,9 @@ import { OreshekSprite } from "../OreshekSprite";
 import "../../../styles/quest-chat.css";
 import "../../../styles/quest-school.css";
 
+/** Somebody else who explains instead of Орешек. */
+export type Host = { name: string; art: ReactNode };
+
 /*
  * The frame of the lessons, the same in the chat and in the headquarters: the bar on top,
  * Орешек explaining, the quiz and the end. What she presses is the course's own Practice.
@@ -23,15 +26,19 @@ export type Course = {
   Practice: ComponentType<{ id: string; onDone: () => void }>;
   /** Who meets her at the end. */
   mascot: ReactNode;
+  /** Asked at every step: he may leave in the middle of a lesson. Without it Орешек explains. */
+  host?: () => Host;
+  /** More classes for the page: a look of its own. */
+  look?: string;
 };
 
 /** He explains, always in the same place, so she knows where to look. */
-export function Guide({ head, text, alert, children }: { head: string; text: readonly string[]; alert?: string | null; children: ReactNode }) {
+export function Guide({ head, text, alert, host, children }: { head: string; text: readonly string[]; alert?: string | null; host?: Host; children: ReactNode }) {
   return (
     <div className="sc-guide">
-      <span className="sc-nut" aria-hidden="true"><OreshekSprite mood="talking" pokes={0} /></span>
+      <span className="sc-nut" aria-hidden="true">{host ? host.art : <OreshekSprite mood="talking" pokes={0} />}</span>
       <div className="sc-words" aria-live="polite">
-        <small>{head}</small>
+        <small>{host ? `${host.name} · ` : ""}{head}</small>
         {text.map((line, i) => <p key={line} className={i === text.length - 1 ? "is-task" : undefined}>{line}</p>)}
         {alert ? <p className="sc-alert" key={alert}>{alert}</p> : null}
       </div>
@@ -78,7 +85,7 @@ export function School({ course, start, single, onClose }: Props) {
 
   const all = [...lessons.map((l) => l.id), "quiz"];
   return createPortal(
-    <div ref={box} tabIndex={-1} className="quest-page tg-chat qc sc-page" style={{ "--c": course.color } as CSSProperties} role="dialog" aria-modal="true" aria-label={T.label}>
+    <div ref={box} tabIndex={-1} className={`quest-page tg-chat qc sc-page${course.look ? ` ${course.look}` : ""}`} style={{ "--c": course.color } as CSSProperties} role="dialog" aria-modal="true" aria-label={T.label}>
       <div className="sc-top">
         <ol aria-label={`Урок ${all.indexOf(lesson) + 1} из ${all.length}`}>
           {all.map((id, i) => <li key={id} className={id === lesson && !finished ? "is-now" : i < all.indexOf(lesson) || finished ? "is-done" : undefined} />)}
@@ -127,7 +134,7 @@ function Quiz({ course, onDone }: { course: Course; onDone: () => void }) {
   };
   return (
     <>
-      <Guide head={`🎓 ${T.quizTitle}`} text={picked ? [right ? T.right : T.wrong, q.why] : first ? [T.quizIntro] : [`Осталось вопросов: ${left.length}`]}>
+      <Guide host={course.host?.()} head={`🎓 ${T.quizTitle}`} text={picked ? [right ? T.right : T.wrong, q.why] : first ? [T.quizIntro] : [`Осталось вопросов: ${left.length}`]}>
         {picked ? <button type="button" className="sc-next" onClick={go}>{right ? T.next : T.again}</button> : null}
         <button type="button" className="sc-skip" onClick={onDone}>{T.skip}</button>
       </Guide>

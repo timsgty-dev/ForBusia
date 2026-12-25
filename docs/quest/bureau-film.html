@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Название вкладки нарочно скучное: её может увидеть Буся. -->
+<title>Заметки</title>
+<style>
+:root { --bg: #20242b; --line: #3d444f; --ink: #f1f2f3; --soft: #aab2bd; --orange: #ff8a2a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.5 "Segoe UI", system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, p, ul { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+svg { display: block; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 26px; padding: 14px clamp(16px, 4vw, 48px) 0; }
+nav button { font: 700 1.3rem/1.2 Bahnschrift, "Arial Narrow", sans-serif; padding: 8px 0; color: var(--soft); border-bottom: 3px solid transparent; }
+nav button:hover { color: var(--ink); }
+nav button[aria-current="page"] { color: var(--ink); border-color: var(--orange); }
+main { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px clamp(24px, 5vw, 72px); padding: 18px clamp(16px, 4vw, 48px) 14px; align-items: center; justify-content: center; max-width: 1180px; width: 100%; margin: 0 auto; }
+.screen { position: relative; height: min(66vh, 660px); min-height: 400px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 18px 50px #0009; padding: 0; }
+.screen svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.is-on .screen svg { animation: var(--move) var(--long) linear both, cut .16s ease-out; }
+@keyframes push { to { transform: scale(1.12); } }
+@keyframes pull { from { transform: scale(1.13); } }
+@keyframes rise { from { transform: scale(1.12) translateY(5%); } to { transform: scale(1.12) translateY(-5%); } }
+@keyframes hold { to { transform: scale(1.02); } }
+@keyframes cut { from { filter: brightness(2.2); } }
+.at { color: var(--soft); font-variant-numeric: tabular-nums; }
+h2 { font: 700 clamp(1.8rem, 3.4vw, 2.8rem)/1.08 Bahnschrift, "Arial Narrow", sans-serif; margin: 6px 0 12px; text-wrap: balance; }
+.what { font-size: 1.2rem; max-width: 34ch; min-height: 6em; }
+.idea { color: var(--soft); max-width: 52ch; padding-bottom: 22px; }
+.go { background: var(--orange); color: #20140a; font-weight: 700; padding: 12px 24px; border-radius: 8px; min-width: 11.5rem; }
+.go:hover { background: #ffa152; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 10px; }
+.more { text-decoration: underline; text-underline-offset: 4px; color: var(--soft); }
+.more:hover { color: var(--ink); }
+#why { margin-top: 16px; max-width: 56ch; } #why ul { padding-left: 1.1em; } #why p { margin-top: 6px; color: #ffc08a; }
+.time { padding: 0 clamp(16px, 4vw, 48px) 16px; }
+.wave { position: relative; height: 34px; cursor: pointer; }
+.wave svg { width: 100%; height: 100%; }
+.wave i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--orange); }
+.strip { position: relative; display: flex; gap: 3px; margin-top: 4px; }
+.strip button { position: relative; flex: var(--w) 1 0; min-width: 0; height: 92px; border-radius: 5px; overflow: hidden; padding: 0; opacity: .6; }
+.strip button:hover { opacity: 1; }
+.strip button[aria-current="step"] { opacity: 1; box-shadow: 0 0 0 3px var(--orange); z-index: 1; }
+.strip svg { width: 100%; height: 100%; }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; justify-items: center; align-content: start; }
+  .screen { height: 56vh; }
+  .strip { overflow-x: auto; } .strip button { flex: 0 0 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .is-on .screen svg { animation: none; } }
+body.sheet { display: block; } .sheet main { display: grid; grid-template-columns: repeat(5, 1fr); max-width: none; gap: 8px; } .sheet main svg { width: 100%; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<nav aria-label="Варианты"></nav>
+<main>
+  <button type="button" class="screen" aria-label="Слушать или остановить"></button>
+  <section>
+    <p class="idea"></p>
+    <p class="at"></p>
+    <h2></h2>
+    <p class="what" aria-live="polite"></p>
+    <div class="acts"><button type="button" class="go">Смотреть с музыкой</button><button type="button" class="more" aria-expanded="false" aria-controls="why">Чем хорош и чем рискует</button></div>
+    <div id="why" hidden></div>
+  </section>
+</main>
+<div class="time"><div class="wave"></div><div class="strip"></div></div>
+<audio preload="auto"></audio>
+<script src="./bureau-film.js"></script>
+<script src="./bureau-film-art.js"></script>
+<script>
+const f = window.film, art = window.filmArt, $ = (s) => document.querySelector(s)
+$('#defs').innerHTML = art.defs
+const pic = (id, box = '0 0 360 640') => `<svg viewBox="${box}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art.draw(id)}</svg>`
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const moves = ['rise', 'push', 'pull', 'push', 'hold', 'push', 'push', 'hold', 'push', 'hold', 'pull', 'hold', 'rise', 'pull', 'push']
+const audio = $('audio'); audio.src = f.song
+const till = (i) => f.beats[i + 1]?.[0] ?? f.end
+let v = 0, at = -1
+
+const sheet = new URLSearchParams(location.search).get('sheet')
+if (sheet) {
+  document.body.className = 'sheet'
+  $('main').innerHTML = sheet.split(',').map((id) => pic(id)).join('')
+  $('.time').remove()
+} else {
+  const show = (i) => {
+    if (i === at) return
+    at = i
+    const [title, what] = f.variants[v].shots[i], [from, music] = f.beats[i]
+    $('.screen').innerHTML = pic(f.variants[v].id + (i + 1))
+    document.body.style.setProperty('--move', moves[i])
+    document.body.style.setProperty('--long', till(i) - from + 's')
+    $('.at').textContent = `${clock(from)}–${clock(till(i))}. ${music}`
+    $('h2').textContent = title
+    $('.what').textContent = what
+    document.querySelectorAll('.strip button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))
+    // третий отдел: песня глохнет
+    audio.volume = i === 7 ? .07 : 1
+  }
+  const pick = (n) => {
+    v = n; at = -1
+    const w = f.variants[v]
+    $('nav').innerHTML = f.variants.map((x, i) => `<button type="button" ${i === v ? 'aria-current="page"' : ''} data-v="${i}">${x.name}</button>`).join('')
+    $('.idea').textContent = w.line
+    $('#why').innerHTML = `<ul>${w.why.map((s) => `<li>${s}</li>`).join('')}</ul><p>${w.risk}</p>`
+    $('.strip').innerHTML = w.shots.map(([title], i) => `<button type="button" data-i="${i}" style="--w:${till(i) - f.beats[i][0]}" aria-label="${title}" title="${title}">${pic(w.id + (i + 1), '0 120 360 420')}</button>`).join('')
+    show(now())
+  }
+  const now = () => Math.max(0, f.beats.findLastIndex(([s]) => audio.currentTime >= s - .02))
+  const seek = (s) => { audio.currentTime = s; show(now()); line() }
+  const line = () => { $('.wave i').style.left = (audio.currentTime / f.end) * 100 + '%' }
+  $('.wave').innerHTML = `<svg viewBox="0 0 ${f.wave.length} 100" preserveAspectRatio="none" aria-hidden="true">${f.wave.map((h, i) => `<rect x="${i}" y="${50 - h / 2}" width=".6" height="${h}" fill="#7e8794"/>`).join('')}</svg><i></i>`
+  const toggle = () => audio.paused ? audio.play() : audio.pause()
+  const tick = () => { show(now()); line(); if (!audio.paused) requestAnimationFrame(tick) }
+  audio.onplay = () => { document.body.classList.add('is-on'); $('.go').textContent = 'Пауза'; tick() }
+  audio.onpause = () => { document.body.classList.remove('is-on'); $('.go').textContent = 'Смотреть с музыкой' }
+  audio.onended = () => seek(0)
+  $('.go').onclick = $('.screen').onclick = toggle
+  $('.more').onclick = (e) => { const box = $('#why'); box.hidden = !box.hidden; e.target.setAttribute('aria-expanded', !box.hidden) }
+  $('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) pick(+b.dataset.v) }
+  $('.strip').onclick = (e) => { const b = e.target.closest('button'); if (b) seek(f.beats[+b.dataset.i][0]) }
+  $('.wave').onclick = (e) => { const b = $('.wave').getBoundingClientRect(); seek((e.clientX - b.left) / b.width * f.end) }
+  onkeydown = (e) => { if (e.target.closest('button') && e.key === ' ') return; if (e.key === 'ArrowRight') seek(f.beats[Math.min(at + 1, 14)][0]); if (e.key === 'ArrowLeft') seek(f.beats[Math.max(at - 1, 0)][0]) }
+  pick(0)
+}
+</script>
+</body>
+</html>

@@ -1,77 +1,104 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GnomeMeeting } from "../components/quest/GnomeMeeting";
-import { OreshekGuide, OreshekHints } from "../components/quest/Oreshek";
+import { OreshekGuide } from "../components/quest/Oreshek";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { QuestPin, QuestPinIcon } from "../components/quest/QuestPin";
+import { QuestPin } from "../components/quest/QuestPin";
 import { QuestRulesSheet } from "../components/quest/QuestRulesSheet";
-import { questConfig } from "../config/quest";
+import { balloons, cloud, gnome, hiddenGnome, looks, noEntry } from "../components/quest/city/art";
+import { CityGround } from "../components/quest/city/CityGround";
+import { LandSheet } from "../components/quest/city/LandSheet";
+import { CityTram } from "../components/quest/city/CityTram";
+import { ART, ASK, citySpots, isGnome, type Spot } from "../components/quest/city/layout";
+import { PlaceSheet } from "../components/quest/city/PlaceSheet";
+import { useCityView } from "../components/quest/city/useCityView";
+import { questBureau } from "../config/questBureau";
 import { questCase } from "../config/questCase";
-import { gnomeFriends, gnomeTexts } from "../config/questGnomes";
+import { cityLands, cityTexts, floatMeta, floatPlaces, hasBalloons } from "../config/questCity";
+import { gnomeFriends } from "../config/questGnomes";
 import { boss } from "../config/questHQ";
-import { questMarket } from "../config/questMarket";
 import { markerMeta } from "../config/questMarkers";
-import { useTicker } from "../hooks/useTicker";
-import { byPriority, formatLeft, pinEmoji, pointStatus, questProgress } from "../lib/questStatus";
-import { cityPoints } from "../lib/questMarket";
-import { projectLatLon, wroclawMap } from "../data/wroclawMap";
+import { toyMap, toyPoint, toyView } from "../data/toyMap";
+import { useEscape } from "../hooks/useEscape";
 import { hrefFor } from "../hooks/useRoute";
+import { useTicker } from "../hooks/useTicker";
+import { cityPoints, TRAM_ID } from "../lib/cityPoints";
+import { tramAt } from "../lib/cityTram";
+import { gnomeWaits } from "../lib/bureauRaids";
+import { districtName } from "../components/quest/BureauRaid";
+import { freeDistricts, openRaids, startBureau } from "../lib/questBureau";
+import { byPriority, pinEmoji, pointStatus, type PointStatus } from "../lib/questStatus";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
+import { readLands } from "../storage/questLands";
+import "../styles/quest-city.css";
 
-type View = { x: number; y: number; w: number; h: number };
-type Size = { w: number; h: number };
+const isGnomeId = (id: string) => id === boss.id || gnomeFriends.some((g) => g.id === id);
+const fogs = gnomeFriends.map(({ id, district, lat, lon }) => ({ id, district, ...toyPoint(lat, lon) }));
+/** Districts whose fog leaves after a photo, not after a gnome. */
+const lands = toyMap.districts.filter(({ id }) => id in cityLands).map((d) => ({ ...d, ...cityLands[d.id] }));
 
-const MAX_ZOOM = 24;
-const PAD = 0.04;
+/** Which district is under this point of the city. */
+function districtAt({ x, y }: { x: number; y: number }) {
+  const pen = document.createElement("canvas").getContext("2d");
+  return pen ? toyMap.districts.find(({ d }) => pen.isPointInPath(new Path2D(d), x, y)) : undefined;
+}
+const centre = { x: 606, y: 428 };
 
-/** Static map layers: never re-rendered while zooming (widths come from CSS vars). */
-const MapBase = memo(function MapBase() {
-  const m = wroclawMap;
+type SpriteProps = { spot: Spot; kind?: PointStatus["kind"]; done: boolean };
+
+/** One drawing with its pin. Never redrawn while the map moves. */
+const Sprite = memo(function Sprite({ spot, kind, done }: SpriteProps) {
+  const { point, look, top } = spot;
+  const gnomish = isGnome(spot);
+  const art = look ? looks[look].art : done ? gnome(point!.color!) : hiddenGnome(markerMeta[kind ?? "gnome"].color);
+  const pinned = point && kind && !done && kind !== "archive" && !gnomish;
   return (
     <>
-      <rect x={-5000} y={-5000} width={20000} height={20000} className="wm-outside" />
-      <g className="wm-districts">
-        {m.districts.map((d) => (
-          <path key={d.name} d={d.d} fill={d.color} />
-        ))}
-      </g>
-      <path d={m.water} className="wm-water" />
-      <path d={m.rivers} className="wm-river" />
-      <path d={m.rail} className="wm-rail" />
-      <path d={m.roads.tertiary} className="wm-road wm-road-tertiary" />
-      <path d={m.roads.secondary} className="wm-road wm-road-secondary" />
-      <path d={m.roads.primary} className="wm-road wm-road-primary" />
-      <path d={m.roads.trunk} className="wm-road wm-road-trunk" />
-      <path d={m.roads.motorway} className="wm-road wm-road-motorway" />
-      <g className="wm-group-borders">
-        {m.groups.map((g) => (
-          <path key={g.name} d={g.d} />
-        ))}
-      </g>
-      <path d={m.city} className="wm-city" />
+      {hasBalloons(point?.float) ? (
+        <g className="ct-float">
+          <g dangerouslySetInnerHTML={{ __html: balloons(looks[look!].top) }} />
+          <g dangerouslySetInnerHTML={{ __html: art }} />
+        </g>
+      ) : (
+        <g dangerouslySetInnerHTML={{ __html: point?.float === "made" ? art + noEntry : art }} />
+      )}
+      {gnomish && !done && kind ? (
+        <g className="ct-ask" transform={`translate(0 ${-top - 9})`}>
+          <circle r="8" fill={markerMeta[kind].color} />
+          <text y="4">?</text>
+        </g>
+      ) : null}
+      {pinned ? (
+        <g transform={`translate(0 ${-top + (hasBalloons(point.float) ? 6 : 2)}) scale(.95)`}>
+          <QuestPin kind={kind} emoji={pinEmoji(point)} />
+        </g>
+      ) : null}
     </>
   );
 });
 
-function fitView(size: Size, box: View): View {
-  const aspect = size.h / size.w;
-  let w = box.w * (1 + PAD * 2);
-  let h = w * aspect;
-  if (h < box.h * (1 + PAD * 2)) {
-    h = box.h * (1 + PAD * 2);
-    w = h / aspect;
-  }
-  return { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h };
+/** The name under a drawing and, when nobody should go there, the ribbon that says so. */
+function Label({ spot, near, named }: { spot: Spot; near: boolean; named: boolean }) {
+  const { point, name } = spot;
+  const ribbon = point?.float && near ? floatMeta[point.float].ribbon : null;
+  return (
+    <>
+      {ribbon ? (
+        <g className={`ct-ribbon${point?.float === "made" ? " is-made" : ""}`} transform="translate(0 6)">
+          <rect x={-ribbon.length * 3 - 6} width={ribbon.length * 6 + 12} y="-7" height="14" rx="4" />
+          <text y="3.5">{ribbon}</text>
+        </g>
+      ) : null}
+      {named && point && !point.color ? (
+        <rect className="ct-plate" x={-name.length * 3.6 - 6} width={name.length * 7.2 + 12} y={ribbon ? 15 : 3} height="16" rx="5" />
+      ) : null}
+      {named ? (
+        <text className={`ct-name${point?.color ? " is-district" : point ? "" : " is-view"}`} y={ribbon ? 26 : 14}>
+          {name}
+        </text>
+      ) : null}
+    </>
+  );
 }
-
-const fullBox: View = {
-  x: 0,
-  y: 0,
-  w: wroclawMap.width,
-  h: wroclawMap.height,
-};
-
-/** This close the pin of one task is shown: its streets around it. */
-const FOCUS_SHARE = 0.12;
 
 type Props = {
   /** The task she came for: its card is open and the map shows this place. */
@@ -80,514 +107,386 @@ type Props = {
 
 export function QuestMapScreen({ focusId }: Props) {
   const [done, setDone] = useState<string[]>(readQuestDone);
-  const [city] = useState(cityPoints);
+  const [city] = useState(() => {
+    startBureau();
+    return cityPoints();
+  });
+  const [spots] = useState(() => citySpots(city.points.filter(({ id }) => id !== TRAM_ID)));
+  // it rides on when its task is over
+  const [tramSpot] = useState<Spot>(() => ({
+    x: 0,
+    y: 0,
+    id: TRAM_ID,
+    name: floatPlaces.tram.name,
+    look: "tram",
+    top: looks.tram.top,
+    point: city.points.find(({ id }) => id === TRAM_ID),
+  }));
+  const spotOf = (id: string): Spot => (id === TRAM_ID ? { ...tramSpot, ...tramAt(Date.now()) } : spots.find((spot) => spot.id === id)!);
   const [activeId, setActiveId] = useState<string | null>(focusId ?? null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [photos, setPhotos] = useState(readLands);
+  const [landId, setLandId] = useState<string | null>(null);
   const nowMs = useTicker(15_000);
+  const hour = new Date(nowMs).getHours();
+  const night = hour >= 17 || hour < 7;
 
-  const pins = useMemo(
+  // the fog over a gnome who has just been found leaves after the meeting, before her eyes
+  const [litIds, setLitIds] = useState(done);
+  const visited = useMemo(() => ["old", ...Object.keys(photos), ...litIds], [photos, litIds]);
+  // the Bureau holds everything but what she has won back
+  const free = useMemo(() => freeDistricts(), [visited]);
+  // where a gnome can be sent now
+  const raids = useMemo(() => {
+    if (!free) return [];
+    const open = openRaids();
+    return toyMap.districts.filter(({ id }) => open.includes(id));
+  }, [free]);
+  const lit = toyMap.districts.map(({ id }) => id).filter((id) => (free ?? visited).includes(id)).join(" ");
+  const [fogged] = useState(() => fogs.filter(({ id }) => !done.includes(id)));
+  const litSet = new Set(lit ? lit.split(" ") : []);
+
+  const [focus] = useState(() => city.points.some(({ id }) => id === focusId) && spotOf(focusId!));
+  const { ref, size, view, moved, handlers, placeAt, zoomAt, show, home, whole } = useCityView(centre, focus ? { x: focus.x, y: focus.y + 40, k: 2.4 } : undefined);
+
+  const statuses = useMemo(
     () =>
-      city.points.map((point) => ({
-        point,
-        ...projectLatLon(point.lat, point.lon),
-      })),
-    [city],
+      city.points
+        .map((point) => pointStatus(point, [...done, ...city.done], nowMs))
+        .filter((status) => !status.hidden)
+        .sort(byPriority),
+    [city, done, nowMs],
   );
+  const byId = new Map(statuses.map((status) => [status.point.id, status]));
+  const doneIds = new Set(statuses.filter((s) => s.done).map((s) => s.point.id));
+  const active = activeId ? byId.get(activeId) : undefined;
 
-  // Current marker kind of every pin; hidden secrets are left out.
-  const statuses = pins
-    .map((pin) => ({ ...pin, status: pointStatus(pin.point, [...done, ...city.done], nowMs) }))
-    .filter((pin) => !pin.status.hidden)
-    .sort((a, b) => byPriority(a.status, b.status));
-  const activeStatus =
-    statuses.find((pin) => pin.point.id === activeId)?.status ?? null;
+  /** A gnome on his way needs her answer: nothing on the map is more pressing. */
+  const waits = free ? gnomeWaits() : undefined;
+  // the story first, then whatever is the most pressing
+  const open = statuses.filter(({ kind, point }) => kind !== "archive" && kind !== "locked" && point.opens !== "questIdeas" && !point.idle);
+  const next = open.find(({ kind }) => kind === "main") ?? open[0];
 
-  const pinsBox = useMemo<View>(() => {
-    if (pins.length < 2) {
-      // nothing to find yet, or only the square: show the old town
-      const rynek = projectLatLon(51.11, 17.0321);
-      const side = wroclawMap.width * 0.16;
-      return { x: rynek.x - side / 2, y: rynek.y - side / 2, w: side, h: side };
-    }
-    const xs = pins.map((p) => p.x);
-    const ys = pins.map((p) => p.y);
-    const x = Math.min(...xs);
-    const y = Math.min(...ys);
-    return {
-      x: x - 40,
-      y: y - 60,
-      w: Math.max(...xs) - x + 80,
-      h: Math.max(...ys) - y + 90,
-    };
-  }, [pins]);
-
-  const firstBox = useMemo<View>(() => {
-    const pin = pins.find(({ point }) => point.id === focusId);
-    if (!pin) return pinsBox;
-    const side = wroclawMap.width * FOCUS_SHARE;
-    return { x: pin.x - side / 2, y: pin.y - side / 2, w: side, h: side };
-  }, [pins, pinsBox, focusId]);
-
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<Size | null>(null);
-  const [view, setView] = useState<View | null>(null);
-
-  // Measure container; first fit shows the quest area, keep aspect on resize.
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const next = {
-        w: entry.contentRect.width,
-        h: entry.contentRect.height,
-      };
-      if (next.w < 10 || next.h < 10) return;
-      setSize(next);
-      setView((prev) => {
-        if (!prev) return fitView(next, firstBox);
-        // same zoom, same center (e.g. when the phone is rotated)
-        const h = prev.w * (next.h / next.w);
-        return { ...prev, y: prev.y + (prev.h - h) / 2, h };
-      });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [firstBox]);
-
-  const minW = wroclawMap.width / MAX_ZOOM;
-  const maxW = useMemo(
-    () => (size ? fitView(size, fullBox).w * 1.15 : wroclawMap.width * 2),
-    [size],
-  );
-
-  const clampView = useCallback(
-    (v: View): View => {
-      // Keep the zoom within limits and the view's center over the city.
-      const w = Math.min(maxW, Math.max(minW, v.w));
-      const h = w * (v.h / v.w);
-      const cx = Math.min(fullBox.w, Math.max(0, v.x + v.w / 2));
-      const cy = Math.min(fullBox.h, Math.max(0, v.y + v.h / 2));
-      return { x: cx - w / 2, y: cy - h / 2, w, h };
-    },
-    [maxW, minW],
-  );
-
-  /** Zoom by `factor` (>1 = closer) around a point given in client pixels. */
-  const zoomAt = useCallback(
-    (factor: number, clientX?: number, clientY?: number) => {
-      const el = wrapRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const px = clientX === undefined ? rect.width / 2 : clientX - rect.left;
-      const py = clientY === undefined ? rect.height / 2 : clientY - rect.top;
-      setView((v) => {
-        if (!v) return v;
-        const w = Math.min(maxW, Math.max(minW, v.w / factor));
-        const h = w * (v.h / v.w);
-        const mx = v.x + (px / rect.width) * v.w;
-        const my = v.y + (py / rect.height) * v.h;
-        return clampView({
-          x: mx - (px / rect.width) * w,
-          y: my - (py / rect.height) * h,
-          w,
-          h,
-        });
-      });
-    },
-    [clampView, maxW, minW],
-  );
-
-  // Wheel zoom (needs a non-passive listener to stop page scroll).
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      zoomAt(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
-
-  // Drag to pan, two fingers to pinch.
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const moved = useRef(false);
-  const downAt = useRef<{ x: number; y: number } | null>(null);
-
-  const onPointerDown = (event: React.PointerEvent) => {
-    pointers.current.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
-    if (pointers.current.size === 1) {
-      moved.current = false;
-      downAt.current = { x: event.clientX, y: event.clientY };
-    }
-  };
-
-  const onPointerMove = (event: React.PointerEvent) => {
-    const prev = pointers.current.get(event.pointerId);
-    if (!prev || !view) return;
-    const el = wrapRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cur = { x: event.clientX, y: event.clientY };
-
-    if (
-      !moved.current &&
-      downAt.current &&
-      Math.hypot(cur.x - downAt.current.x, cur.y - downAt.current.y) > 6
-    ) {
-      moved.current = true;
-      el.setPointerCapture(event.pointerId);
-    }
-    if (!moved.current && pointers.current.size < 2) return;
-
-    if (pointers.current.size >= 2) {
-      const [a, b] = [...pointers.current.entries()];
-      const other = a[0] === event.pointerId ? b[1] : a[1];
-      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
-      const after = Math.hypot(cur.x - other.x, cur.y - other.y);
-      pointers.current.set(event.pointerId, cur);
-      moved.current = true;
-      if (before > 0) {
-        zoomAt(after / before, (cur.x + other.x) / 2, (cur.y + other.y) / 2);
-      }
-      // pan by half the finger motion (midpoint moves by half)
-      const dx = ((cur.x - prev.x) / 2 / rect.width) * view.w;
-      const dy = ((cur.y - prev.y) / 2 / rect.height) * view.h;
-      setView((v) => (v ? clampView({ ...v, x: v.x - dx, y: v.y - dy }) : v));
-      return;
-    }
-
-    pointers.current.set(event.pointerId, cur);
-    const dx = ((cur.x - prev.x) / rect.width) * view.w;
-    const dy = ((cur.y - prev.y) / rect.height) * view.h;
-    setView((v) => (v ? clampView({ ...v, x: v.x - dx, y: v.y - dy }) : v));
-  };
-
-  const onPointerUp = (event: React.PointerEvent) => {
-    pointers.current.delete(event.pointerId);
-  };
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setActiveId(null);
-      setRulesOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const closeAll = useCallback(() => {
+    setActiveId(null);
+    setLandId(null);
+    setRulesOpen(false);
   }, []);
+  useEscape(closeAll);
 
   const toggleDone = (id: string) => {
-    const next = done.includes(id)
-      ? done.filter((item) => item !== id)
-      : [...done, id];
+    const next = done.includes(id) ? done.filter((item) => item !== id) : [...done, id];
     setDone(next);
     writeQuestDone(next);
     setActiveId(null);
   };
 
+  const meeting = [...gnomeFriends, { ...boss, title: boss.name }].find((g) => g.id === meetingId);
   const closeMeeting = useCallback(() => setMeetingId(null), []);
-  const meeting = [...gnomeFriends, { ...boss, title: boss.name }].find((gnome) => gnome.id === meetingId);
-  const activeIsGnome = activeId === boss.id || gnomeFriends.some((gnome) => gnome.id === activeId);
+  useEffect(() => {
+    if (meetingId) return;
+    const timer = window.setTimeout(() => setLitIds(done), 500);
+    return () => window.clearTimeout(timer);
+  }, [meetingId, done]);
 
-  const openPin = (id: string) => {
+  const openPlace = (id: string) => {
     if (moved.current) return;
     setActiveId(id);
   };
 
-  const { done: doneCount, total } = questProgress(statuses.map((pin) => pin.status));
-  const allDone = total > 0 && doneCount === total;
+  const placeProps = ({ point, kind, done: isDone }: PointStatus) => {
+    const name = !point.color || isDone || point.id === boss.id ? (point.name ?? point.title) : `${cityTexts.hiddenGnome}, ${point.district}`;
+    return {
+      role: "button",
+      tabIndex: 0,
+      "aria-label": `${name}, ${isDone ? "сделано" : markerMeta[kind].label}${point.float ? `, ${floatMeta[point.float].ribbon}` : ""}`,
+      onClick: () => openPlace(point.id),
+      onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        moved.current = false;
+        openPlace(point.id);
+      },
+    };
+  };
 
-  // Map units per screen pixel: used to keep pins and labels a constant size.
-  const k = view && size ? view.w / size.w : 1;
-  const zoom = view && size ? fitView(size, fullBox).w / view.w : 1;
-  const widthScale = Math.max(0.7, 1 + 0.45 * Math.log2(Math.max(zoom, 0.5)));
+  /** A district opens its card, or that of the gnome who hides there. */
+  const openLand = (id: string) => {
+    if (moved.current || !city.told) return;
+    if (id in cityLands) setLandId(id);
+    else if (byId.has(id)) setActiveId(id);
+  };
+  const land = lands.find(({ id }) => id === landId);
 
-  // Show a pin's name only where it doesn't collide with another pin/label
-  // (screen-pixel boxes, greedy from the most important pin).
-  const shownLabels = new Set<string>();
-  if (zoom > 1.6) {
-    const boxes: { x1: number; x2: number; y1: number; y2: number }[] = [];
-    const hit = (a: (typeof boxes)[number]) =>
-      boxes.some((b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1);
-    for (const { x, y } of statuses) {
-      boxes.push({ x1: x / k - 15, x2: x / k + 15, y1: y / k - 46, y2: y / k });
+  /* ---------- drawing ---------- */
+  const tramStatus = byId.get(TRAM_ID);
+  const k = view?.k ?? 1;
+  const sx = (x: number) => (x - (view?.x ?? 0)) * k;
+  const sy = (y: number) => (y - (view?.y ?? 0)) * k;
+  // the drawings grow slower than the city: closer means more room between them
+  // far away only districts and tasks, buildings for orientation come closer
+  const far = k < 1.15;
+  // names come as she comes closer: districts and open tasks, then every place, then streets
+  const near = k >= 2;
+  const streets = k >= 2.6;
+  const isNamed = (spot: Spot) =>
+    near || Boolean(spot.point?.color) || (!far && Boolean(spot.point) && (!doneIds.has(spot.id) || spot.look === "townhall"));
+  const scale = ART * (far ? 0.75 : 1.45 + (k - 1.45) * 0.45);
+  const isSeen = ({ point, minor }: Spot) => {
+    if (!point) return minor ? k >= 2 : !far;
+    return byId.has(point.id) && (!far || Boolean(point.color) || !doneIds.has(point.id));
+  };
+
+  // names that do not run into each other, the open tasks first
+  const names = useMemo(() => {
+    const taken: { x1: number; x2: number; y1: number; y2: number }[] = [];
+    const shown = new Set<string>();
+    const rank = (spot: Spot) => (!spot.point ? 3 : spot.point.color ? 1 : doneIds.has(spot.id) ? 2 : 0);
+    const wanted = spots.filter(isSeen);
+    const drawn = (spot: Spot) => {
+      const half = ((spot.look ? looks[spot.look].w : 26) * scale) / 2;
+      const [x, y] = [spot.x * k, spot.y * k];
+      return { x1: x - half, x2: x + half, y1: y - (spot.top + (isGnome(spot) && !doneIds.has(spot.id) ? ASK : 0)) * scale, y2: y };
+    };
+    // no name lies over a gnome
+    if (!far) taken.push(...wanted.filter(isGnome).map(drawn));
+    for (const spot of wanted.filter(isNamed).sort((a, b) => rank(a) - rank(b))) {
+      const half = spot.name.length * 3.7 + 6;
+      const [x, y] = [spot.x * k, spot.y * k + (spot.point?.float && near ? 26 : 14)];
+      const box = { x1: x - half, x2: x + half, y1: y - 12, y2: y + 6 };
+      if (taken.some((b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue;
+      taken.push(box);
+      shown.add(spot.id);
     }
-    for (const { point, x, y } of statuses) {
-      const half = point.title.length * 3.4 + 4;
-      const box = { x1: x / k - half, x2: x / k + half, y1: y / k + 6, y2: y / k + 20 };
-      if (!hit(box)) {
-        boxes.push(box);
-        shownLabels.add(point.id);
-      }
+    // a drawing is no place for a name either
+    taken.push(...wanted.map(drawn));
+    // the districts without a gnome get what is left, with air around: the central ones only up close
+    const air = near ? 2 : 16;
+    for (const { id, name, x: cx, y: cy } of lands) {
+      const half = name.length * 3.5 + 5;
+      const [x, y] = [cx * k, cy * k];
+      const box = { x1: x - half - air, x2: x + half + air, y1: y - 10 - air, y2: y + 6 + air };
+      if (taken.some((b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue;
+      taken.push(box);
+      shown.add(id);
     }
-  }
+    for (const { name, x: cx, y: cy, turn } of streets ? toyMap.roadNames : []) {
+      const half = name.length * 3.2 + 4;
+      const a = (turn * Math.PI) / 180;
+      const [x, y, w, h] = [cx * k, cy * k, Math.abs(Math.cos(a)) * half + 6, Math.abs(Math.sin(a)) * half + 6];
+      if (taken.some((b) => x - w < b.x2 && x + w > b.x1 && y - h < b.y2 && y + h > b.y1)) continue;
+      shown.add(name);
+    }
+    return shown;
+  }, [spots, k, doneIds.size]);
+
+  const subtitle = !city.told
+    ? city.points.length ? cityTexts.dark : questCase.mapEmpty
+    : litSet.size === toyMap.districts.length
+      ? cityTexts.allLit
+      : (free ? questBureau.map.count : cityTexts.lit).replace("{n}", String(litSet.size)).replace("{all}", String(toyMap.districts.length));
 
   return (
-    <section className="screen quest-screen" aria-labelledby="quest-title">
+    <section className={`screen quest-screen ct${night ? " is-night" : ""}`} aria-labelledby="quest-title">
       <header className="quest-header">
         <a className="quest-back" href={hrefFor({ name: "home" })} aria-label="На главный экран">
           ←
         </a>
         <div className="quest-head-text">
           <h1 id="quest-title" className="quest-title">
-            {questConfig.title}
+            {cityTexts.title}
           </h1>
-          <p className="muted quest-subtitle">
-            {pins.length === 0
-              ? questCase.mapEmpty
-              : allDone
-                ? questConfig.allDoneLabel
-                : questConfig.subtitle}
-          </p>
+          <p className="muted quest-subtitle">{subtitle}</p>
         </div>
-        <button
-          type="button"
-          className="quest-rules-btn"
-          aria-label="Правила"
-          onClick={() => setRulesOpen(true)}
-        >
+        <button type="button" className="quest-rules-btn" aria-label="Правила" onClick={() => setRulesOpen(true)}>
           ?
         </button>
-        {total > 0 ? (
-          <div className="quest-progress" aria-label="Прогресс">
-            <div
-              className="quest-progress-fill"
-              style={{ width: `${(doneCount / total) * 100}%` }}
-            />
-            <span>
-              {doneCount} / {total}
-            </span>
-          </div>
-        ) : null}
       </header>
 
       <div className="quest-map-card">
-        <div
-          ref={wrapRef}
-          className="quest-map-wrap"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          {view ? (
-            <svg
-              className="quest-map"
-              viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-              role="group"
-              aria-label="Карта Вроцлава"
-              style={
-                {
-                  "--ws": widthScale,
-                } as React.CSSProperties
-              }
-            >
-              <MapBase />
-
-              {/* district names: big groups when far, osiedla when close */}
-              <g className="wm-labels" style={{ fontSize: 12 * k }}>
-                {zoom < 2.2
-                  ? wroclawMap.groups.map((g) => (
-                      <text
-                        key={g.name}
-                        x={g.lx}
-                        y={g.ly}
-                        className="wm-label-group"
-                        style={{ fontSize: 13 * k, strokeWidth: 3 * k }}
-                      >
-                        {g.name}
-                      </text>
-                    ))
-                  : wroclawMap.districts.map((d) => (
-                      <text
-                        key={d.name}
-                        x={d.lx}
-                        y={d.ly}
-                        className="wm-label-district"
-                        style={{
-                          fontSize: (zoom > 5 ? 12 : 10) * k,
-                          strokeWidth: 3 * k,
-                        }}
-                      >
-                        {d.short}
-                      </text>
+        <div ref={ref} className="quest-map-wrap" {...handlers}>
+          {view && size ? (
+            <>
+              <div className="ct-move" style={{ transform: `translate(${sx(toyView.x)}px, ${sy(toyView.y)}px) scale(${k})` }}>
+                <CityGround lit={lit} grey={free !== null} night={night} places={spots} />
+              </div>
+              <svg
+                className="ct-map"
+                role="group"
+                aria-label="Карта Вроцлава"
+                onClick={(event) => {
+                  // a tap past the places is a tap on the district itself
+                  if ((event.target as Element).closest(".ct-place")) return;
+                  const at = placeAt(event.clientX, event.clientY);
+                  const under = at && districtAt(at);
+                  if (under) openLand(under.id);
+                }}
+              >
+                {raids.length ? (
+                  <g className="ct-raids" transform={`translate(${sx(0)} ${sy(0)}) scale(${k})`} aria-hidden="true">
+                    {raids.map(({ id, d }) => (
+                      <path key={id} d={d} />
                     ))}
-              </g>
-
-              {/* least important first, so important pins are drawn on top */}
-              {[...statuses].reverse().map(({ point, x, y, status }, index) => {
-                return (
-                  <g
-                    key={point.id}
-                    transform={`translate(${x} ${y}) scale(${k})`}
-                    className="qm-pin"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${point.title}, ${markerMeta[status.kind].label}`}
-                    onClick={() => openPin(point.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setActiveId(point.id);
-                      }
-                    }}
-                  >
-                    <QuestPin
-                      kind={status.kind}
-                      emoji={pinEmoji(point)}
-                      delay={index * 0.23}
-                    />
-                    {shownLabels.has(point.id) ? (
-                      <text className="qm-pin-label" y="14">
-                        {point.title}
-                      </text>
-                    ) : null}
                   </g>
-                );
-              })}
-            </svg>
+                ) : null}
+                {fogged.map((fog, i) => (
+                  <g key={fog.id} transform={`translate(${sx(fog.x)} ${sy(fog.y)}) scale(${scale * 1.05})`} aria-hidden="true">
+                    <g className={`ct-fog${litIds.includes(fog.id) ? " is-gone" : ""}`}>
+                      {[[-24, -8, 0.95], [24, -14, 1]].map(([x, y, s], n) => (
+                        <g key={n} className="ct-cloud" style={{ animationDelay: `${-(i * 2 + n * 3)}s` }}>
+                          <g transform={`translate(${x} ${y}) scale(${s})`} dangerouslySetInnerHTML={{ __html: cloud }} />
+                        </g>
+                      ))}
+                    </g>
+                  </g>
+                ))}
+                {toyMap.roadNames.map(({ name, x, y, turn }) =>
+                  names.has(name) ? (
+                    <text key={name} className="ct-street" transform={`translate(${sx(x)} ${sy(y)}) rotate(${turn})`} y="4" aria-hidden="true">
+                      {name}
+                    </text>
+                  ) : null,
+                )}
+                {/* first of all: it passes behind the houses and the gnomes */}
+                <CityTram view={view} className={tramStatus ? "ct-place" : undefined} {...(tramStatus ? placeProps(tramStatus) : {})}>
+                  <g transform={`scale(${scale})`}>
+                    <Sprite spot={tramSpot} kind={tramStatus?.kind} done={!tramStatus || tramStatus.done} />
+                  </g>
+                </CityTram>
+                {spots.map((spot) => {
+                  const { point } = spot;
+                  const status = point && byId.get(point.id);
+                  if (point && !status) return null;
+                  if (!isSeen(spot)) return null;
+                  const x = sx(spot.x);
+                  const y = sy(spot.y);
+                  if (x < -90 || x > size.w + 90 || y < -30 || y > size.h + 130) return null;
+                  const isDone = !point || doneIds.has(point.id);
+                  return (
+                    <g
+                      key={spot.id}
+                      transform={`translate(${x} ${y})`}
+                      className={point ? "ct-place" : undefined}
+                      {...(status ? placeProps(status) : {})}
+                    >
+                      <g transform={`scale(${scale})`}>
+                        <Sprite spot={spot} kind={status?.kind} done={isDone} />
+                      </g>
+                    </g>
+                  );
+                })}
+                {lands.map(({ id, name, x, y }) =>
+                  names.has(id) ? (
+                    <text
+                      key={id}
+                      className={`ct-name ct-land${litSet.has(id) ? " is-lit" : ""}`}
+                      x={sx(x)}
+                      y={sy(y)}
+                      {...(city.told
+                        ? {
+                            role: "button",
+                            tabIndex: 0,
+                            "aria-label": `${name}, ${litSet.has(id) ? cityTexts.land.lit : cityTexts.land.fog}`,
+                            onKeyDown: (event: KeyboardEvent<SVGTextElement>) => {
+                              if (event.key !== "Enter" && event.key !== " ") return;
+                              event.preventDefault();
+                              moved.current = false;
+                              openLand(id);
+                            },
+                          }
+                        : {})}
+                    >
+                      {name}
+                    </text>
+                  ) : null,
+                )}
+                {/* over all the drawings: a house never hides a name */}
+                <g className="ct-names" aria-hidden="true">
+                  {spots.filter(isSeen).map((spot) => (
+                    <g key={spot.id} transform={`translate(${sx(spot.x)} ${sy(spot.y)})`}>
+                      <Label spot={spot} near={near} named={names.has(spot.id)} />
+                    </g>
+                  ))}
+                </g>
+              </svg>
+            </>
           ) : null}
 
+          {waits ? (
+            <a className="ct-next is-call" href={hrefFor({ name: "questBureau", id: waits })}>
+              <small>{questBureau.map.waits}</small>
+              {districtName(waits)}
+            </a>
+          ) : next ? (
+            <button
+              type="button"
+              className="ct-next"
+              style={{ "--pin": markerMeta[next.kind].color } as CSSProperties}
+              onClick={() => {
+                show([spotOf(next.point.id)]);
+                setActiveId(next.point.id);
+              }}
+            >
+              <small>{cityTexts.next}</small>
+              {next.point.title}
+            </button>
+          ) : null}
           <div className="quest-map-controls">
-            <button type="button" aria-label="Приблизить" onClick={() => zoomAt(1.6)}>
+            <button type="button" aria-label="Приблизить" onClick={() => zoomAt(1.5)}>
               +
             </button>
-            <button type="button" aria-label="Отдалить" onClick={() => zoomAt(1 / 1.6)}>
+            <button type="button" aria-label="Отдалить" onClick={() => zoomAt(1 / 1.5)}>
               −
             </button>
           </div>
-          <div className="quest-map-controls quest-map-controls-left">
-            <button
-              type="button"
-              className="wide"
-              onClick={() => size && setView(fitView(size, fullBox))}
-            >
-              Весь город
-            </button>
-            <button
-              type="button"
-              className="wide"
-              onClick={() => size && setView(fitView(size, pinsBox))}
-            >
-              {pins.length ? "Задания" : "Центр"}
+          <div className="ct-tools">
+            <button type="button" onClick={far ? home : whole}>
+              {far ? cityTexts.centre : cityTexts.whole}
             </button>
           </div>
-          <ul className="quest-legend" aria-label="Районы">
-            {wroclawMap.groups.map((g) => (
-              <li key={g.name}>
-                <span style={{ background: g.color }} aria-hidden="true" />
-                {g.name}
-              </li>
-            ))}
-          </ul>
           <span className="quest-map-attrib">© OpenStreetMap</span>
         </div>
         {/* while a card is open he sits on it instead */}
-        {activeStatus || rulesOpen ? null : (
+        {active || land || rulesOpen ? null : (
           <OreshekGuide
-            statuses={statuses.map((pin) => pin.status)}
-            onShow={setActiveId}
+            statuses={statuses.filter(({ point }) => point.opens !== "questIdeas" && !point.idle)}
+            onShow={(id) => {
+              show([spotOf(id)]);
+              setActiveId(id);
+            }}
           />
         )}
       </div>
 
       <QuestBottomBar active="questMap" />
 
-      {activeStatus ? (
-        <div className="quest-sheet-backdrop" onClick={() => setActiveId(null)}>
-          <div
-            className="quest-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="quest-sheet-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {activeStatus.point.hints &&
-            activeStatus.kind !== "locked" &&
-            activeStatus.kind !== "archive" ? (
-              <OreshekHints key={activeStatus.point.id} hints={activeStatus.point.hints} />
-            ) : null}
-            <QuestPinIcon
-              kind={activeStatus.kind}
-              emoji={pinEmoji(activeStatus.point)}
-              size={52}
-            />
-            <span
-              className="quest-kind-chip"
-              style={{ "--pin": markerMeta[activeStatus.kind].color } as React.CSSProperties}
-            >
-              {markerMeta[activeStatus.kind].label}
-            </span>
-            <h2 id="quest-sheet-title">{activeStatus.point.title}</h2>
-            {activeStatus.kind === "locked" && activeStatus.msLeft !== null ? (
-              <p className="quest-sheet-note">
-                🔒 Откроется через {formatLeft(activeStatus.msLeft)}
-              </p>
-            ) : (
-              <p>{activeStatus.point.task}</p>
-            )}
-            {activeStatus.kind === "urgent" && activeStatus.msLeft !== null ? (
-              <p className="quest-sheet-note is-urgent">
-                ⏰ Осталось {formatLeft(activeStatus.msLeft)}
-              </p>
-            ) : null}
-            {activeStatus.expired ? (
-              <p className="quest-sheet-note">⌛ Срок вышел — задание в архиве</p>
-            ) : null}
-            {/* a gnome from a side task can be written to only once he is found */}
-            {activeStatus.point.contactId &&
-            activeStatus.kind !== "locked" &&
-            (activeStatus.point.kind !== "side" || activeStatus.done) ? (
-              <a
-                className="quest-sheet-chat"
-                href={hrefFor({ name: "questChat", id: activeStatus.point.contactId })}
-              >
-                {questConfig.chatLabel}
-              </a>
-            ) : null}
-            {activeStatus.point.opens ? (
-              <a
-                className="quest-task-go quest-sheet-go"
-                href={hrefFor({ name: activeStatus.point.opens })}
-              >
-                {activeStatus.point.opensLabel ?? questMarket.openMap}
-              </a>
-            ) : activeIsGnome ? (
-              activeStatus.done ? null : (
-                <button
-                  type="button"
-                  className="quest-sheet-done"
-                  onClick={() => {
-                    setMeetingId(activeStatus.point.id);
-                    setActiveId(null);
-                  }}
-                >
-                  {gnomeTexts.found}
-                </button>
-              )
-            ) : activeStatus.kind !== "locked" && !activeStatus.expired ? (
-              <button
-                type="button"
-                className="quest-sheet-done"
-                onClick={() => toggleDone(activeStatus.point.id)}
-              >
-                {activeStatus.done ? questConfig.undoLabel : questConfig.doneLabel}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="quest-sheet-close"
-              onClick={() => setActiveId(null)}
-            >
-              {questConfig.closeLabel}
-            </button>
-          </div>
-        </div>
+      {active ? (
+        <PlaceSheet
+          status={active}
+          isGnome={isGnomeId(active.point.id)}
+          onMeet={() => {
+            setMeetingId(active.point.id);
+            setActiveId(null);
+          }}
+          onToggle={() => toggleDone(active.point.id)}
+          onClose={() => setActiveId(null)}
+        />
+      ) : null}
+
+      {land ? (
+        <LandSheet
+          key={land.id}
+          land={land}
+          old={land.id === "old"}
+          photo={photos[land.id]}
+          bureau={free ? (litSet.has(land.id) ? "free" : "held") : undefined}
+          onOpened={() => {
+            setPhotos(readLands());
+            setLandId(null);
+          }}
+          onClose={() => setLandId(null)}
+        />
       ) : null}
 
       {meeting ? (

@@ -1,0 +1,100 @@
+/* «Карта»: the toy city (over quest.css and quest-noir.css). */
+
+.quest-screen.ct .quest-map-wrap { background: #dcecf2; }
+.quest-screen.ct.is-night .quest-map-wrap { background: #9aa9cb; }
+.quest-screen.ct .quest-map-wrap::after { content: none; }
+.quest-screen.ct .quest-map-controls { z-index: 2; }
+.quest-screen.ct .quest-map-controls button,
+.ct-tools button {
+  border: 2px solid #7a4d33;
+  background: #fff6e2;
+  color: #3a2a22;
+  box-shadow: 0 3px 0 #7a4d33;
+}
+.quest-screen.ct .quest-map-controls { gap: 9px; }
+.quest-screen.ct .quest-map-controls button { width: 44px; height: 44px; }
+.quest-screen.ct .quest-map-attrib { left: calc(6px + var(--safe-left)); right: auto; background: rgba(255, 246, 226, 0.8); color: #5c4a3e; }
+
+.ct-move { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+/* the edge of the drawn city melts into the snow */
+.ct-ground { display: block; opacity: 0; transition: opacity 0.4s; mask: linear-gradient(transparent, #000 9%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
+.ct-ground.is-ready { opacity: 1; }
+.ct-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.ct-place { cursor: pointer; outline: none; }
+.ct-place:focus-visible .ct-name { text-decoration: underline; }
+.ct-map text { font-family: Nunito, sans-serif; font-weight: 800; text-anchor: middle; }
+.ct-names { pointer-events: none; }
+.ct-plate { fill: #fffaf0; stroke: #7a4d33; stroke-width: 1; pointer-events: none; }
+.ct-name { font-size: 12px; fill: #3a2a22; paint-order: stroke; stroke: #fff8ea; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.ct-map .ct-name:not(.is-district, .is-view, .ct-land) { fill: #3a2a22; stroke: none; }
+.ct-name.is-district { font-size: 13px; fill: #6a3f28; stroke-width: 4px; }
+.ct-name.is-view { font-size: 10px; fill: #5f6f80; }
+.is-night .ct-name { fill: #ffe9bd; stroke: #1b2348; }
+.is-night .ct-name.is-view { fill: #c9d3ee; }
+.is-night .ct-window { fill: #ffd66b; }
+
+.ct-name.ct-land { font-size: 11px; fill: #5b6980; stroke: #f1f5f8; stroke-width: 3px; outline: none; }
+.ct-name.ct-land.is-lit { fill: #6a3f28; stroke: #fff8ea; }
+.is-night .ct-name.ct-land { fill: #dbe3f5; stroke: #2a3563; }
+.is-night .ct-name.ct-land.is-lit { fill: #ffe9bd; }
+.ct-land:focus-visible { text-decoration: underline; }
+.ct-land-photo { display: block; width: 100%; max-height: 38dvh; margin-bottom: 12px; border-radius: 10px; object-fit: cover; }
+.ct-land-state { display: inline-block; padding: 3px 12px; border-radius: 99px; background: #d3dce4; color: #3f4c61; font-size: 0.85rem; font-weight: 800; }
+.ct-land-state.is-lit { background: #dfeedd; color: #24502f; }
+.quest-sheet p.ct-land-polish { margin: 2px 0 0; font-size: 0.88rem; color: #6d6353; }
+
+.ct-ribbon rect { fill: #fff6e2; stroke: #7a4d33; stroke-width: 1.2; }
+.ct-ribbon text { font-size: 10px; fill: #7a4d33; }
+
+.ct-ask text { font-size: 12px; fill: #fff; }
+.ct-ask circle { stroke: #fff; stroke-width: 2; }
+
+
+.ct-fog { transition: opacity 1.8s ease-in; }
+.ct-fog.is-gone { opacity: 0; }
+.ct-fog .ct-cloud { transition: translate 1.8s ease-in; }
+.ct-fog.is-gone .ct-cloud:first-child { translate: -60px -6px; }
+.ct-fog.is-gone .ct-cloud:last-child { translate: 60px -10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ct-cloud { animation: ct-drift 9s ease-in-out infinite alternate; }
+  .ct-float { animation: ct-float 4.5s ease-in-out infinite alternate; }
+  .ct-ask circle, .ct-ask text { animation: ct-bob 2.4s ease-in-out infinite; }
+}
+@keyframes ct-drift { to { transform: translateX(8px); } }
+@keyframes ct-float { from { transform: translateY(1px); } to { transform: translateY(-5px); } }
+@keyframes ct-bob { 50% { transform: translateY(-3px); } }
+
+.ct-tools { position: absolute; z-index: 2; left: calc(10px + var(--safe-left)); bottom: 28px; display: flex; gap: 8px; }
+.ct-tools button { min-height: 44px; padding: 0 12px; font-size: 0.92rem; border-radius: 14px; font: inherit; font-weight: 800; cursor: pointer; }
+.ct-next { position: absolute; z-index: 2; left: calc(10px + var(--safe-left)); top: 10px; max-width: calc(100% - 84px); min-height: 48px; padding: 5px 16px 6px 14px; border: 2px solid #7a4d33; border-left: 8px solid var(--pin); border-radius: 14px; background: #fff6e2; color: #3a2a22; box-shadow: 0 3px 0 #7a4d33; font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.ct-next small { display: block; font-size: 0.74rem; color: #7a5f4c; }
+
+
+.quest-screen .quest-sheet.ct-sheet { max-height: 88dvh; overflow-y: auto; }
+.ct-sheet-gnome { width: 62px; height: 74px; display: block; margin: 0 auto 6px; }
+.quest-sheet p.ct-where { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 12px; border-radius: 10px; background: #dfeedd; color: #24502f; font-size: 0.9rem; font-weight: 700; text-align: left; }
+.quest-sheet p.ct-where.is-float { background: #fde6ea; color: #7c2540; }
+.ct-sheet-way { display: flex; gap: 8px; margin-bottom: 8px; }
+.ct-sheet-way > * { flex: 1; display: grid; place-items: center; min-height: 46px; border: 1.5px solid #c8b894; border-radius: 6px; background: none; color: #2b2620; font: inherit; font-weight: 800; font-size: 0.92rem; cursor: pointer; }
+
+.ct-legend { list-style: none; margin: 0 0 18px; padding: 0; text-align: left; }
+.ct-legend li { display: flex; align-items: center; gap: 12px; padding: 6px 10px; }
+.ct-legend svg { flex: none; width: 52px; height: 60px; }
+.ct-legend strong, .ct-legend span { display: block; }
+.ct-legend span { font-size: 0.88rem; line-height: 1.35; color: #5c5348; }
+
+.ct-ribbon.is-made rect { fill: #d8232f; stroke: #fff; }
+.ct-ribbon.is-made text { fill: #fff; }
+.quest-sheet p.ct-near { margin: 6px 0 0; font-size: 0.88rem; color: #6d6353; }
+
+.ct-street { font-size: 11px; fill: #6b4a14; stroke: #fff6d8; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
+
+/* the Bureau: a gnome can be sent here now */
+.ct-raids { pointer-events: none; }
+.ct-raids path { fill: rgba(255, 170, 60, 0.18); stroke: #ffb347; stroke-width: 3px; stroke-dasharray: 7 6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* a gnome of the Bureau raid needs her */
+a.ct-next { text-decoration: none; }
+.ct-next.is-call { border-color: #7d1420; border-left-color: #7d1420; background: #b3202c; color: #fff; box-shadow: 0 3px 0 #7d1420; }
+.ct-next.is-call small { color: #fff; }

@@ -1,0 +1,63 @@
+/* The lessons of «Бюро Скуки»: a grey office paper on top, orange only for what is done and what to do next. */
+
+.quest-page.is-bureau-school { --light: #ffbf5e; --go-dark: #383c44; }
+.is-bureau-school .sc-top { background: #383c44; }
+.is-bureau-school .sc-top li { background: #6d727b; }
+.is-bureau-school .sc-top .is-done { background: var(--life); }
+.is-bureau-school .sc-top .is-now { background: #fff; }
+.is-bureau-school .sc-top button { color: #fff; }
+.is-bureau-school .sc-guide { grid-template-columns: 74px 1fr; gap: 0 12px; padding-top: 12px; background: #f7f6f1; color: #2c2f34; }
+.is-bureau-school .sc-words small { color: #565b64; }
+.is-bureau-school .sc-words .sc-alert { border-color: #b3202c; background: #e9eaec; }
+.is-bureau-school .sc-next, .is-bureau-school .sc-help { border-radius: 10px; background: var(--go-dark); }
+.is-bureau-school .sc-help { background: #fff; color: #2c2f34; box-shadow: inset 0 0 0 2px #383c44; }
+.is-bureau-school .sc-go .sc-skip { color: #565b64; }
+.is-bureau-school .sc-guide :focus-visible, .is-bureau-school .sc-quiz :focus-visible { outline-color: #1f6fd1; }
+
+.bs-ned { display: block; width: 74px; height: auto; border-radius: 8px; box-shadow: 0 0 0 2px #3a3e46, 0 3px 6px rgba(0, 0, 0, 0.3); }
+.bs-eyes { transform-origin: 36px 37px; animation: bs-blink 5.5s infinite; }
+@keyframes bs-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
+
+.is-bureau-school .bs-phone { background: none; }
+.bs-phone .tr-body { position: relative; }
+.bs-phone .bu-scene > [data-lit].bs-look { z-index: auto; }
+.bs-phone .bu-map path { outline: none; animation: none; }
+.bs-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bs-photos span { display: grid; place-items: center; aspect-ratio: 9 / 9.4; box-sizing: border-box; border: 2px dashed #a3a8b0; color: #d3d5d8; font-weight: 800; }
+.bs-photos .is-on { place-items: start stretch; padding: 5px; border: 0; background: #fffaf0; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); animation: bs-drop 0.35s ease-out; }
+.bs-photos .is-on:nth-child(odd) { rotate: -2deg; }
+.bs-photos .is-on:nth-child(2) { rotate: 1.6deg; }
+.bs-photos svg { display: block; width: 100%; height: auto; }
+@keyframes bs-drop { from { transform: translateY(-16px); opacity: 0; } }
+
+.is-bureau-school .sc-quiz h2 { margin-bottom: 8px; font-size: 1.4rem; }
+.is-bureau-school .sc-quiz button { border-radius: 6px; background: var(--paper); color: var(--type); }
+.is-bureau-school .sc-quiz .is-right:disabled { border-color: var(--life); background: var(--glow); }
+.is-bureau-school .sc-quiz .is-wrong:disabled { border-color: var(--stamp); background: #e9dcdc; }
+.bs-bench { width: min(340px, 100%); margin-bottom: 10px; }
+.is-bureau-school .sc-finish .qc-main { background: #ffd27a; color: #35131b; }
+.is-bureau-school .sc-leave > div { border-radius: 6px; color: #2c2f34; }
+.is-bureau-school .sc-leave .qc-main { background: var(--go-dark); }
+.is-bureau-school .sc-leave .ct-more { color: #2c2f34; }
+
+/* on the Bureau's own screens: the strip and the memo */
+.bu-strip .qc-hint { background: #d3d5d8; color: #2c2f34; }
+.bu-strip .qc-hint button { background: #383c44; }
+.bu-strip .qc-hint .is-no { background: none; color: inherit; }
+.bu-help .qc-sheet { background: #f7f6f1; color: #2c2f34; }
+.bu-help .qc-sheet > header { background: #383c44; }
+.bu-help .sc-memo li { border-radius: 4px; background: #e4e6e9; }
+.bu-help .sc-memo small { color: #9a4d0c; }
+.bu-help .sc-memo button { color: #2c2f34; }
+.bu-help .qc-main { background: #383c44; }
+
+@media (max-height: 700px) { .is-bureau-school .sc-guide { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .bs-eyes, .bs-photos .is-on { animation: none; } }
+
+/* the walls of the chat must not cover the corridor of the Bureau */
+.quest-page.tg-chat.qc.is-bureau-school { background: linear-gradient(#5f646d, #4a4e56); }
+.quest-page.tg-chat.qc.is-bureau-school:has(.bu-scene.is-warm) { background: linear-gradient(#ffe6b3, #f9c98a); }
+/* the page here has no box of its own to hold the veil */
+.bu-help .qc-veil { position: fixed; z-index: 30; }
+.is-tram .tg-header button.tg-icon-btn:not(:hover) { background: none; }
+.is-tram .tg-header button.tg-icon-btn { border: 0; cursor: pointer; }

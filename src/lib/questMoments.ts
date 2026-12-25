@@ -1,3 +1,5 @@
+import { appConfig } from "../config/app";
+import { wallStringToUtcMs } from "../time/warsaw";
 import { chapterTitle } from "../config/questChapters";
 import { questCase } from "../config/questCase";
 import { clockShift, markAuthorJump, realNow, setClockShift } from "./authorClock";
@@ -8,7 +10,7 @@ import { rubrics, sampleHeadline, sampleTexts } from "../config/questPaper";
 import { readQuestDone, writeQuestDone } from "../storage/quest";
 import { readCase, writeCase } from "../storage/questCase";
 import { clearChat, readChat, writeChat } from "../storage/questChat";
-import { readGnome, resetGnome, type GnomeProgress } from "../storage/questGnomes";
+import { readGnome, resetGnome, writeGnome, type GnomeProgress } from "../storage/questGnomes";
 import { readMarket, writeMarket, type MarketState } from "../storage/questMarket";
 import { readPaper, writePaper, type PaperState } from "../storage/questPaper";
 import { readTram, resetTram, type TramState } from "../storage/questTram";
@@ -17,6 +19,12 @@ import { bakingSteps, traces, yadviga, YADVIGA_ID } from "../config/questYadviga
 import { readYadviga, resetYadviga, type YadvigaState } from "../storage/questYadviga";
 import { greetFrom, type AdTalk } from "./adTalk";
 import { drawLine, greet, isTramMissed } from "./questTram";
+import { departments, questBureau } from "../config/questBureau";
+import { readBureau, resetBureau, writeBureau, type BureauState } from "../storage/questBureau";
+import { gnomeTraits } from "../config/questRaids";
+import { markWelcomeSeen, resetWelcome } from "./bureauWelcome";
+import { clearTrip } from "../storage/bureauTrip";
+import { departmentStage, isMarketFree } from "./questBureau";
 import { clueReadings, versions } from "../config/questTalk";
 import { readTalk, resetTalk, type TalkState } from "../storage/questTalk";
 import { talkStage, type TalkStage } from "./questTalk";
@@ -47,7 +55,7 @@ const PREFIX = "kotik.quest.";
 /** A setting of the player, not progress. */
 const KEPT = "kotik.quest.music.off.v1";
 /** Gnomes found, their trust and the chats. */
-const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1", "kotik.quest.talk.v1", "kotik.quest.hq.v1", "kotik.quest.dialog.v1"];
+const SIDE_KEYS = ["kotik.quest.done.v1", "kotik.quest.gnomes.v1", "kotik.quest.chat.v1", "kotik.quest.tram.v1", "kotik.quest.yadviga.v1", "kotik.quest.pupils.v1", "kotik.quest.film.v1", "kotik.quest.talk.v1", "kotik.quest.hq.v1", "kotik.quest.dialog.v1", "kotik.quest.lands.v1", "kotik.quest.bureau.v1", "kotik.quest.bureau-welcome.v1"];
 
 export type Moment = {
   id: string;
@@ -660,6 +668,92 @@ async function moveTalk(index: number) {
   reopen(talkSteps[index].stage === "closed" ? "/quest/tasks" : "/quest/talk");
 }
 
+/* ---------- the side quest: the Bureau ---------- */
+
+const [friday] = departments;
+const marketBan = questBureau.start.decree.id;
+const fridayDistricts = (friday.districts ?? []).slice(0, friday.need);
+const fridayBans = [...friday.decrees, friday.boss!.decree].map(({ id }) => id);
+const sixFree = { lifted: [marketBan], won: fridayDistricts };
+const allLifted = { ...sixFree, lifted: [marketBan, ...fridayBans] };
+const fridayHash = "/quest/buro/friday";
+
+export const bureauSteps: { title: string; hash: string; state: Partial<BureauState> }[] = [
+  { title: "Всё закрыто, город серый", hash: "/quest/map", state: {} },
+  { title: "Рынок свободен, вот районы отдела", hash: fridayHash, state: { lifted: [marketBan] } },
+  {
+    title: "Гном в Щепине, прошёл первый час",
+    hash: "/quest/buro/friend-szczepin",
+    state: { lifted: [marketBan], raids: [{ district: "friend-szczepin", gnome: "friend-tarnogaj", start: 55, events: [0, 1], picks: [], nextAt: 0 }] },
+  },
+  { title: "Пять районов свободны, нужен шестой", hash: fridayHash, state: { ...sixFree, won: fridayDistricts.slice(0, -1) } },
+  { title: "Шесть районов свободны, кабинет открыт", hash: fridayHash, state: sixFree },
+  { title: "Все запреты сняты, пора подписывать", hash: fridayHash, state: allLifted },
+  { title: "Отдел закрыт, пан Нед ждёт с домино", hash: "/quest/buro/ned", state: { ...allLifted, signed: [friday.id] } },
+  { title: "Партия сыграна", hash: "/quest/map", state: { ...allLifted, signed: [friday.id], ned: [friday.id] } },
+];
+
+/** How far she has got: an index in bureauSteps, -1 before the Bureau. */
+export function bureauStep(): number {
+  const state = readBureau();
+  if (!state.started) return -1;
+  if (!isMarketFree(state)) return 0;
+  const stage = departmentStage(friday, state);
+  if (stage === "gone") return state.ned.includes(friday.id) ? 7 : 6;
+  if (stage !== "work") return fridayBans.every((id) => state.lifted.includes(id)) ? 5 : 4;
+  if (state.won.length >= friday.need! - 1) return 3;
+  return state.raids.some(({ won }) => won === undefined) ? 2 : 1;
+}
+
+async function moveBureau(index: number) {
+  await saveMoment("undo");
+  // another day has its own progress: the Bureau is shown in today
+  if (clockShift()) await loadProgress("today");
+  setClockShift(0);
+  if (!isMarketDone(readMarket())) finishChapter1(photoSource());
+  const { state, hash } = bureauSteps[index];
+  markWelcomeSeen();
+  // how the author has fixed the raids stays
+  resetBureau({ early: true, started: true, rig: readBureau().rig, ...state });
+  clearTrip();
+  reopen(hash);
+}
+
+/** The author changes one thing: the Bureau has to be there. */
+export async function prepareBureau(lifted = [marketBan]) {
+  await saveMoment("undo");
+  if (!isMarketDone(readMarket())) finishChapter1(photoSource());
+  markWelcomeSeen();
+  if (readBureau().started) {
+    writeBureau({ early: true });
+    return;
+  }
+  resetBureau({ early: true, started: true, lifted });
+}
+
+/** So many gnomes are found, with so many hearts; what was done with them stays. */
+export function dressGnomes(count: number, hearts?: number) {
+  const photo = photoSource();
+  const ids = Object.keys(gnomeTraits);
+  const found = readQuestDone();
+  // those she has met go first
+  const crew = [...ids].sort((a, b) => Number(found.includes(b)) - Number(found.includes(a))).slice(0, count);
+  for (const id of crew) {
+    const gnome = readGnome(id);
+    const title = gnomeFriends.find((friend) => friend.id === id)!.title;
+    writeGnome(id, { photo: gnome.photo ?? photo(id, title), answered: true, hearts: hearts ?? Math.max(1, gnome.hearts) });
+  }
+  writeQuestDone([...found.filter((id) => !ids.includes(id)), ...crew]);
+}
+
+/** The Bureau as on her phone on that day. */
+export const bureauDays: { day: string; title: string; note: string; state: Partial<BureauState> }[] = [
+  { day: "2027-01-01", title: "1 января: всё закрыто", note: "Первый день, с самого начала", state: {} },
+  { day: "2027-01-07", title: "7 января: Пятницы ещё нет", note: "Шесть районов свободны, но сегодня четверг", state: { ...sixFree, started: true } },
+  { day: "2027-01-08", title: "8 января: Пятница принимает", note: "Можно войти в кабинет, читать запреты и подписывать", state: { ...sixFree, started: true } },
+  { day: "2027-01-09", title: "9 января: опоздала на день", note: "Ждать следующей пятницы", state: { ...sixFree, started: true } },
+];
+
 /* ---------- the side quests: the pupils of the lyceum ---------- */
 
 export type PupilStage = {
@@ -835,6 +929,38 @@ export const setTram = (stage: number) => once(() => moveTram(stage));
 export const setYadviga = (stage: number) => once(() => moveYadviga(stage));
 export const setFilm = (stage: number) => once(() => moveFilm(stage));
 export const setTalk = (stage: number) => once(() => moveTalk(stage));
+export const setBureau = (stage: number) => once(() => moveBureau(stage));
+export const travelBureau = (index: number) => {
+  const { day, title, state } = bureauDays[index];
+  const date: AuthorDate = {
+    id: `bureau-${day}`,
+    at: wallStringToUtcMs(`${day}T12:00:00`, appConfig.timeZone),
+    title,
+    hash: "/quest/map",
+    needs: "chapter1",
+  };
+  return once(() =>
+    travel(date, () => {
+      markWelcomeSeen();
+      resetBureau(state);
+      clearTrip();
+    }),
+  );
+};
+export const openBureau = (hash: string) =>
+  once(async () => {
+    await prepareBureau();
+    reopen(hash);
+  });
+/** The meeting with the Bureau from its beginning, or one lesson of it. A Bureau not begun yet begins at the Market. */
+export const openBureauSchool = (lesson?: string) =>
+  once(async () => {
+    await prepareBureau([]);
+    if (!lesson) resetWelcome();
+    reopen(lesson ? `/quest/buro-start/${lesson}` : "/quest/buro-start");
+  });
+/** After changes made without a reload. */
+export const refreshScreen = () => reopen(window.location.hash.slice(1));
 export const setPupil = (id: string, stage: number) => once(() => movePupil(id, stage));
 export const resetQuest = () => once(reset);
 export const travelTo = (date: AuthorDate) => once(() => travel(date));
@@ -903,7 +1029,7 @@ function catchUp(needs: AuthorDate["needs"]) {
  * from day to day keeps what was done on the way. The progress of the real today
  * waits in its own save.
  */
-async function travel(date: AuthorDate) {
+async function travel(date: AuthorDate, prepare?: () => void) {
   const isAway = clockShift() !== 0;
   const goesOn =
     isAway && date.at >= Date.now() && (!date.needs || isMarketDone(readMarket()));
@@ -921,6 +1047,7 @@ async function travel(date: AuthorDate) {
   keepPupilDates();
   catchUp(date.needs);
   setClockShift(date.at - realNow());
+  prepare?.();
   reopen(date.hash ?? "/");
 }
 

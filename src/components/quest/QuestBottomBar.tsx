@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { questBureau } from "../../config/questBureau";
+import { useTicker } from "../../hooks/useTicker";
+import { gnomeWaits } from "../../lib/bureauRaids";
+import { isBureauWelcomeDue } from "../../lib/bureauWelcome";
+import { preloadBureauFilm } from "./lazyFilms";
 import { newsCount } from "../../lib/gnomeTrust";
 import { hqCalls } from "../../lib/questNews";
 import { hrefFor, type Route } from "../../hooks/useRoute";
@@ -35,6 +40,13 @@ const ChatWindow = ({ lit }: { lit: boolean }) => (
 export function QuestBottomBar({ active, onReselect }: Props) {
   const [news] = useState(newsCount);
   const [atHQ] = useState(hqCalls);
+  useTicker(15_000);
+  const waits = gnomeWaits();
+  // the first time the map opens with the film of the Bureau (QuestRoutes.tsx): fetched ahead
+  const meeting = isBureauWelcomeDue();
+  useEffect(() => {
+    if (meeting) preloadBureauFilm();
+  }, [meeting]);
   return (
     <nav className="quest-bottom-bar" aria-label="Разделы квеста">
       {tabs.map((tab) => (
@@ -49,6 +61,9 @@ export function QuestBottomBar({ active, onReselect }: Props) {
           {tab.label}
           {news && tab.route.name === "questChats" ? (
             <i className="quest-bar-count" role="img" aria-label={`Новых сообщений: ${news}`}>{news}</i>
+          ) : null}
+          {waits && tab.route.name === "questTasks" ? (
+            <i className="tg-new" role="img" aria-label={questBureau.map.waits} />
           ) : null}
           {atHQ && tab.route.name === "questIdeas" ? (
             <i className="tg-new" role="img" aria-label="В штабе что-то ждёт" />

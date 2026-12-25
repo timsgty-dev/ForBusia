@@ -1,3 +1,6 @@
+import { raidTexts } from "../../../config/questRaids";
+import { activeRaids } from "../../../lib/bureauRaids";
+import { readBureau } from "../../../storage/questBureau";
 import { useState } from "react";
 import { boss, coins, money, readingFallback, readings, terms as termsTable } from "../../../config/questHQ";
 import { hrefFor } from "../../../hooks/useRoute";
@@ -82,7 +85,7 @@ export function DeskSheet({ desk, hq, onChange, onArchive, onClose }: Common & {
           </span>
         </div>
         {list.map(({ gnome, hearts }) => {
-          const no = lacks(hq, hearts);
+          const no = lacks(hq, hearts) || (activeRaids(readBureau()).some((raid) => raid.gnome === gnome.id) ? raidTexts.hurt.away : "");
           return (
             <article key={gnome.id} className="hq-card">
               <Portrait color={gnome.color} emoji={gnome.emoji} />

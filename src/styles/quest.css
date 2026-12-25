@@ -52,33 +52,6 @@
   text-overflow: ellipsis;
 }
 
-.quest-progress {
-  flex: none;
-  position: relative;
-  width: 72px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--white);
-  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.14);
-  overflow: hidden;
-}
-
-.quest-progress-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: linear-gradient(90deg, #a9dcff, var(--pink-deep));
-  transition: width 0.4s ease;
-}
-
-.quest-progress span {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 100%;
-  font-weight: 800;
-  font-size: 0.85rem;
-}
-
 .quest-map-card {
   flex: 1;
   min-height: 0;
@@ -111,40 +84,9 @@
 }
 
 /* static layers: stroke widths in screen px, scaled by --ws with zoom */
-.wm-outside { fill: #eef1ee; }
-.wm-districts path { stroke: #fff; stroke-width: calc(1px * var(--ws)); vector-effect: non-scaling-stroke; }
-.wm-water { fill: #8fc7ef; fill-rule: evenodd; }
-.wm-river { fill: none; stroke: #8fc7ef; stroke-width: calc(1.6px * var(--ws)); vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
-.wm-rail { fill: none; stroke: #9aa4ae; stroke-width: calc(1px * var(--ws)); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
-.wm-road { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
-.wm-road-tertiary { stroke: #ffffff; stroke-width: calc(1px * var(--ws)); }
-.wm-road-secondary { stroke: #fffbe8; stroke-width: calc(1.6px * var(--ws)); }
-.wm-road-primary { stroke: #ffe08a; stroke-width: calc(2.2px * var(--ws)); }
-.wm-road-trunk { stroke: #ffb86b; stroke-width: calc(2.6px * var(--ws)); }
-.wm-road-motorway { stroke: #f08a6b; stroke-width: calc(3px * var(--ws)); }
-.wm-group-borders path { fill: none; stroke: rgba(36, 69, 101, 0.45); stroke-width: calc(1.3px * var(--ws)); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
-.wm-city { fill: none; stroke: #244565; stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 
-.wm-labels text {
-  text-anchor: middle;
-  dominant-baseline: middle;
-  paint-order: stroke;
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-linejoin: round;
-  pointer-events: none;
-}
 
-.wm-label-group {
-  font-family: Fredoka, Nunito, sans-serif;
-  font-weight: 700;
-  fill: #244565;
-  letter-spacing: 0.04em;
-}
 
-.wm-label-district {
-  font-weight: 700;
-  fill: #3d5f80;
-}
 
 .qm-pin { cursor: pointer; outline: none; }
 
@@ -169,12 +111,6 @@
   gap: 6px;
 }
 
-.quest-map-controls-left {
-  right: auto;
-  left: 10px;
-  flex-direction: row;
-}
-
 .quest-map-controls button {
   min-width: 40px;
   height: 40px;
@@ -188,11 +124,6 @@
   cursor: pointer;
 }
 
-.quest-map-controls button.wide {
-  font-size: 0.8rem;
-  padding: 0 12px;
-}
-
 .quest-map-attrib {
   position: absolute;
   right: 6px;
@@ -203,31 +134,6 @@
   padding: 1px 5px;
   border-radius: 6px;
   pointer-events: none;
-}
-
-.quest-legend {
-  list-style: none;
-  margin: 0;
-  padding: 10px 12px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.quest-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.quest-legend span {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1px solid rgba(36, 69, 101, 0.2);
 }
 
 .quest-sheet-backdrop {
@@ -277,20 +183,6 @@
 
 @keyframes qm-fade { from { opacity: 0; } }
 @keyframes qm-slide { from { transform: translateY(40px); opacity: 0; } }
-
-.quest-map-wrap .quest-legend {
-  position: absolute;
-  left: calc(10px + var(--safe-left));
-  bottom: calc(10px + var(--safe-bottom));
-  max-width: calc(100% - 130px);
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 14px rgba(36, 69, 101, 0.16);
-  gap: 4px 10px;
-  font-size: 0.72rem;
-  pointer-events: none;
-}
 
 .quest-map-wrap .quest-map-attrib {
   bottom: calc(4px + var(--safe-bottom));

@@ -8,6 +8,7 @@ export type MarkerKind =
   | "main"
   | "duo"
   | "side"
+  | "gnome"
   | "character"
   | "secret"
   | "locked"
@@ -29,6 +30,7 @@ export const markerOrder: MarkerKind[] = [
   "main",
   "duo",
   "side",
+  "gnome",
   "character",
   "secret",
   "locked",
@@ -55,21 +57,29 @@ export const markerMeta: Record<MarkerKind, MarkerMeta> = {
     color: "#e84393",
     badge: "♥",
     sign: "Бьющееся сердечко",
-    description: "Свидание или задание, которое выполняется только вместе.",
+    description: "Задание на двоих: одной не получится.",
   },
   side: {
     label: "Зелёный — дополнительная миссия",
     color: "#30a46c",
     badge: "+",
     sign: "Значок «плюс»",
-    description: "Необязательно, но приятно: бонус к прогрессу.",
+    description: "Необязательно, но приятно.",
+  },
+  gnome: {
+    label: "Зелёный — гном",
+    // a side task like the others; his own colour (questGnomes.ts) is seen once he is found
+    color: "#30a46c",
+    badge: "?",
+    sign: "Вместо метки сам гном, вопрос над колпаком",
+    description: "Пока не найден, прячется в тумане своего района.",
   },
   character: {
-    label: "Голубой — персонаж",
+    label: "Голубой — человек",
     color: "#3e9be0",
     badge: "💬",
-    sign: "Облачко сообщения и лицо персонажа",
-    description: "Здесь живёт собеседник из Чата. Нажми — и сможешь ему написать.",
+    sign: "Облачко сообщения",
+    description: "Здесь ждёт настоящий человек. Потом он появится в Чате.",
   },
   secret: {
     label: "Золотой — секрет",
@@ -96,6 +106,6 @@ export const markerMeta: Record<MarkerKind, MarkerMeta> = {
 
 export const questRulesConfig = {
   title: "Правила",
-  markersTitle: "Маркеры на карте",
+  markersTitle: "Цвета заданий",
   markersIntro: "Чем выше в списке — тем важнее задание.",
 } as const;

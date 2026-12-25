@@ -24,7 +24,7 @@ const times = (n: number) => `×${String(n).replace("-", "−")}`;
 /** The exact rules, for the author only: in the app she sees none of this. */
 export function AuthorFriendship() {
   return (
-    <details>
+    <details className="author-formula">
       <summary>Формула дружбы (она этого не видит)</summary>
       <p className="author-hint">
         Очки = база × настроение × «надоело» × разброс {times(SPREAD[0])}–{SPREAD[1]}. 100 очков — сердечко.

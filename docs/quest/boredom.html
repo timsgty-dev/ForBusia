@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Название вкладки нарочно скучное: её может увидеть Буся. Тексты: boredom-data.js -->
+<title>Заметки</title>
+<style>
+:root { --wall: #d9d8d3; --sheet: #f4f3ee; --ink: #26282b; --soft: #5d6167; --line: #b9b9b2; --orange: #c94a00; --glow: #ff7a1a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 1.0625rem/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+h1, h2, h3 { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+header { background: var(--ink); color: var(--sheet); padding: 20px clamp(16px, 4vw, 48px) 0; }
+header h1 { font-size: 1.75rem; }
+header p { color: #c3c5c6; margin: 4px 0 16px; }
+nav { display: flex; flex-wrap: wrap; gap: 0 4px; }
+nav button { flex: none; border: 0; background: none; color: #d5d6d4; padding: 10px 16px; border-radius: 8px 8px 0 0; }
+nav button:hover { color: #fff; }
+nav button[aria-selected="true"] { background: var(--wall); color: var(--ink); font-weight: 700; }
+main { max-width: 1000px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 80px; }
+h2 { font-size: 1.5rem; margin: 40px 0 14px; }
+h2:first-child { margin-top: 0; }
+.big { font-family: Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.2; margin-bottom: 20px; text-wrap: balance; }
+.text p { max-width: 65ch; margin-bottom: 10px; }
+.soft { color: var(--soft); }
+.lead { max-width: 65ch; margin-bottom: 20px; }
+.row { display: grid; grid-template-columns: 230px 1fr; gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--line); }
+.row b { line-height: 1.35; }
+details { background: var(--sheet); border-radius: 6px; margin-bottom: 10px; }
+summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 14px 20px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--soft); }
+details[open] summary::after { content: "–"; }
+summary h3 { font-size: 1.25rem; }
+summary .idea { flex-basis: 100%; color: var(--soft); order: 3; }
+.tag { color: var(--orange); font-weight: 600; }
+.in { padding: 2px 20px 22px; }
+.in h4 { margin: 18px 0 4px; font-size: 1rem; }
+.in p, .in li { max-width: 68ch; }
+.in ul, .in ol { padding-left: 22px; } .in li + li { margin-top: 6px; }
+.scene { font-family: Georgia, serif; font-size: 1.09rem; } .scene p + p { margin-top: 8px; }
+.quotes { font-family: Georgia, serif; font-style: italic; }
+.secret { margin-top: 18px; padding: 14px 18px; background: #ffe3cc; border-radius: 6px; }
+.secret h4 { margin: 0 0 4px; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-top: 1px solid var(--line); }
+th { color: var(--soft); font-weight: 600; border-top: 0; }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Бюро Скуки</h1>
+  <p>База сюжета от 24 декабря. Ещё будет сильно меняться.</p>
+  <nav role="tablist"></nav>
+</header>
+<main></main>
+<script src="./boredom-data.js"></script>
+<script>
+const b = window.bureau
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const ps = (list) => list.map((t) => `<p>${esc(t)}</p>`).join('')
+const lis = (list) => list.map((t) => `<li>${esc(t)}</li>`).join('')
+const rows = (list) => list.map(([a, t]) => `<div class="row"><b>${esc(a)}</b><span>${esc(t)}</span></div>`).join('')
+const table = (head, list) => `<div class="wrap"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${list.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+const part = (title, html) => html ? `<h4>${title}</h4>${html}` : ''
+const one = (t) => t ? `<p>${esc(t)}</p>` : ''
+
+const tabs = {
+  'Коротко': () => `<p class="big">${esc(b.short.line)}</p><div class="text">${ps(b.short.text)}</div>
+    <h2>Когда что</h2>${b.short.seasons.map(([a, d, t]) => `<div class="row"><b>${esc(a)}<br><span class="soft" style="font-weight:400">${esc(d)}</span></b><span>${esc(t)}</span></div>`).join('')}
+    <h2>Как это связано с главным делом</h2>${rows(b.short.links)}
+    <h2>Что решить тебе</h2>${rows(b.decide)}`,
+  'Персонажи': () => `<p class="lead">В оранжевом блоке то, чего она долго не узнает.</p>${b.people.map((p) => `<details><summary><h3>${esc(p.name)}</h3><span class="soft">${esc(p.role)}</span>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}<span class="idea">${esc(p.who)}</span></summary><div class="in">
+      ${part('Как выглядит', one(p.look))}${part('Как говорит', one(p.voice))}<div class="quotes" style="margin-top:8px">${p.quotes.map((q) => `<p>«${esc(q)}»</p>`).join('')}</div>
+      <div class="secret"><h4>На самом деле</h4>${one(p.truth)}<h4 style="margin-top:12px">Чего не хватает</h4>${one(p.lack)}<h4 style="margin-top:12px">Чем поможет в финале</h4>${one(p.gives)}</div></div></details>`).join('')}`,
+  'Знакомство': () => `<p class="lead">${esc(b.intro.note)}</p><h2>Пять отделов</h2>${table(['Отдел', 'Контора', 'День начальника', 'Ещё районы'], b.intro.offices)}<h2>По порядку</h2>${b.intro.episodes.map((e) => `<details><summary><h3>${esc(e.title)}</h3><span class="soft">${esc(e.date)}</span><span class="idea">${esc(e.idea)}</span></summary><div class="in">
+      <div class="scene">${ps(e.scene)}</div>${part('Что она делает', one(e.play))}${part('Чем кончается', one(e.end))}<div class="secret"><h4>Что здесь спрятано</h4><ul>${lis(e.seed)}</ul></div></div></details>`).join('')}
+    <h2>Чтобы не сломать главное дело</h2><div class="in" style="padding:0"><ul>${lis(b.intro.ban)}</ul></div>`,
+  'Возвращение': () => { const w = b.power; return `<p class="big">${esc(w.line)}</p><div class="text">${ps(w.why)}</div>
+    <h2>Что было раньше</h2>${rows(w.history)}<p class="lead" style="margin-top:16px">${esc(w.trick)}</p>
+    <h2>Чем новое Бюро сильнее</h2>${table(['Зимой', 'После возвращения'], w.compare)}
+    <h2>Новое руководство</h2><p class="lead">${esc(w.loyal)}</p>${rows(w.gifts)}
+    <h2>Где у него дыра</h2><div class="text"><p>${esc(w.hole)}</p></div>` },
+  'Дело № 02': () => `<p class="lead">${esc(b.season.note)}</p>${b.season.chapters.map((c) => `<details><summary><h3>${esc(c.name)}</h3><span class="soft">${esc(c.date)}</span><span class="idea">${esc(c.work)}. Бюро забирает: ${esc(c.steal[0].toLowerCase() + c.steal.slice(1))}</span></summary><div class="in">
+      <ol>${lis(c.beats)}</ol>${part('Вы вдвоём, вживую', one(c.real))}${part('На чём обрываем', one(c.hook))}<div class="secret"><h4>Двойной смысл названия</h4>${one(c.double)}</div></div></details>`).join('')}<p class="lead" style="margin-top:20px">${esc(b.season.after)}</p>`,
+  'Игра': () => `<h2>Во что она играет</h2>${rows(b.play)}<h2>Законы Бюро</h2>${rows(b.rules)}<h2>Запреты и лазейки</h2>${table(['Запрет', 'Слово с дырой', 'Как обходят'], b.bans)}`,
+  'Тайны': () => `<h2>Что она думает и что на самом деле</h2>${table(['Вопрос', 'Возникает', 'Подумает', 'Правда', 'Узнает'], b.secrets)}<h2>Намёки в готовых частях игры</h2>${rows(b.hints)}`,
+}
+const nav = document.querySelector('nav'), main = document.querySelector('main')
+const show = (name) => {
+  main.innerHTML = tabs[name]()
+  for (const x of nav.children) x.setAttribute('aria-selected', x.textContent === name)
+  scrollTo(0, 0)
+}
+for (const name of Object.keys(tabs)) {
+  const x = document.createElement('button')
+  x.textContent = name; x.setAttribute('role', 'tab'); x.onclick = () => show(name)
+  nav.append(x)
+}
+show('Коротко')
+</script>
+</body>
+</html>
