@@ -32,7 +32,7 @@ import { isCafeOpen } from "../lib/questCafe";
 import { isCinemaOpen } from "../lib/questCinema";
 import { canReadDigits, filmStage, isFilmOpen } from "../lib/questFilm";
 import { currentDepartment, departmentStatus, isBureauOpen, isMarketFree, nedWaits } from "../lib/questBureau";
-import { isTalkOpen, talkStage, talkTimeLeft } from "../lib/questTalk";
+import { isBetWaiting, isTalkOpen, talkStage, talkTimeLeft } from "../lib/questTalk";
 import { isMarketOpen } from "../lib/questMarket";
 import { areAdsOpen, isPaperOpen, isPaperReady, isRubricReady, rubricGaps } from "../lib/questPaper";
 import { isTramMissed, tramTimeLeft, withNumber } from "../lib/questTram";
@@ -394,10 +394,10 @@ function talkTasks(): CaseTask[] {
       id: "talk",
       emoji: "🕯️",
       title: questTalk.title,
-      text: talk.closed ? t.done : texts[talkStage(talk)],
-      done: talk.closed,
+      text: isBetWaiting(talk) ? questTalk.bet.waiting : talk.closed ? t.done : texts[talkStage(talk)],
+      done: talk.closed && !isBetWaiting(talk),
       again: true,
-      msLeft: talkTimeLeft(talk),
+      msLeft: isBetWaiting(talk) ? null : talkTimeLeft(talk),
       go: { text: t.go, href: hrefFor({ name: "questTalk" }) },
     },
   ];

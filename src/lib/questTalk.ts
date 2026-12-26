@@ -2,6 +2,7 @@ import { appConfig } from "../config/app";
 import type { Evidence } from "../config/questIdeas";
 import { clueReadings, questTalk } from "../config/questTalk";
 import { readCafe } from "../storage/questCafe";
+import { readSiege } from "../storage/questSiege";
 import { readTalk, type TalkState } from "../storage/questTalk";
 import { wallStringToUtcMs } from "../time/warsaw";
 import { cafeClues, isCafeOpen } from "./questCafe";
@@ -16,10 +17,15 @@ import { yadvigaClues } from "./questYadviga";
 export const talkTimeLeft = (talk: TalkState = readTalk()): number | null =>
   talk.closed ? null : wallStringToUtcMs(questTalk.until, appConfig.timeZone) - Date.now();
 
+/** After the hack the envelope with the bet can be opened, closed report or not. */
+const isEnvelopeDue = (talk: TalkState): boolean => talk.sealed && Boolean(talk.bet) && Boolean(readSiege().woke);
+
+export const isBetWaiting = (talk: TalkState = readTalk()): boolean => isEnvelopeDue(talk) && !talk.opened;
+
 /** Comes with the empty frame; a closed report can always be read again. */
 export function isTalkOpen(): boolean {
   const left = talkTimeLeft();
-  return isCafeOpen() && readCafe().pinned && (left === null || left > 0);
+  return isCafeOpen() && readCafe().pinned && (left === null || left > 0 || isEnvelopeDue(readTalk()));
 }
 
 export type TalkStage = "hello" | "table" | "theatre" | "bet" | "report";
@@ -53,8 +59,9 @@ export const conclusions = ({ readings }: TalkState): { id: string; text: string
 /** What Орешек calls to; null when there is nothing to do. */
 export function talkCall(): { text: string; answer: string; quiet: boolean } | null {
   const talk = readTalk();
-  if (talk.closed || !isTalkOpen()) return null;
   const n = questTalk.nut;
+  if (isBetWaiting(talk) && isTalkOpen()) return { text: questTalk.bet.waiting, answer: n.unfinishedAnswer, quiet: false };
+  if (talk.closed || !isTalkOpen()) return null;
   return talk.begun
     ? { text: n.unfinished, answer: n.unfinishedAnswer, quiet: true }
     : { text: n.lead, answer: n.leadAnswer, quiet: false };

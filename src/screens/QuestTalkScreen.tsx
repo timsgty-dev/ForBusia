@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Go } from "../components/quest/CafeSteps";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { Bet, NutSays, Report, Table, Theatre } from "../components/quest/TalkSteps";
+import { Bet, Envelope, NutSays, Report, Table, Theatre } from "../components/quest/TalkSteps";
 import { questTalk as t } from "../config/questTalk";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { isTalkOpen, tableClues, talkStage } from "../lib/questTalk";
 import { sfxLampOn, sfxLampOut } from "../lib/sfx";
+import { readSiege } from "../storage/questSiege";
 import { readTalk, writeTalk, type TalkState } from "../storage/questTalk";
 import "../styles/quest-helper.css";
 import "../styles/quest-ideas.css";
@@ -110,6 +111,9 @@ export function QuestTalkScreen() {
         {stage === "report" ? (
           <>
             <Report talk={talk} />
+            {talk.bet && readSiege().woke ? (
+              <Envelope bet={talk.bet} opened={talk.opened} onOpen={() => save({ opened: true })} />
+            ) : null}
             {night ? (
               <NutSays text={t.report.good} />
             ) : talk.closed ? (

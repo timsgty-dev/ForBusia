@@ -31,13 +31,18 @@ export const freshDoors = (): Doors => ({ knocks: 0, since: 0, step: 0, hold: 0,
 
 export const inside = (box: Box, x: number, y: number, slack = 0) => x >= box.x - slack && x <= box.x + box.w + slack && y >= box.y - slack && y <= box.y + box.h + slack;
 
+/** A place stays this far from the edge: on a narrow phone the cat reaches it. */
+const EDGE = 26;
+
 /** The four places round the cat, clockwise from the upper left. */
-export const corners = (cat: Box) => [
-  { x: cat.x - 8, y: cat.y + cat.h * 0.12 },
-  { x: cat.x + cat.w + 8, y: cat.y + cat.h * 0.12 },
-  { x: cat.x + cat.w + 8, y: cat.y + cat.h * 0.86 },
-  { x: cat.x - 8, y: cat.y + cat.h * 0.86 },
-];
+export const corners = (cat: Box) => {
+  const left = Math.max(EDGE, cat.x - 8);
+  // 360: the width of the picture, see SiegeHaunt
+  const right = Math.min(360 - EDGE, cat.x + cat.w + 8);
+  const top = cat.y + cat.h * 0.12;
+  const bottom = cat.y + cat.h * 0.86;
+  return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+};
 
 const middle = (box: Box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 

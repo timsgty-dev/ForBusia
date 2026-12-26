@@ -13,8 +13,10 @@ export type TalkState = {
   /** The shadow plays already shown: each is shown once. */
   seen: VersionId[];
   shown: boolean;
-  /** Sealed: opened again after «Эндокарп». */
+  /** Sealed: opened again after the hack. */
   bet?: VersionId;
+  /** The envelope has been opened. */
+  opened?: boolean;
   /** She has looked at the sealed envelope. */
   sealed: boolean;
   closed: boolean;

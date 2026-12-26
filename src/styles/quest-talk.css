@@ -56,6 +56,19 @@
 @keyframes tk-close { from { transform: scaleY(-1); } }
 @keyframes tk-stamp { from { opacity: 0; transform: scale(2.6) rotate(-20deg); } }
 
+/* after the hack: the flap stands up, the slip leaves the pocket */
+.tk-envelope.is-open { margin-top: 110px; isolation: isolate; }
+.tk-envelope.is-open i { z-index: -1; transform: scaleY(-1); }
+.tk-envelope.is-open .tk-slip { animation: none; transform: translateY(-58px); }
+.tk-envelope.is-open b { display: none; }
+.tk-envelope.is-open.is-fresh i { animation: tk-lift 0.5s 0.5s ease-in both; }
+.tk-envelope.is-open.is-fresh .tk-slip { animation: tk-rise 0.9s 1s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.tk-envelope.is-open.is-fresh b { display: grid; animation: tk-break 0.6s ease-in forwards; }
+.tk-envelope.is-open ~ .tk-nut .tk-says { animation-delay: 1.9s; animation-fill-mode: both; }
+@keyframes tk-lift { from { z-index: 1; transform: scaleY(1); } 50% { z-index: 1; transform: scaleY(0.02); } 51% { z-index: -1; } to { z-index: -1; transform: scaleY(-1); } }
+@keyframes tk-rise { from { transform: translateY(0); } }
+@keyframes tk-break { 40% { transform: scale(1.25) rotate(14deg); opacity: 1; } to { transform: translate(40px, 130px) rotate(120deg); opacity: 0; } }
+
 /* he speaks only when the seal is on */
 .tk-envelope:has(.is-stamping) ~ .tk-nut .tk-says { animation-delay: 1.9s; animation-fill-mode: both; }
 
@@ -75,5 +88,6 @@
 @keyframes tk-out { 0% { opacity: 0.5; } 22% { opacity: 0; } 40% { opacity: 0.7; } 52% { opacity: 0.1; } 68%, 100% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .tk-envelope.is-open.is-fresh i, .tk-envelope.is-open.is-fresh b, .tk-envelope.is-open.is-fresh .tk-slip,
   .tk-clue, .tk-body .tk-says, .tk-slip, .tk-envelope i.is-closing, .tk-envelope b.is-stamping, .tk-dark { animation: none; }
 }

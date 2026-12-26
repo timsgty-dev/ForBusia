@@ -40,6 +40,12 @@ export const questTalk = {
     seal: "Запечатать",
     sealed: "Запечатано. Я не подсматривал.",
     go: "К отчёту",
+    /** The envelope opens once the hack is over; this is the version that was right. */
+    answer: "busy",
+    open: "Вскрыть конверт",
+    waiting: "Он объявился. Пора вскрыть конверт с пари.",
+    hit: "В точку! Всё это время он готовился. Выходит, ты его уже немножко знаешь.",
+    miss: "Мимо. Верный ответ: «Готовится». Всё это время он готовился.",
   },
 
   report: {

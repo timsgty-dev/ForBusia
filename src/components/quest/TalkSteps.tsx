@@ -211,6 +211,32 @@ export function Bet({ bet, onSeal, onDone }: BetProps) {
 
 /* ---------- the report ---------- */
 
+/** The bet, sealed before the hack: the seal falls, the flap lifts and the slip comes out. */
+export function Envelope({ bet, opened, onOpen }: { bet: VersionId; opened?: boolean; onOpen: () => boolean }) {
+  const [fresh, setFresh] = useState(false);
+  return (
+    <div className="tk-bet">
+      <h2>{t.bet.title}</h2>
+      <div className={`tk-envelope ${opened ? "is-open" : ""} ${fresh ? "is-fresh" : ""}`} aria-hidden="true">
+        {opened ? <span className="tk-slip">{versions.find(({ id }) => id === bet)?.title}</span> : null}
+        <i />
+        <b>?</b>
+      </div>
+      {opened ? (
+        <NutSays text={bet === t.bet.answer ? t.bet.hit : t.bet.miss} />
+      ) : (
+        <Go
+          onClick={() => {
+            if (onOpen()) setFresh(true);
+          }}
+        >
+          {t.bet.open}
+        </Go>
+      )}
+    </div>
+  );
+}
+
 export function Report({ talk }: { talk: TalkState }) {
   const r = t.report;
   return (

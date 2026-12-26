@@ -29,7 +29,7 @@ import { canMakeUp, themePhrase, wantsErrand } from "./gnomeTrust";
 import { currentDepartment, departmentStage, departmentStatus, freeOf, isMarketFree, nedWaits } from "./questBureau";
 import { filmStage } from "./questFilm";
 import { rubricGaps } from "./questPaper";
-import { talkStage } from "./questTalk";
+import { isBetWaiting, talkStage } from "./questTalk";
 import { isBaked } from "./questYadviga";
 
 /** What to do, how exactly, and the last word. */
@@ -184,6 +184,7 @@ function film(): Hints {
 }
 
 function talk(): Hints {
+  if (isBetWaiting()) return ["Пора проверить пари.", "Открой разговор.", "Под отчётом нажми «Вскрыть конверт»."];
   const steps: Record<ReturnType<typeof talkStage>, Hints> = {
     hello: ["Открой разговор.", "Нажми «Садись, поговорим».", "Дальше просто иди по кнопкам, ошибиться нельзя."],
     table: ["Разбираем улики по одной.", "На каждую выбери, что она говорит, и жми «Дальше».", "После последней — «Это всё, что есть»."],
