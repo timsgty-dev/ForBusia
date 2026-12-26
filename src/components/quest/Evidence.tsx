@@ -208,6 +208,15 @@ export function EvidenceFace({ item }: { item: Evidence }) {
           <span className="ev-napkin-caption">{item.caption}</span>
         </span>
       );
+    case "ink":
+      return (
+        <span className="ev-ink">
+          <b>KINO</b>
+          <i />
+          <small>ряд 12 · места 7 и 8</small>
+          <em>{item.caption}</em>
+        </span>
+      );
     case "empty":
       return (
         <span className="ev-empty">

@@ -9,6 +9,11 @@ import { Lanterns } from "../components/quest/hq/Lanterns";
 import { Meeting } from "../components/quest/hq/Meeting";
 import { Office } from "../components/quest/hq/Office";
 import { Room, type Spot } from "../components/quest/hq/Room";
+import { SiegeShelf } from "../components/quest/SiegeShelf";
+import { SiegeWake } from "../components/quest/SiegeWake";
+import { isWakeWaiting } from "../lib/questSiege";
+import { writeSiege } from "../storage/questSiege";
+import "../styles/quest-siege.css";
 import { BossSheet, DeskSheet } from "../components/quest/hq/Staff";
 import { Tour } from "../components/quest/hq/Tour";
 import { hqTour } from "../config/questHQTour";
@@ -62,6 +67,8 @@ export function QuestIdeasScreen() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const shotRef = useRef<ShotId>("envelope");
+  // after the hack he lies on the floor of the room until she wakes him
+  const [waking, setWaking] = useState(isWakeWaiting);
   const close = useCallback(() => setOpened(null), []);
   const closeFile = useCallback(() => setFileOpen(false), []);
   const closeSpot = useCallback(() => setSpot(null), []);
@@ -118,7 +125,7 @@ export function QuestIdeasScreen() {
 
   // the first visit after the prologue: nothing else is open yet
   const touring = (!hq.toured || replay) && file.step === "done" && hqSchool.open() && !boardOpen && spot === null && !lanternsOpen;
-  const nut = opened || touring ? null : (
+  const nut = opened || touring || waking ? null : (
     <OreshekTutorial step={file.step} error={error} onStep={(step) => save({ ...readCase(), step })} onShoot={shoot} />
   );
   const endTour = () => {
@@ -190,6 +197,7 @@ export function QuestIdeasScreen() {
             </button>
           ) : null}
           {touring || spot || lanternsOpen || help || file.step !== "done" ? null : <Grumble lanterns={lanterns} />}
+          {waking ? null : <SiegeShelf />}
           {nut}
         </div>
       )}
@@ -230,6 +238,16 @@ export function QuestIdeasScreen() {
       />
 
       {lanternsOpen ? <Lanterns onChange={() => setHQ(syncHQ())} onClose={() => setLanternsOpen(false)} /> : null}
+
+      {waking ? (
+        <SiegeWake
+          onDone={() => {
+            writeSiege({ woke: true });
+            setWaking(false);
+            setHQ(syncHQ());
+          }}
+        />
+      ) : null}
 
       {spot === "archive" ? (
         <Archive

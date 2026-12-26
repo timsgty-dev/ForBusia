@@ -3,7 +3,7 @@ import {
   smooth, type C, type Photo, type Sprite,
 } from "../editorFilm/art";
 import { drawLamp, drawPalm } from "../flashFilm/art";
-import { drawShell, drawStranger, drawStrangerHat, drawWitness, pixelate } from "../film/stranger";
+import { drawStranger, drawStrangerHat, drawWitness, pixelate } from "../film/stranger";
 import { CUTS, DARK, FILM_END, HIT, INSIDE, LAST, MIRROR, PASS_HITS, QUIET, RISE, SEAT, STAMP, WALK } from "./times";
 
 /*
@@ -1063,8 +1063,6 @@ export function makeFilm(text: TramFilmText, place: Photo | null): Film {
     c.fillRect(-hw - 40, 112, hw * 2 + 80, 5);
     const rock = Math.sin(t * 7) * 0.025 * (1 - part(s, 1.5, 2.4));
     at(c, 0, 230, Math.min(1.35, hw / 150), () => drawTicket(c, 1, -0.12 + rock, 1, part(s, 0.6, 1.8)));
-    // where he sat: half a nutshell
-    drawShell(c, Math.min(hw * 0.55, 140), 318, 2.4, 0.3 + rock * 4);
     finish(c, hw, t, 0.65);
     fill(c, hw, "#000", 0.7 * Math.exp(-s * 4));
   };

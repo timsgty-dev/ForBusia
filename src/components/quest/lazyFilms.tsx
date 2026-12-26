@@ -116,6 +116,19 @@ export function GnomesFilm(props: ComponentProps<typeof Gnomes>) {
   );
 }
 
+const loadSiege = () => import("./SiegeFilm");
+/** The code, the song and the things, while the film still waits for a touch. */
+export const preloadSiegeFilm = ahead(() => loadSiege().then((m) => m.prepareSiegeFilm()));
+const Siege = lazy(() => loadSiege().then((m) => ({ default: m.SiegeFilm })));
+
+export function SiegeFilm(props: ComponentProps<typeof Siege>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Siege {...props} />
+    </Suspense>
+  );
+}
+
 const loadBureau = () => import("./BureauFilm");
 /** The code, the song and the voice, while she is still on the home screen. */
 export const preloadBureauFilm = ahead(() =>

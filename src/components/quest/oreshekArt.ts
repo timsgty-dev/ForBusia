@@ -6,8 +6,8 @@
 export const SPRITE_W = 56;
 export const SPRITE_H = 60;
 
-export type Eyes = "open" | "half" | "closed" | "happy" | "cross";
-export type Mouth = "none" | "smile" | "open" | "yawn" | "pout";
+export type Eyes = "open" | "half" | "closed" | "happy" | "cross" | "wide" | "worried" | "teary";
+export type Mouth = "none" | "smile" | "open" | "yawn" | "pout" | "wail" | "wavy" | "grin";
 export type Effect = "zzz" | "note" | "heart" | "drop";
 
 export type Pose = {
@@ -27,6 +27,10 @@ export type Pose = {
   /** Sprout bend, radians. */
   sway: number;
   effect: { kind: Effect; t: number } | null;
+  /** False when there is no ground under him: then no shadow either. */
+  grounded?: boolean;
+  /** The blood has left his cheeks. */
+  pale?: boolean;
 };
 
 export const restPose: Pose = {
@@ -63,6 +67,7 @@ const CHEEK = rgb("ff9ba4");
 const CHEEK_SOFT = rgb("ffbdb9");
 const MOUTH = rgb("8e2f35");
 const TONGUE = rgb("f07f86");
+const TEAR = rgb("8fd6ff");
 
 const GROUND = 55;
 const CX = 28;
@@ -127,7 +132,7 @@ export function drawOreshek(ctx: CanvasRenderingContext2D, pose: Pose) {
 
   // shadow on the ground shrinks as he jumps
   const shadow = 17 - pose.lift * 0.9;
-  for (let y = -2; y <= 2; y += 1) {
+  for (let y = -2; y <= 2 && pose.grounded !== false; y += 1) {
     for (let x = -shadow; x <= shadow; x += 1) {
       if ((x / shadow) ** 2 + (y / 2.4) ** 2 <= 1) put(CX + x, GROUND + 1 + y, [20, 10, 4], 80);
     }
@@ -213,7 +218,7 @@ export function drawOreshek(ctx: CanvasRenderingContext2D, pose: Pose) {
 
   for (const side of [-1, 1]) {
     const cheek = faceX(side * 0.5);
-    if (cheek !== null) {
+    if (cheek !== null && !pose.pale) {
       for (let x = -2; x <= 2; x += 1) {
         dot(cheek + x, eyeY + 3, Math.abs(x) === 2 ? CHEEK_SOFT : CHEEK);
         dot(cheek + x, eyeY + 4, Math.abs(x) === 2 ? CHEEK_SOFT : CHEEK);
@@ -225,6 +230,29 @@ export function drawOreshek(ctx: CanvasRenderingContext2D, pose: Pose) {
       for (let x = -2; x <= 2; x += 1) dot(eye + x, eyeY + (Math.abs(x) === 2 ? 0 : 1), EYE);
     } else if (pose.eyes === "happy") {
       for (let x = -2; x <= 2; x += 1) dot(eye + x, eyeY - 1 + Math.abs(x), EYE);
+    } else if (pose.eyes === "wide") {
+      // white all round a tiny pupil
+      for (let y = -4; y <= 2; y += 1) {
+        for (let x = -2; x <= 2; x += 1) {
+          const corner = Math.abs(x) === 2 && (y === -4 || y === 2);
+          if (!corner) dot(eye + x, eyeY + y, Math.abs(x) === 2 || y === -4 || y === 2 ? EYE : WHITE);
+        }
+      }
+      dot(eye, eyeY - 1, EYE);
+      dot(eye, eyeY, EYE);
+    } else if (pose.eyes === "worried" || pose.eyes === "teary") {
+      for (let y = -2; y <= 1; y += 1) {
+        for (let x = -1; x <= 1; x += 1) dot(eye + x, eyeY + y, EYE);
+      }
+      dot(eye - 1, eyeY - 2, WHITE);
+      // brows raised in the middle
+      for (let x = -2; x <= 2; x += 1) dot(eye + x, eyeY - 4 + Math.round((x * side) / 2), FACE_RIM);
+      if (pose.eyes === "teary") {
+        dot(eye, eyeY - 2, WHITE);
+        dot(eye + 1, eyeY, WHITE);
+        for (let x = -1; x <= 1; x += 1) dot(eye + x, eyeY + 1, TEAR);
+        dot(eye + side * 2, eyeY + 1, TEAR);
+      }
     } else {
       const from = pose.eyes === "half" ? 0 : -3;
       for (let y = from; y <= 1; y += 1) {
@@ -257,6 +285,17 @@ export function drawOreshek(ctx: CanvasRenderingContext2D, pose: Pose) {
       dot(mouth - 1, y + 1, EYE);
       dot(mouth, y, EYE);
       dot(mouth + 1, y + 1, EYE);
+    } else if (pose.mouth === "wavy") {
+      for (let dx = -3; dx <= 3; dx += 1) dot(mouth + dx, y + (Math.abs(dx) % 2), EYE);
+    } else if (pose.mouth === "grin") {
+      for (let dx = -3; dx <= 3; dx += 1) {
+        for (let dy = -1; dy <= 1; dy += 1) dot(mouth + dx, y + dy, Math.abs(dx) === 3 || (dy !== 0 && Math.abs(dx) > 2) ? EYE : dy === 0 ? FACE_RIM : WHITE);
+      }
+    } else if (pose.mouth === "wail") {
+      for (let dy = -1; dy <= 3; dy += 1) {
+        const half = dy < 1 ? 2 : 3;
+        for (let dx = -half; dx <= half; dx += 1) dot(mouth + dx, y + dy, dy > 1 && Math.abs(dx) < 2 ? TONGUE : MOUTH);
+      }
     } else if (pose.mouth === "open" || pose.mouth === "yawn") {
       const size = pose.mouth === "yawn" ? 2 : 1;
       for (let dy = 0; dy <= size + 1; dy += 1) {

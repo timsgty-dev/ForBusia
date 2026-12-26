@@ -40,6 +40,9 @@ import { readCinema, writeCinema } from "../storage/questCinema";
 import { cafeEvents } from "../config/questCafe";
 import { readCafe, writeCafe } from "../storage/questCafe";
 import { isCafeOpen, keepCafeDate, openCafeEarly } from "./questCafe";
+import { siege, siegeRules } from "../config/questSiege";
+import { isSiegeOpen, keepSiegeDate, openSiegeEarly } from "./questSiege";
+import { readSiege, writeSiege, siegeStages, type SiegeStage } from "../storage/questSiege";
 import { pupils, type Pupil } from "../config/questPupils";
 import { readPupil, resetPupil, type PupilState } from "../storage/questPupils";
 import { introMessages, keepPupilDates, openPupilsEarly } from "./questPupils";
@@ -86,6 +89,23 @@ const changePaper = (part: Partial<PaperState>) => writePaper({ ...readPaper(), 
 
 /** After this moment the gnomes can be met, and the jumps leave them as they are. */
 const CHAPTER_1_DONE = "market-done";
+
+/** Chapter 4, part 2: a stage of the siege; the earlier ones have left their windows. */
+function siegeMoment(stage: SiegeStage, title: string): Moment {
+  return {
+    id: `siege-${stage}`,
+    chapter: chapterTitle(4),
+    title,
+    hash: siegeStages.indexOf(stage) >= siegeStages.indexOf("door") ? "/quest/pechat" : "/quest",
+    apply: () => {
+      openSiegeEarly();
+      // the stages after the night need its windows
+      const windows = siegeStages.indexOf(stage) > siegeStages.indexOf("night") ? siege.guard.memories.slice(0, siegeRules.windowsNeeded).map((m) => ({ id: m.id, words: m.title })) : [];
+      writeSiege({ stage, filmSeen: true, windows, startedAt: Date.now(), reply: siegeStages.indexOf(stage) > siegeStages.indexOf("call") ? 0 : undefined });
+    },
+    reached: () => isSiegeOpen() && siegeStages.indexOf(readSiege().stage) >= siegeStages.indexOf(stage),
+  };
+}
 
 export const moments: Moment[] = [
   {
@@ -337,6 +357,58 @@ export const moments: Moment[] = [
     apply: () => writeCafe({ pinned: true }),
     reached: () => readCafe().pinned,
   },
+  {
+    ...siegeMoment("launch", "Взлом: с самого начала, с фильма"),
+    id: "siege-film",
+    apply: (photo) => {
+      siegeMoment("launch", "").apply(photo);
+      writeSiege({ filmSeen: false });
+    },
+  },
+  siegeMoment("launch", "Взлом: кот в чернилах (первые два дня)"),
+  {
+    ...siegeMoment("launch", "Взлом: кот, два дня прошли"),
+    id: "siege-launch-late",
+    apply: (photo) => {
+      siegeMoment("launch", "").apply(photo);
+      writeSiege({ startedAt: Date.now() - 3 * 86_400_000 });
+    },
+  },
+  siegeMoment("seal", "Взлом: Орешек тонет"),
+  siegeMoment("night", "Взлом: руки, щит и память"),
+  {
+    ...siegeMoment("night", "Взлом: пять окон, их отрывают, гномы"),
+    id: "siege-night-tear",
+    apply: (photo) => {
+      siegeMoment("night", "").apply(photo);
+      writeSiege({ windows: siege.guard.memories.slice(0, siegeRules.windowsNeeded).map((m) => ({ id: m.id, words: m.title })) });
+    },
+  },
+  siegeMoment("inside", "Взлом: белый экран, уход внутрь, загрузка"),
+  siegeMoment("haunted", "Взлом: мёртвый главный экран"),
+  siegeMoment("doors", "Взлом: двери Даника"),
+  siegeMoment("cipher", "Взлом: разговор с котом (шифр)"),
+  siegeMoment("lock", "Взлом: замок Кароля"),
+  siegeMoment("meet", "Взлом: встреча и пять окон"),
+  {
+    ...siegeMoment("done", "Взлом: штаб, Орешек в чернилах и новая улика"),
+    id: "siege-wake",
+    hash: "/quest/ideas",
+    apply: (photo) => {
+      siegeMoment("done", "").apply(photo);
+      writeCafe({ pinned: true });
+      writeSiege({ woke: false });
+    },
+    reached: () => Boolean(readSiege().woke),
+  },
+  siegeMoment("gnomes", "Взлом: гномы с фонарями"),
+  siegeMoment("call", "Взлом: звонок"),
+  siegeMoment("together", "Взлом: два пальца"),
+  siegeMoment("farewell", "Взлом: Орешек уходит"),
+  siegeMoment("door", "Взлом: уголок пуст, 7 нажатий"),
+  siegeMoment("note", "Взлом: шифр Гоши"),
+  siegeMoment("password", "Взлом: пароль"),
+  siegeMoment("home", "Взлом: Орешек вернулся"),
 ];
 
 export const momentName = ({ chapter, title }: Moment) => `${chapter}: ${title}`;
@@ -1112,6 +1184,7 @@ async function travel(date: AuthorDate, prepare?: () => void) {
   keepPaperDate();
   keepCinemaDate();
   keepCafeDate();
+  keepSiegeDate();
   keepPupilDates();
   catchUp(date.needs);
   setClockShift(date.at - realNow());

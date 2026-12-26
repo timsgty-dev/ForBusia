@@ -10,14 +10,14 @@ export type Playback = {
 };
 
 /** A sound file that is downloaded once; `prepare` may be called ahead. */
-export function recording(url: string, volume: number): Recording {
+export function recording(url: string, volume: number, rate = 44100): Recording {
   let loading: Promise<AudioBuffer> | null = null;
   const prepare = () => {
     if (!loading) {
       loading = (async () => {
         const bytes = await (await fetch(url)).arrayBuffer();
         // works before the first tap too, unlike the shared context
-        return new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
+        return new OfflineAudioContext(2, 1, rate).decodeAudioData(bytes);
       })();
       loading.catch(() => {
         // try again next time

@@ -17,6 +17,7 @@ import { cinemaClues } from "./questCinema";
 import { filmClues } from "./questFilm";
 import { boardItems, isMarketDone } from "./questMarket";
 import { paperClues } from "./questPaper";
+import { filledClue } from "./questSiege";
 import { tramClues } from "./questTram";
 import { yadvigaClues } from "./questYadviga";
 
@@ -31,7 +32,7 @@ export function allClues(): Evidence[] {
     ...boardItems().evidence,
     ...paperClues(),
     ...cinemaClues(),
-    ...cafeClues(),
+    ...cafeClues().map(filledClue),
     ...tramClues(),
     ...yadvigaClues(),
     ...filmClues(),

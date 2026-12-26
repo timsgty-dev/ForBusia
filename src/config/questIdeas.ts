@@ -30,6 +30,7 @@ export type EvidenceLook =
   | "napkin"
   | "script"
   | "empty"
+  | "ink"
   | "unknown";
 
 export type Evidence = {

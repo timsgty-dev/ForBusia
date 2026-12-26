@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CafeEvent } from "../components/quest/CafeEvents";
 import { Card, dealRoles, Go, Journal, NapkinWipe, RoleCards, RoleGuess, Silence } from "../components/quest/CafeSteps";
 import { EvidenceFace } from "../components/quest/Evidence";
+import { GnomesFilm, preloadGnomesFilmCode } from "../components/quest/lazyFilms";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { NoteIcon } from "../components/quest/NoteIcon";
 import { PhotoInput } from "../components/quest/PhotoInput";
@@ -10,12 +11,14 @@ import { QuestShot } from "../components/quest/QuestShot";
 import { cafeEvents, emptyEvidence, questCafe as t } from "../config/questCafe";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { useTicker } from "../hooks/useTicker";
+import { preloadGnomesFilm } from "../lib/gnomesFilm/sounds";
 import { keepPhoto } from "../lib/paperPhotos";
 import { isCafeOpen } from "../lib/questCafe";
 import { silenceQuestMusic } from "../lib/questMusic";
 import { sfxChime, sfxPsst, sfxRustle } from "../lib/sfx";
 import { shrinkPhoto } from "../lib/shrinkPhoto";
 import { readCafe, writeCafe, type CafeState, type Score } from "../storage/questCafe";
+import { readMarket } from "../storage/questMarket";
 import "../styles/quest-market.css";
 import "../styles/quest-tram.css";
 import "../styles/quest-cafe.css";
@@ -49,8 +52,7 @@ export function QuestCafeScreen() {
   const [busy, setBusy] = useState(false);
   /** An event is on the screen; between them the phone only lies on the table. */
   const [inEvent, setInEvent] = useState(false);
-  /** The stand-in for the film. */
-  const [draft, setDraft] = useState(false);
+  const [watching, setWatching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const now = useTicker(1000);
@@ -72,6 +74,14 @@ export function QuestCafeScreen() {
   useEffect(() => {
     bodyRef.current?.scrollTo(0, 0);
   }, [stage, inEvent]);
+
+  // the film must begin together with its music
+  const filmAhead = open && stage === "home";
+  useEffect(() => {
+    if (!filmAhead) return;
+    preloadGnomesFilm();
+    preloadGnomesFilmCode();
+  }, [filmAhead]);
 
   if (!open) return null;
 
@@ -246,18 +256,11 @@ export function QuestCafeScreen() {
           </Card>
         ) : null}
 
-        {/* the film «Гномы гадают» will take the place of the draft: docs/quest/gnomes-guess.md */}
-        {stage === "home" && draft ? (
-          <Card title={t.home.draft}>
-            <p>{t.home.draftText}</p>
-            <Go onClick={() => save({ filmSeen: true })}>{t.home.draftGo}</Go>
-          </Card>
-        ) : null}
-        {stage === "home" && !draft ? (
+        {stage === "home" ? (
           <Card title={t.home.title}>
             <QuestShot photo={cafe.chair} label={t.report.chair} />
             <p>{t.home.text}</p>
-            <button type="button" className="tr-button cf-film" onClick={() => setDraft(true)}>
+            <button type="button" className="tr-button cf-film" onClick={() => setWatching(true)}>
               <NoteIcon /> {t.home.go}
             </button>
             <p className="cf-note">{t.home.hint}</p>
@@ -295,6 +298,17 @@ export function QuestCafeScreen() {
       </div>
 
       <QuestBottomBar active="questTasks" />
+      {watching ? (
+        <GnomesFilm
+          chair={cafe.chair}
+          square={Object.values(readMarket().photos)}
+          onFinish={() => {
+            setWatching(false);
+            save({ filmSeen: true });
+          }}
+          onClose={() => setWatching(false)}
+        />
+      ) : null}
       <PhotoInput inputRef={inputRef} onPick={takePhoto} camera />
     </section>
   );

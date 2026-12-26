@@ -13,7 +13,7 @@ import { appConfig } from "./config/app";
 import { busiSection } from "./config/busi";
 import { dishes } from "./config/dishes";
 import { useNow } from "./hooks/useNow";
-import { navigate, useRoute } from "./hooks/useRoute";
+import { hrefFor, navigate, useRoute } from "./hooks/useRoute";
 import { readPreviewFromLocation, resolveNowMs } from "./preview/preview";
 import { BusiDaysScreen } from "./screens/BusiDaysScreen";
 import { BusiScreen } from "./screens/BusiScreen";
@@ -25,6 +25,9 @@ import { SurveyDayScreen } from "./screens/SurveyDayScreen";
 import { readCase } from "./storage/questCase";
 import { isClockMoved, takeAuthorJump } from "./lib/authorClock";
 import { isMysteryOpen } from "./lib/upcomingEvents";
+import { isRescueWaiting, isSiegeLocking, isSiegeOpen } from "./lib/questSiege";
+import { thawSiege } from "./lib/siegeThaw";
+import { siege } from "./config/questSiege";
 import { getBusiDays } from "./time/busiDays";
 import {
   formatHms,
@@ -143,7 +146,11 @@ export default function App() {
   );
 
   const questOpen = openAlways || isMysteryOpen(nowMs);
-  const isQuest = questOpen && route.name.startsWith("quest");
+  // chapter 4, part 2: while the seal holds, there is nothing but its screen
+  const locked = questOpen && isSiegeLocking();
+  // before any screen reads the saves: nothing runs out until Oreshek is back
+  if (questOpen && isSiegeOpen()) thawSiege();
+  const isQuest = locked || (questOpen && route.name.startsWith("quest"));
 
   // ready before she taps, so that a weak connection does not stop her there
   useEffect(() => {
@@ -204,7 +211,7 @@ export default function App() {
   if (isQuest) {
     screen = (
       <Suspense fallback={<Loading />}>
-        <QuestRoutes route={route} />
+        <QuestRoutes route={locked ? { name: "questSiege" } : route} />
       </Suspense>
     );
   } else if (route.name === "events") {
@@ -248,9 +255,14 @@ export default function App() {
       </span>
       <PreviewBar preview={preview} />
       <LoadGuard key={isQuest ? "quest" : route.name}>{screen}</LoadGuard>
-      {afterAuthorJump ? null : <ComplimentPopup />}
+      {afterAuthorJump || locked ? null : <ComplimentPopup />}
+      {questOpen && !locked && route.name !== "questSiege" && isRescueWaiting() ? (
+        <a className="sg-corner" href={hrefFor({ name: "questSiege" })}>
+          {siege.corner}
+        </a>
+      ) : null}
       {/* never over a film or a talk */}
-      {questOpen && ["quest", "questMap", "questTasks"].includes(route.name) ? (
+      {questOpen && !locked && ["quest", "questMap", "questTasks"].includes(route.name) ? (
         <LoadGuard quiet>
           <Suspense fallback={null}>
             <PassNotice />

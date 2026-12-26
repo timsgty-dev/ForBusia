@@ -5,6 +5,7 @@ import { OreshekVisit } from "../components/home/OreshekVisit";
 import { ChimneyCat, HomeSky, HomeTown } from "../components/home/HomeScene";
 import { appConfig } from "../config/app";
 import { busiSection } from "../config/busi";
+import { siege } from "../config/questSiege";
 import { questPaper } from "../config/questPaper";
 import { surveyQuestions } from "../config/survey";
 import { hrefFor } from "../hooks/useRoute";
@@ -48,6 +49,8 @@ type Props = {
   eventCard?: ReactNode;
   /** For the author's menu: this scene with Орешек plays now. */
   visit?: "run" | "prank";
+  /** After the hack: night for good, strange words and no Орешек. */
+  dead?: boolean;
 };
 
 export function HomeScreen({
@@ -57,8 +60,9 @@ export function HomeScreen({
   onStart,
   eventCard,
   visit,
+  dead,
 }: Props) {
-  const part = dayPart(nowMs, appConfig.timeZone);
+  const part = dead ? "night" : dayPart(nowMs, appConfig.timeZone);
   // once every answer is saved on this phone the survey card has done its
   // job; it stays on other devices, so the author still reaches the answers
   const answeredDays = answeredSurveyDays();
@@ -73,8 +77,8 @@ export function HomeScreen({
       <HomeSky />
 
       <header className="hm-head">
-        <p>{appConfig.homeEyebrow}</p>
-        <h1 id="home-lead">{appConfig.homeLead}</h1>
+        <p>{dead ? siege.haunt.eyebrow : appConfig.homeEyebrow}</p>
+        <h1 id="home-lead">{dead ? siege.haunt.lead : appConfig.homeLead}</h1>
       </header>
 
       <ChimneyCat />
@@ -85,7 +89,7 @@ export function HomeScreen({
         <svg className="hm-drift" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 31V15C40 4 78 6 120 14s82 9 128 1 98-14 152 2v14Z" />
         </svg>
-        <OreshekVisit answered={answeredDays} locked={!onStart} replay={visit} />
+        {dead ? null : <OreshekVisit answered={answeredDays} locked={!onStart} replay={visit} />}
         <nav className="hm-nav" aria-label="Разделы">
           {isOpen ? (
             <button
@@ -95,11 +99,11 @@ export function HomeScreen({
               onClick={onStart}
             >
               <span>
-                <strong>{appConfig.startLabel}</strong>
+                <strong>{dead ? siege.haunt.start : appConfig.startLabel}</strong>
                 {onStart ? null : <small>{appConfig.startHint}</small>}
               </span>
               <span className="hm-start-emoji" aria-hidden="true">
-                {onStart ? "✨" : "🔒"}
+                {dead ? "⛔" : onStart ? "✨" : "🔒"}
               </span>
             </button>
           ) : (
@@ -116,7 +120,7 @@ export function HomeScreen({
                 {eventCard}
               </Suspense>
             ) : null}
-            {hasPaper ? (
+            {dead ? null : hasPaper ? (
               <HomeCard
                 href={hrefFor({ name: "questPaper" })}
                 tone="upgrade"

@@ -22,6 +22,8 @@ export type FilmSpec = {
   lines: FilmWords[];
   finishAt: number;
   finish: string;
+  /** No last button: after `end` the story goes on by itself. */
+  endsItself?: boolean;
   /** The last picture is light paper: the red words on it are darker. */
   endsOnPaper?: boolean;
   /**
@@ -79,6 +81,13 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
   const goOn = useRef(() => {});
 
   useEffect(() => silenceQuestMusic(), []);
+
+  const finished = useRef(onFinish);
+  finished.current = onFinish;
+  const isOver = Boolean(film.endsItself) && second >= Math.floor(film.end * 10) / 10;
+  useEffect(() => {
+    if (isOver) finished.current();
+  }, [isOver]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

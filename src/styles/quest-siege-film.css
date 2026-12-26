@@ -1,0 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap");
+
+/* the dark before the film: one spark on a wire, and a word */
+.sf-gate { position: fixed; inset: 0; z-index: 31; display: grid; place-content: center; justify-items: center; gap: 26px; width: 100%; border: 0; background: #000; color: #8f99b3; font: 400 1.5rem/1.2 Oswald, sans-serif; cursor: pointer; }
+.sf-gate i { width: 10px; height: 10px; border-radius: 50%; background: #ff4557; box-shadow: 0 0 18px 6px rgba(255, 43, 61, 0.6), 0 0 70px 26px rgba(255, 43, 61, 0.25); animation: sf-beat 1.13s infinite; }
+.sf-gate span { animation: sf-word 3s 0.8s both; }
+.siege-film .pe-screen { animation: none; z-index: 31; }
+@keyframes sf-beat { 0%, 60%, 100% { transform: none; opacity: 0.55; } 12% { transform: scale(1.7); opacity: 1; } 24% { transform: scale(1.1); } 34% { transform: scale(1.4); opacity: 0.9; } }
+@keyframes sf-word { from { opacity: 0; letter-spacing: 0.3em; } }
+@media (prefers-reduced-motion: reduce) { .sf-gate i, .sf-gate span { animation: none; } }

@@ -17,6 +17,7 @@ import { QuestIntroScreen } from "./QuestIntroScreen";
 import { QuestMarketScreen } from "./QuestMarketScreen";
 import { QuestPaperScreen } from "./QuestPaperScreen";
 import { QuestPupilScreen } from "./QuestPupilScreen";
+import { QuestSiegeScreen } from "./QuestSiegeScreen";
 import { QuestTalkScreen } from "./QuestTalkScreen";
 import { QuestTasksScreen } from "./QuestTasksScreen";
 import { QuestTramScreen } from "./QuestTramScreen";
@@ -35,7 +36,7 @@ function MapOrMeeting({ id }: { id?: string }) {
 /** All quest screens; App loads this module lazily. */
 export function QuestRoutes({ route }: { route: Route }) {
   // one tune for all screens, it goes on from tab to tab; the prologue and the film of the Bureau have their own sound
-  const withMusic = route.name !== "questIntro" && route.name !== "questBureauWelcome";
+  const withMusic = route.name !== "questIntro" && route.name !== "questBureauWelcome" && route.name !== "questSiege";
   useEffect(() => (withMusic ? holdQuestMusic() : undefined), [withMusic]);
 
   switch (route.name) {
@@ -59,6 +60,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestCinemaScreen />;
     case "questCafe":
       return <QuestCafeScreen />;
+    case "questSiege":
+      return <QuestSiegeScreen />;
     case "questBureau":
       return <QuestBureauScreen key={route.id} id={route.id} />;
     case "questBureauWelcome":
