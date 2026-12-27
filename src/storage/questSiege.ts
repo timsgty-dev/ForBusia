@@ -8,6 +8,8 @@ export type SiegeStage = (typeof siegeStages)[number];
 
 export type SiegeState = {
   stage: SiegeStage;
+  /** When the empty frame was first seen on the board, see lib/questSiege. */
+  framedAt?: number;
   /** The film «Эндокарп» has been shown: it comes only once. */
   filmSeen?: boolean;
   /** She has seen the launch; the hidden clock runs from here. */
@@ -22,6 +24,8 @@ export type SiegeState = {
   reply?: number;
   /** Oreshek has come round in the headquarters and the empty frame is filled. */
   woke?: boolean;
+  /** The end of the chapter has been shown to the last card. */
+  ended?: boolean;
 };
 
 export const freshSiege: SiegeState = { stage: "launch", windows: [] };

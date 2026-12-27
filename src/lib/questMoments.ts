@@ -25,8 +25,9 @@ import { gnomeTraits } from "../config/questRaids";
 import { markWelcomeSeen, resetWelcome } from "./bureauWelcome";
 import { clearTrip } from "../storage/bureauTrip";
 import { departmentStage, isMarketFree, freeOf } from "./questBureau";
+import { readHQ, writeHQ } from "../storage/questHQ";
 import { clueReadings, versions } from "../config/questTalk";
-import { readTalk, resetTalk, type TalkState } from "../storage/questTalk";
+import { readTalk, resetTalk, writeTalk, type TalkState } from "../storage/questTalk";
 import { talkStage, type TalkStage } from "./questTalk";
 import { predictions } from "../config/questFilm";
 import { readFilm, resetFilm, type FilmState } from "../storage/questFilm";
@@ -91,6 +92,21 @@ const changePaper = (part: Partial<PaperState>) => writePaper({ ...readPaper(), 
 const CHAPTER_1_DONE = "market-done";
 
 /** Chapter 4, part 2: a stage of the siege; the earlier ones have left their windows. */
+/** A jump into the hack is a new run of it: the ticket is not decoded yet and the bet is still sealed. */
+function readyForEnd() {
+  const hq = readHQ();
+  delete hq.reports.endocarp;
+  hq.jobs = hq.jobs.filter((job) => job.clue !== "endocarp");
+  hq.kept = hq.kept?.filter((id) => id !== "endocarp");
+  writeHQ(hq);
+  // her own bet stays; without one the end of the chapter would have no envelope to show
+  const talk = readTalk();
+  if (!talk.sealed || !talk.bet) {
+    for (const step of talkSteps) resetTalk({ ...readTalk(), ...step.progress() });
+  }
+  writeTalk({ opened: false });
+}
+
 function siegeMoment(stage: SiegeStage, title: string): Moment {
   return {
     id: `siege-${stage}`,
@@ -101,6 +117,7 @@ function siegeMoment(stage: SiegeStage, title: string): Moment {
       openSiegeEarly();
       // the stages after the night need its windows
       const windows = siegeStages.indexOf(stage) > siegeStages.indexOf("night") ? siege.guard.memories.slice(0, siegeRules.windowsNeeded).map((m) => ({ id: m.id, words: m.title })) : [];
+      readyForEnd();
       writeSiege({ stage, filmSeen: true, windows, startedAt: Date.now(), reply: siegeStages.indexOf(stage) > siegeStages.indexOf("call") ? 0 : undefined });
     },
     reached: () => isSiegeOpen() && siegeStages.indexOf(readSiege().stage) >= siegeStages.indexOf(stage),
@@ -397,7 +414,7 @@ export const moments: Moment[] = [
     apply: (photo) => {
       siegeMoment("done", "").apply(photo);
       writeCafe({ pinned: true });
-      writeSiege({ woke: false });
+      writeSiege({ woke: false, ended: false });
     },
     reached: () => Boolean(readSiege().woke),
   },

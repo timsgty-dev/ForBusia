@@ -6,6 +6,7 @@ import { DAILY_BONUS, DAILY_PAY, type Daily } from "../../lib/questDaily";
 import type { Nit } from "../../lib/questNit";
 import { formatLeft } from "../../lib/questStatus";
 import { readNotebook, writeNotebook } from "../../storage/questNotebook";
+import { factionNews, Factions } from "./Factions";
 import { NitPage } from "./NitPage";
 import { NotebookScene } from "./NotebookScene";
 import { OreshekHints } from "./Oreshek";
@@ -43,16 +44,17 @@ type Props = {
   /** All chapters of the case: without tasks while still closed. */
   contents: { label: string; name?: string; tasks: NoteTask[] }[];
   sideDone: NoteTask[];
-  /** The gnomes have a page of their own. */
+  /** The gnomes are kept apart from the other cases: they live in «Фракции». */
   gnomeTasks: NoteTask[];
-  gnomes: Sticker[];
+  /** Side tasks of all factions, the done ones too. */
+  factionTasks: NoteTask[];
   daily: Daily[];
   onPay: (id: string) => void;
   finds: { title: string; items: Sticker[] }[];
 };
 
-const PAGES = ["Нить", "Ежедневно", "Дела", "Гномы", "Альбом"];
-const PAGE_ICONS = ["🧵", "☀️", "🗂️", "🧙", "📖"];
+const PAGES = ["Нить", "Ежедневно", "Дела", "Фракции", "Альбом"];
+const PAGE_ICONS = ["🧵", "☀️", "🗂️", "🚩", "📖"];
 const PLAN_SIZE = 3;
 /** A candle is whole while this much time is left. */
 const CANDLE_MS = 3 * 24 * 3_600_000;
@@ -158,7 +160,7 @@ function Card({ task, planned, full, onPlan, onAsk }: CardProps) {
   );
 }
 
-export function Notebook({ current, nit, chapter, groups, contents, sideDone, gnomeTasks, gnomes, daily, onPay, finds }: Props) {
+export function Notebook({ current, nit, chapter, groups, contents, sideDone, gnomeTasks, factionTasks, daily, onPay, finds }: Props) {
   const open = [...(current ? [current] : []), ...groups.flatMap((group) => group.tasks), ...gnomeTasks];
   const done = [...contents.flatMap((part) => part.tasks), ...sideDone].filter((task) => task.done);
 
@@ -180,6 +182,8 @@ export function Notebook({ current, nit, chapter, groups, contents, sideDone, gn
   /** The task Oreshek is asked about. */
   const [asked, setAsked] = useState<string>();
   const book = useRef<HTMLDivElement>(null);
+  /** Redraws the bookmark once something in the factions is seen. */
+  const [, setSeen] = useState(0);
   /** The card pulled out of the deck. */
   const [drawn, setDrawn] = useState<string>();
 
@@ -217,9 +221,9 @@ export function Notebook({ current, nit, chapter, groups, contents, sideDone, gn
   const full = taken >= PLAN_SIZE;
   // the outing is not a duty: it calls only when there are coins to take
   const waiting = daily.filter((d) => !d.paid && (!d.extra || d.have >= d.need)).length;
-  const badges = [0, waiting, listed.length, 0, 0];
+  const badges = [0, waiting, listed.length, factionNews(), 0];
   // a page with nothing on it yet is not shown: she learns of it when it is needed
-  const shown = PAGES.map((_, i) => i).filter((i) => (i === 1 ? daily.length : i === 3 ? gnomes.length : true));
+  const shown = PAGES.map((_, i) => i).filter((i) => (i === 1 ? daily.length : true));
   const at = shown[page] ?? 0;
   const urgent = doable
     .filter((task) => task.msLeft)
@@ -395,32 +399,9 @@ export function Notebook({ current, nit, chapter, groups, contents, sideDone, gn
           ) : null}
         </section>
 
-        {gnomes.length ? (
-          <section className="nb-page" aria-label={PAGES[3]}>
-              <h3>
-                Охота на гномов
-                <span>
-                  {gnomes.filter((g) => g.has).length} из {gnomes.length}
-                </span>
-              </h3>
-              <p className="nb-sub">Найди каждого в городе, а потом выполни его просьбу.</p>
-              <ul className="nb-stickers">
-                {gnomes.map((item) => (
-                  <li key={item.id} className={item.has ? "is-had" : undefined}>
-                    <span aria-hidden="true">{item.has ? item.emoji : "?"}</span>
-                    <strong>{item.title}</strong>
-                    <small>{item.text}</small>
-                  </li>
-                ))}
-              </ul>
-              {gnomeTasks.length ? (
-                <>
-                  <h3>Кого искать и кому помочь</h3>
-                  <ul className="nb-cards">{gnomeTasks.map(card)}</ul>
-                </>
-              ) : null}
-          </section>
-        ) : null}
+        <section className="nb-page" aria-label={PAGES[3]}>
+          <Factions tasks={factionTasks} card={card} onSeen={() => setSeen((n) => n + 1)} />
+        </section>
 
         <section className="nb-page" aria-label={PAGES[4]}>
           {finds.map((shelf) =>

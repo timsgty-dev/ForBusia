@@ -1,0 +1,114 @@
+/* «Фракции» in the notebook: each faction is a thing of its own, with its story and faces. */
+.fc-list, .fc-people, .fc-asks { margin: 0; padding: 0; list-style: none; }
+.fc-list { display: grid; gap: 14px; margin-top: 8px; }
+.fc-door { position: relative; display: flex; align-items: flex-end; gap: 8px; width: 100%; height: 108px; padding: 0 12px; overflow: hidden; border: 0; border-radius: 16px; box-shadow: 0 6px 14px rgba(40, 20, 5, 0.3); font-family: Nunito, sans-serif; text-align: left; cursor: pointer; }
+.fc-door > span:first-child { flex: 1; min-width: 0; align-self: center; }
+.fc-door strong { display: block; font-size: 1.3rem; }
+.fc-door small { display: block; font-size: 0.8rem; opacity: 0.85; }
+.fc-faces { display: flex; align-self: stretch; align-items: flex-end; }
+.fc-faces svg, .fc-faces canvas { width: 58px; height: 74px; margin-left: -10px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
+.fc-door .fc-new { position: absolute; top: 8px; right: 10px; }
+.fc-new { padding: 2px 7px; border-radius: 9px; background: #b3262c; color: #fff; font: 800 0.68rem Nunito, sans-serif; }
+.fc-door.is-gnomes { border: 4px double #e8c27a; background: #6d4a25 radial-gradient(circle at 80% 0, #a8743a, transparent 70%); color: #fff2d6; }
+.fc-door.is-gnomes strong { font-family: Georgia, serif; }
+.fc-door.is-town { background: linear-gradient(#bfe3e0 0 62%, #3f8f7a 62%); color: #123a31; }
+.fc-door.is-bureau { border-radius: 4px; background: repeating-linear-gradient(#e4e6e9 0 17px, #cdd1d7 17px 18px); color: #2b2f36; }
+.fc-door.is-bureau strong { font-family: "Courier New", monospace; text-transform: uppercase; }
+.fc-door.is-stranger { background: #15121a radial-gradient(circle at 78% 30%, #6a1e29, transparent 60%); color: #f3e3d3; }
+.fc-door.is-shut { align-items: center; border: 2px dashed #b9a47c; background: transparent; box-shadow: none; color: #7b6a52; cursor: default; }
+.fc-door.is-shut .fc-faces { align-items: center; font-size: 1.6rem; }
+
+.fc-back { min-height: 40px; margin-bottom: 10px; padding: 0 12px; border: 2px solid #d8c8a4; border-radius: 10px; background: #f5ebd3; color: #2b2620; font: 800 0.82rem Nunito, sans-serif; cursor: pointer; }
+.fc-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; margin-bottom: 12px; }
+.fc-head > span { grid-row: span 2; font-size: 2.6rem; }
+.nb-page .fc-head h3 { margin: 0; color: var(--fc); font-size: 1.9rem; }
+.fc-head p { margin: 0; color: #7b6a52; font: 800 0.76rem Nunito, sans-serif; }
+.fc-head meter { grid-column: 1 / -1; width: 100%; height: 10px; margin-top: 8px; }
+
+.fc-story { position: relative; padding: 18px 16px; border-radius: 6px; box-shadow: 0 8px 18px rgba(50, 28, 8, 0.28); }
+.nb-page .fc-story > h3 { display: block; margin: 0 0 12px; text-align: center; color: inherit; font-size: 1.5rem; }
+.fc-page h4 { margin: 14px 0 4px; font-size: 1rem; }
+.fc-page p { margin: 0; font-size: 0.96rem; line-height: 1.75; }
+.fc-mark { display: inline-block; height: 0.95em; vertical-align: -0.12em; border-radius: 3px 6px 2px 5px; background: #221c18; transform: rotate(-0.7deg); }
+.fc-page.is-dark { opacity: 0.55; }
+.fc-open { border-bottom: 2px solid color-mix(in srgb, var(--fc) 55%, transparent); font-weight: 800; }
+/* the marker comes off the words she has not read yet */
+.fc-opened { font-weight: 800; background: linear-gradient(#221c18, #221c18) right / 100% 100% no-repeat, color-mix(in srgb, var(--fc) 28%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: fc-wipe 1.4s 0.7s ease-in-out forwards; color: transparent; }
+/* what comes out at the finale is long: it reads as the story itself, not as bold finds */
+.fc-open.is-late, .fc-opened.is-late { font-weight: inherit; border-bottom-width: 1px; }
+@keyframes fc-wipe { 1% { color: inherit; } to { background-size: 0 100%, auto; color: inherit; } }
+.fc-asks { margin-top: 16px; padding-top: 10px; border-top: 2px dashed currentColor; }
+.fc-asks li { padding-left: 4px; font: 700 1.3rem/1.35 Caveat, "Segoe Print", cursive; color: var(--fc); transform: rotate(-0.8deg); }
+.fc-asks li::before { content: "? "; }
+
+.is-gnomes .fc-story { border: 5px double #9a6a2e; background: #f3e2b8 radial-gradient(circle at 50% 40%, #fbf0d0, transparent 75%); color: #3b2712; font-family: Georgia, "PT Serif", serif; }
+.is-gnomes .fc-page:first-of-type p::first-letter { float: left; margin: 2px 6px 0 0; color: #8c2f1d; font-size: 3rem; line-height: 0.95; }
+.is-gnomes .fc-page h4 { color: #8c2f1d; text-align: center; }
+.is-town .fc-story { border-top: 14px solid #3f8f7a; background: #fffdf7; color: #24302c; }
+.is-town .fc-page h4 { color: #2f7f6d; }
+.is-bureau .fc-story { border: 1px solid #8b9098; border-radius: 0; background: repeating-linear-gradient(#eef0f2 0 27px, #d3d7dd 27px 28px); color: #23272e; font-family: "Courier New", monospace; }
+.is-bureau .fc-story::after { content: "СЛУЖЕБНОЕ"; position: absolute; top: -8px; right: 8px; padding: 2px 8px; border: 3px solid #b3202c; color: #b3202c; font: 900 0.8rem Nunito, sans-serif; transform: rotate(8deg); }
+.is-stranger .fc-story { border-left: 4px solid #a3303c; background: #1a161d; color: #eadfd2; }
+.is-stranger .fc-story .fc-mark { background: #000; box-shadow: 0 0 0 1px #7a2a34; }
+.is-stranger .fc-page h4 { color: #e06a72; letter-spacing: 0.08em; text-transform: uppercase; }
+.is-stranger .fc-asks li { color: #f08a90; }
+.is-stranger .fc-open { border-color: #a3303c; }
+
+.fc-title { margin: 22px 0 10px; color: var(--fc); font: 900 0.8rem Nunito, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+.fc-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 12px; }
+.fc-people li > * { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; box-sizing: border-box; width: 100%; height: 100%; padding: 7px 7px 10px; border: 0; border-radius: 4px; background: #fffdf8; box-shadow: 0 6px 12px rgba(50, 28, 8, 0.28); color: #2b2620; font-family: Nunito, sans-serif; text-align: center; }
+.fc-people button { cursor: pointer; transform: rotate(-1.5deg); }
+.fc-people li:nth-child(even) button { transform: rotate(1.5deg); }
+.fc-photo { display: block; width: 100%; aspect-ratio: 5 / 6; overflow: hidden; border-radius: 2px; background: #dfe6e2 radial-gradient(circle at 50% 35%, #fff, transparent 75%); background-color: color-mix(in srgb, var(--fc) 30%, #fff); }
+.fc-photo svg, .fc-photo canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.is-stranger .fc-photo { background: radial-gradient(circle at 50% 30%, #56606f, #14111a 75%); }
+.fc-people strong { font-size: 0.9rem; line-height: 1.2; }
+.fc-people small { color: #6a5a44; font-size: 0.74rem; }
+.fc-people em { color: #b3262c; font: 700 1.05rem Caveat, "Segoe Print", cursive; }
+.fc-people .fc-new { position: absolute; top: -6px; right: -4px; }
+.fc-people .is-unknown > * { background: #e6dcc4; box-shadow: none; }
+.is-unknown .fc-photo svg, .is-unknown .fc-photo canvas { filter: brightness(0); opacity: 0.4; }
+
+.fc-look { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgba(24, 14, 6, 0.82); }
+.fc-look > div { box-sizing: border-box; width: min(300px, 100%); max-height: 100%; overflow-y: auto; padding: 12px 12px 16px; border-radius: 8px; background: #fffdf8; color: #2b2620; font-family: Nunito, sans-serif; text-align: center; animation: fc-pull 0.45s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.fc-look h4 { margin: 10px 0 4px; font-size: 1.25rem; }
+.fc-look p { margin: 0 0 8px; font-size: 0.9rem; }
+.fc-look blockquote { margin: 0 0 12px; font: 700 1.4rem/1.25 Caveat, "Segoe Print", cursive; }
+.fc-look button { min-height: 42px; padding: 0 24px; border: 0; border-radius: 10px; background: #ffe58a; color: #2b2620; font: 800 0.9rem Nunito, sans-serif; cursor: pointer; }
+@keyframes fc-pull { from { opacity: 0; transform: translateY(60px) rotate(-8deg) scale(0.7); } }
+
+.fc-done > a, .fc-done > div { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fffaf0; color: inherit; text-decoration: none; }
+.fc-done i { font-size: 1.5rem; font-style: normal; }
+.fc-done span { flex: 1; min-width: 0; }
+.fc-done strong, .fc-done small { display: block; }
+.fc-done small { color: #6a5a44; font-size: 0.82rem; line-height: 1.3; }
+.fc-stamp { flex: none; padding: 3px 8px; border: 3px double #1f7a3d; border-radius: 6px; color: #1f7a3d; font: 900 0.72rem Nunito, sans-serif; font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; transform: rotate(-9deg); }
+.fc-stamp.is-fresh { animation: fc-slam 0.6s cubic-bezier(0.3, 1.6, 0.6, 1) 0.3s both; }
+@keyframes fc-slam { from { opacity: 0; transform: scale(3) rotate(8deg); } }
+
+.fc-move { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: #5a4330; color: #fff5df; font-family: Nunito, sans-serif; text-align: center; }
+.fc-move-stage { position: relative; width: min(300px, 100%); height: 370px; }
+.fc-move-box { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 150px; padding-bottom: 12px; border: 3px dashed #e6d3a8; border-radius: 16px; font-weight: 800; box-sizing: border-box; }
+.fc-move-box span { font-size: 2rem; }
+.fc-move-box.is-from { top: 0; }
+.fc-move-box.is-to { bottom: 0; border-style: solid; border-color: #d9545c; }
+.fc-move-box em { position: absolute; top: 24px; color: #ffb3b3; font: 700 1.5rem Caveat, "Segoe Print", cursive; opacity: 0; animation: fc-note 0.5s 1.6s forwards; }
+.fc-move-card { position: absolute; top: 228px; left: calc(50% - 60px); width: 120px; padding: 10px 0; border-radius: 8px; background: #fffaf0; color: #2b2620; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45); font-weight: 800; transform: rotate(3deg); animation: fc-fly 2.2s 0.6s cubic-bezier(0.5, 0, 0.3, 1) both; }
+.fc-move-card span { display: block; font-size: 1.8rem; }
+.fc-move-card i { position: absolute; top: -8px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: #d9545c; box-shadow: 0 3px 4px rgba(0, 0, 0, 0.4); }
+@keyframes fc-fly {
+  0% { top: 14px; transform: rotate(-2deg); }
+  12% { transform: rotate(-14deg); }
+  24% { top: 6px; transform: rotate(10deg); }
+  70% { top: 150px; transform: rotate(-24deg) scale(1.2); }
+  86% { top: 236px; transform: rotate(7deg) scale(0.94); }
+  100% { top: 228px; transform: rotate(3deg); }
+}
+@keyframes fc-note { to { opacity: 1; } }
+.fc-move p { margin: 0; font-weight: 700; }
+.fc-move button { min-height: 46px; padding: 0 28px; border: 0; border-radius: 12px; background: #ffe58a; color: #2b2620; font: 800 1rem Nunito, sans-serif; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-move-card, .fc-move-box em, .fc-stamp.is-fresh, .fc-opened, .fc-look > div { animation-duration: 0.01s; animation-delay: 0s; }
+}
+

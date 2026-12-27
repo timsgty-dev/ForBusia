@@ -544,19 +544,6 @@ function PrologueTasks() {
   const left = side.filter((task) => !task.done);
   const isGnome = (task: CaseTask) => gnomeFriends.some((friend) => friend.id === task.id);
 
-  const found = readQuestDone();
-  const gnomes = readMarket().told
-    ? gnomeFriends.map((friend) => {
-        const has = found.includes(friend.id);
-        return {
-          id: friend.id,
-          emoji: friend.emoji,
-          title: has ? friend.title : "Кто-то в колпаке",
-          text: has ? friend.district : "Ещё прячется",
-          has,
-        };
-      })
-    : [];
   const skills = pupilSkills().map(({ pupil, open, has }) => ({
     id: pupil.id,
     emoji: pupil.skill.emoji,
@@ -593,7 +580,7 @@ function PrologueTasks() {
           { title: gnomeTexts.tasksTitle, note: "Не обязательно, но приятно.", tasks: marked(left.filter((task) => !task.msLeft && !task.secret && !isGnome(task)), "side") },
         ]}
         gnomeTasks={marked(left.filter(isGnome), "gnome")}
-        gnomes={gnomes}
+        factionTasks={marked(side, "side").map((task) => (gnomeFriends.some((g) => g.id === task.id) ? { ...task, mark: "gnome" } : task))}
         daily={dailyList()}
         onPay={(id) => {
           takePay(id);

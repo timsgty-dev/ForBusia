@@ -15,7 +15,7 @@ const range = (n: number) => Array.from({ length: Math.max(0, n) }, (_, i) => i)
 type Face = "strain" | "smile" | "dull";
 
 /** The head in its bowler; 0,0 is the middle of the face. */
-function ParagraphHead({ face }: { face: Face }) {
+export function ParagraphHead({ face }: { face: Face }) {
   const warm = face === "smile";
   return (
     <g>

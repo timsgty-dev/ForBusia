@@ -16,7 +16,10 @@ import { AuthorSide } from "./author/AuthorSide";
 import { Icon, type Attempt } from "./author/parts";
 import "../../styles/quest-author.css";
 
-// apart: it brings the styles of the quest with it
+// apart: they bring the styles of the quest with them
+const AuthorFactions = lazy(() =>
+  import("./author/AuthorFactions").then((m) => ({ default: m.AuthorFactions })),
+);
 const AnimationShow = lazy(() =>
   import("./AnimationShow").then((m) => ({ default: m.AnimationShow })),
 );
@@ -30,6 +33,7 @@ const pages = [
   { id: "quest", title: "Квест" },
   { id: "side", title: "Доп." },
   { id: "bureau", title: "Бюро" },
+  { id: "factions", title: "Фракции" },
   { id: "films", title: "Анимации" },
   { id: "dates", title: "Даты" },
 ] as const;
@@ -281,6 +285,10 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
             <AuthorSide key={detail} detail={detail} onOpen={(part) => go("side", part)} launch={launch} />
           ) : page === "bureau" ? (
             <AuthorBureau attempt={attempt} launch={launch} onDirty={() => setDirty(true)} />
+          ) : page === "factions" ? (
+            <Suspense fallback={null}>
+              <AuthorFactions />
+            </Suspense>
           ) : page === "films" ? (
             <AuthorFilms lastPlayed={lastPlayed} launch={launch} />
           ) : (

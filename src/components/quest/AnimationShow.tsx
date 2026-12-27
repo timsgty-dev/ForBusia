@@ -30,6 +30,7 @@ import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
 import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, SiegeFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { FactionMove } from "./FactionMove";
 import { PotionScene } from "./chat/Potion";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
@@ -108,6 +109,8 @@ export function AnimationShow({ animation, before, after, onPlay, onClose }: Pro
 function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode {
   if (from) return <QuestIntroScreen from={from} onDone={onDone} />;
   switch (id) {
+    case "factionMove":
+      return <FactionMove onDone={onDone} />;
     case "gift":
       return <Home card={<Unwrapping />} />;
     case "snowmen":

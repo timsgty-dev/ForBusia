@@ -106,8 +106,12 @@ export function syncHQ(): HQState {
 }
 
 /** Clues on the board: the old ones and those she has pinned from a report. */
-export const pinnedClues = (hq: HQState) =>
-  allClues().filter((clue) => hq.kept?.includes(clue.id) || hq.reports[clue.id]?.pinned);
+export const pinnedClues = (hq: HQState): Evidence[] => {
+  const up = (id: string) => Boolean(hq.kept?.includes(id) || hq.reports[id]?.pinned);
+  // the empty frame stays on the board until the ticket from the ink is decoded and takes its place
+  const frame = up("endocarp") ? [] : cafeClues().filter((clue) => up(clue.id));
+  return [...allClues().filter((clue) => up(clue.id) && clue.id !== "empty"), ...frame];
+};
 
 /** Clues lying in the archive: not on the board yet. */
 export const archiveClues = (hq: HQState) =>

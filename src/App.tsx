@@ -25,7 +25,7 @@ import { SurveyDayScreen } from "./screens/SurveyDayScreen";
 import { readCase } from "./storage/questCase";
 import { isClockMoved, takeAuthorJump } from "./lib/authorClock";
 import { isMysteryOpen } from "./lib/upcomingEvents";
-import { isRescueWaiting, isSiegeLocking, isSiegeOpen, isWakeWaiting } from "./lib/questSiege";
+import { isRescueWaiting, isSiegeLocking, isSiegeOpen, isWakeWaiting, isEndWaiting } from "./lib/questSiege";
 import { thawSiege } from "./lib/siegeThaw";
 import { siege } from "./config/questSiege";
 import { getBusiDays } from "./time/busiDays";
@@ -256,7 +256,7 @@ export default function App() {
       <PreviewBar preview={preview} />
       <LoadGuard key={isQuest ? "quest" : route.name}>{screen}</LoadGuard>
       {/* nor over Орешек lying in ink in the headquarters */}
-      {afterAuthorJump || locked || (route.name === "questIdeas" && isWakeWaiting()) ? null : <ComplimentPopup />}
+      {afterAuthorJump || locked || (route.name === "questIdeas" && (isWakeWaiting() || isEndWaiting())) ? null : <ComplimentPopup />}
       {questOpen && !locked && route.name !== "questSiege" && isRescueWaiting() ? (
         <a className="sg-corner" href={hrefFor({ name: "questSiege" })}>
           {siege.corner}

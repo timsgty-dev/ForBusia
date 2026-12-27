@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,500&display=swap");
 /* Chapter 4, part 2: the seal and the black city. A first draft of the look. */
 .sg-page { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: radial-gradient(circle at 50% 18%, #1b1424 0%, #07060b 62%, #000 100%); color: #efe6d2; }
 .sg-body { display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box; max-width: 440px; min-height: 100%; margin: 0 auto; padding: 32px 20px 48px; text-align: center; }
@@ -84,10 +85,13 @@
 .sg-page.is-inside .sg-skip, .sg-page.is-haunted .sg-skip { position: fixed; right: 6px; bottom: 6px; z-index: 41; min-height: 30px; margin: 0; opacity: 0.3; }
 .sg-full { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sg-full > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sg-haunt { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* a phone, also on a wide screen: what is drawn for it must not be blown up to the whole window */
+.sg-haunt, .sg-wake { position: fixed; inset: 0 max(0px, calc(50% - 220px)); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sg-haunt { z-index: 40; background: #000; box-shadow: 0 0 0 100vmax #000; touch-action: none; }
 .sg-haunt > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .sg-haunt-home { height: 100%; display: flex; justify-content: center; filter: grayscale(0.75) sepia(0.6) hue-rotate(-45deg) saturate(2.2) brightness(0.55) contrast(1.25); animation: sg-flicker 5.3s steps(1) infinite; }
-.sg-haunt-home > .hm { width: min(100%, 440px); min-height: 100%; }
+/* --cat-right of the home screen counts from the window: here the screen is only a phone wide */
+.sg-haunt-home > .hm { width: min(100%, 440px); min-height: 100%; --cat-right: 8px; }
 .sg-haunt-home.is-jolt { animation: sg-jolt 0.3s steps(3); }
 .sg-haunt-home.is-jolt-too { animation: sg-jolt-too 0.3s steps(3); }
 @keyframes sg-flicker { 0%, 100% { opacity: 1; } 61% { opacity: 0.35; } 63% { opacity: 1; } 66% { opacity: 0.55; transform: translateX(-6px); } 68% { opacity: 1; transform: none; } }
@@ -95,6 +99,8 @@
 @keyframes sg-jolt-too { 0%, 66% { transform: translate(-14px, 6px) skewX(-5deg); } 33% { transform: translate(16px, -4px); } }
 
 /* the doors on the dead screen */
+/* the moon stands further in, so the ring under her finger does not leave the screen */
+.sg-haunt .hm-disc { right: 24px; }
 .sg-haunt.is-broken .hm-head p { visibility: hidden; }
 .sg-haunt .hm-cat { transition: transform 1.2s, filter 1.2s; }
 .sg-haunt.is-away .hm-cat { transform: scaleX(-1) translateY(6px); filter: brightness(0.45); }
@@ -160,7 +166,8 @@
 }
 
 /* back in the headquarters */
-.sg-wake { position: fixed; inset: 0; z-index: 60; overflow: hidden; line-height: 1.4; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* touch-action none: she wipes the ink with a finger, and the iPhone must not scroll away with it */
+.sg-wake { z-index: 60; box-shadow: 0 0 0 100vmax rgba(4, 2, 8, 0.9); line-height: 1.4; touch-action: none; }
 .sg-wake > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sg-wake-say { position: absolute; top: 16%; left: 18px; right: 18px; margin: 0; padding: 12px 14px; border: 2px solid #ffd36b; border-radius: 18px; background: rgba(20, 12, 24, 0.94); color: #ffe9bd; font-size: 1.1rem; font-weight: 700; text-align: center; animation: sg-in 0.5s both; }
 .sg-wake-me { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; width: max-content; max-width: 88%; padding: 14px 24px; border: 1px solid #b9a4ff; border-radius: 26px 26px 6px 26px; background: rgba(70, 45, 130, 0.95); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 800; box-shadow: 0 0 26px rgba(140, 100, 255, 0.5); cursor: pointer; animation: sg-in 0.6s 0.5s both; }
@@ -173,6 +180,35 @@
 .ev-ink i { width: 84%; height: calc(var(--u) * 4); border-radius: 45% 55% 60% 40%; background: #120c1c; transform: rotate(-4deg); }
 .ev-ink small { font-size: calc(var(--u) * 1.6); font-weight: 800; }
 .ev-ink em { font-size: calc(var(--u) * 2); font-style: italic; }
+
+/* the end of the chapter: at first the room is left as it is, then it goes dark */
+.sg-end { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow-y: auto; padding: 24px 18px; color: #ffe9bd; text-align: center; transition: background 1.2s; }
+.sg-end:not(.is-quiet) { background: rgba(4, 2, 8, 0.93); }
+.sg-end > * { flex: none; max-width: 400px; animation: sg-in 0.7s both; }
+.sg-end > .tk-bet, .sg-end > .tk-nut { width: 100%; }
+.sg-end-go { padding: 14px 28px; border: 1px solid #ffd36b; border-radius: 26px; background: rgba(70, 45, 130, 0.95); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+
+/* the last card: his last word comes back wrong, falls apart, and only then the name, thin and unsteady */
+.sg-end.is-card { overflow: hidden; background: #000; transition-duration: 1.6s; }
+.sg-end > .sg-card { position: absolute; inset: 0; max-width: none; font-family: "Cormorant Garamond", Georgia, serif; color: #cfc9d6; animation: none; }
+.sg-card-echo { position: absolute; left: 0; right: 0; top: 34%; display: grid; justify-items: center; }
+.sg-card-echo p { margin: 0; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+.sg-card-echo span { display: inline-block; animation: sg-crumble 1.3s calc(5.3s + var(--i) * 0.07s) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+.sg-card-echo p:nth-child(1) { font-size: 3.6rem; animation: sg-say-1 1.6s both; }
+.sg-card-echo p:nth-child(2) { font-size: 2.7rem; text-shadow: 2px 0 rgba(255, 40, 70, 0.7), -2px 0 rgba(70, 120, 255, 0.7); animation: sg-say-2 1.2s 1.9s both; }
+.sg-card-echo p:nth-child(3) { font-size: 2rem; font-style: italic; text-shadow: 5px 0 rgba(255, 40, 70, 0.7), -5px 0 rgba(70, 120, 255, 0.7); animation: sg-say-3 1.2s 3.5s both; }
+.sg-card-echo p:nth-child(4) { font-size: 1.4rem; letter-spacing: 0.3em; transform: scaleX(-1); animation: sg-say-4 0.5s 4.6s steps(2) both; }
+.sg-card-name { position: absolute; left: 0; right: 0; top: 40%; display: grid; justify-items: center; gap: 14px; }
+.sg-card-name h2 { margin: 0; color: #d9d3e0; font-family: inherit; font-size: clamp(2rem, 10vw, 2.8rem); font-weight: 300; letter-spacing: 0.22em; text-indent: 0.22em; text-transform: uppercase; animation: sg-surface 3s 7.4s both, sg-slip 4.7s 11s infinite; }
+.sg-card-name p { margin: 0; font-size: 1rem; font-style: italic; letter-spacing: 0.24em; color: #7d7589; animation: sg-surface 3s 8.6s both; }
+.sg-card-go { position: absolute; left: 50%; bottom: 12%; translate: -50% 0; padding: 10px; border: 0; background: none; color: #6f687c; font: italic 500 1.15rem "Cormorant Garamond", Georgia, serif; white-space: nowrap; cursor: pointer; animation: sg-surface 2s 11.5s both; }
+@keyframes sg-say-1 { from { opacity: 0; filter: blur(8px); } }
+@keyframes sg-say-2 { from { opacity: 0; translate: -26px -18px; } to { opacity: 0.6; translate: -14px 0; } }
+@keyframes sg-say-3 { from { opacity: 0; translate: 40px -14px; } to { opacity: 0.38; translate: 26px 0; filter: blur(1px); } }
+@keyframes sg-say-4 { from { opacity: 0; } to { opacity: 0.25; filter: blur(1.5px); } }
+@keyframes sg-crumble { 20% { transform: translate(calc(var(--fall) * 3px), -3px) skewX(30deg); } 100% { transform: translate(calc(var(--fall) * 12px), 55vh) rotate(calc(var(--fall) * 24deg)); opacity: 0; filter: blur(3px); } }
+@keyframes sg-surface { from { opacity: 0; filter: blur(10px); } }
+@keyframes sg-slip { 0%, 92%, 100% { transform: none; text-shadow: none; } 93% { transform: translateX(-5px) skewX(-8deg); text-shadow: 6px 0 rgba(255, 40, 70, 0.8), -6px 0 rgba(70, 120, 255, 0.8); } 95% { transform: translateX(4px); text-shadow: -4px 0 rgba(255, 40, 70, 0.8), 4px 0 rgba(70, 120, 255, 0.8); } 96% { opacity: 0.1; } }
 
 /* the lantern on the shelf of the headquarters */
 .sg-shelf { position: absolute; right: 8px; top: 44%; z-index: 4; display: grid; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; }

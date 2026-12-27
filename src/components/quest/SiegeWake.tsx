@@ -119,7 +119,7 @@ export function SiegeWake({ onDone }: { onDone: () => void }) {
       for (let i = 0; i <= 48; i += 1) {
         const a = (i / 48) * Math.PI * 2;
         const r = 1 + rnd(i % 48) * 0.22;
-        paint[i ? "lineTo" : "moveTo"](W / 2 + Math.cos(a) * 150 * r, lanternY - 8 + Math.sin(a) * 112 * r);
+        paint[i ? "lineTo" : "moveTo"](W / 2 + Math.cos(a) * 142 * r, lanternY - 8 + Math.sin(a) * 112 * r);
       }
       paint.fill();
     }

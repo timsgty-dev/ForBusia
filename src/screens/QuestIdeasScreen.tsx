@@ -9,9 +9,10 @@ import { Lanterns } from "../components/quest/hq/Lanterns";
 import { Meeting } from "../components/quest/hq/Meeting";
 import { Office } from "../components/quest/hq/Office";
 import { Room, type Spot } from "../components/quest/hq/Room";
+import { SiegeEnd } from "../components/quest/SiegeEnd";
 import { SiegeShelf } from "../components/quest/SiegeShelf";
 import { SiegeWake } from "../components/quest/SiegeWake";
-import { isWakeWaiting } from "../lib/questSiege";
+import { isEndWaiting, isWakeWaiting } from "../lib/questSiege";
 import { writeSiege } from "../storage/questSiege";
 import "../styles/quest-siege.css";
 import { BossSheet, DeskSheet } from "../components/quest/hq/Staff";
@@ -69,6 +70,7 @@ export function QuestIdeasScreen() {
   const shotRef = useRef<ShotId>("envelope");
   // after the hack he lies on the floor of the room until she wakes him
   const [waking, setWaking] = useState(isWakeWaiting);
+  const [ending, setEnding] = useState(isEndWaiting);
   const close = useCallback(() => setOpened(null), []);
   const closeFile = useCallback(() => setFileOpen(false), []);
   const closeSpot = useCallback(() => setSpot(null), []);
@@ -125,7 +127,7 @@ export function QuestIdeasScreen() {
 
   // the first visit after the prologue: nothing else is open yet
   const touring = (!hq.toured || replay) && file.step === "done" && hqSchool.open() && !boardOpen && spot === null && !lanternsOpen;
-  const nut = opened || touring || waking ? null : (
+  const nut = opened || touring || waking || ending ? null : (
     <OreshekTutorial step={file.step} error={error} onStep={(step) => save({ ...readCase(), step })} onShoot={shoot} />
   );
   const endTour = () => {
@@ -196,7 +198,7 @@ export function QuestIdeasScreen() {
               {daysLeft(hq.bills[0].due) < 0 ? "Нет света: есть неоплаченный счёт" : `Счёт на ${coins(hq.bills.reduce((n, b) => n + b.amount, 0))}`}
             </button>
           ) : null}
-          {touring || spot || lanternsOpen || help || file.step !== "done" ? null : <Grumble lanterns={lanterns} />}
+          {touring || spot || lanternsOpen || help || file.step !== "done" || ending ? null : <Grumble lanterns={lanterns} />}
           {waking ? null : <SiegeShelf />}
           {nut}
         </div>
@@ -244,7 +246,17 @@ export function QuestIdeasScreen() {
           onDone={() => {
             writeSiege({ woke: true });
             setWaking(false);
+            setEnding(isEndWaiting());
             setHQ(syncHQ());
+          }}
+        />
+      ) : null}
+
+      {ending ? (
+        <SiegeEnd
+          onDone={() => {
+            writeSiege({ ended: true });
+            setEnding(false);
           }}
         />
       ) : null}

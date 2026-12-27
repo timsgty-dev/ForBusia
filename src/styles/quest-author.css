@@ -379,3 +379,15 @@
   .author-door .author-icon,
   .author-fold summary .author-icon { transition: none; }
 }
+
+/* «Фракции»: the whole story and when each of its words opens. */
+.author-menu .af-step { display: flex; gap: 6px; }
+.author-menu .af-step button { flex: none; width: 44px; min-height: 44px; border-radius: 11px; background: var(--card); font-size: 1.4rem; }
+.af-step select { flex: 1; min-width: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); color: var(--ink); font: inherit; }
+.af-view { display: flex; flex-direction: column; gap: 14px; }
+.af-view .fc-story h3 { margin: 0 0 8px; text-align: center; font-size: 1.3rem; }
+.af-when { display: inline; margin: 0 3px; padding: 0 6px; border-radius: 6px; background: #ffe58a; color: #3d2c00; font: 700 0.7rem Nunito, sans-serif; vertical-align: 0.15em; }
+.af-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.af-people li { display: flex; flex-direction: column; gap: 3px; padding: 6px; border-radius: 10px; background: #fffdf8; color: #2b2620; font-size: 0.8rem; text-align: center; }
+.af-people small { color: #7a5d00; font-size: 0.7rem; }
+.author-menu .af-list { margin: 0; padding: 4px 16px 12px 30px; font-size: 0.85rem; }

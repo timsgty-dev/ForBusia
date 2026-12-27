@@ -1,8 +1,8 @@
 import type { Evidence } from "../config/questIdeas";
 import { appConfig } from "../config/app";
 import { siegeRules, siege } from "../config/questSiege";
-import { readCafe } from "../storage/questCafe";
-import { readSiege, siegeStages, type SiegeState } from "../storage/questSiege";
+import { readHQ } from "../storage/questHQ";
+import { readSiege, siegeStages, writeSiege, type SiegeState } from "../storage/questSiege";
 import { toDateKey } from "./eventDates";
 import { wallStringToUtcMs } from "../time/warsaw";
 
@@ -17,9 +17,25 @@ export function openSiegeEarly() {
   window.localStorage.setItem(EARLY_KEY, "1");
 }
 
+/**
+ * When the hack begins; null until the decoded empty frame hangs on the board. Hung before the date,
+ * it waits for the date; hung after it, an hour passes first. The moment she hung it is noted once.
+ */
+export function siegeOpensAt(now = Date.now()): number | null {
+  const hq = readHQ();
+  if (!hq.kept?.includes("empty") && !hq.reports.empty?.pinned) return null;
+  let { framedAt } = readSiege();
+  // no room left to note it: better to start on the date than never
+  if (framedAt === undefined) framedAt = writeSiege({ framedAt: now }) ? now : 0;
+  const date = wallStringToUtcMs(siegeRules.opensAt, appConfig.timeZone);
+  return framedAt < date ? date : framedAt + siegeRules.lateHours * 3_600_000;
+}
+
 export function isSiegeOpen(): boolean {
   if (import.meta.env.DEV && window.localStorage.getItem(EARLY_KEY) === "1") return true;
-  return siegeRules.ready && Date.now() >= wallStringToUtcMs(siegeRules.opensAt, appConfig.timeZone) && readCafe().pinned;
+  // asked first, so that the moment is noted even while the hack is switched off
+  const opensAt = siegeOpensAt();
+  return siegeRules.ready && opensAt !== null && Date.now() >= opensAt;
 }
 
 const index = (stage: SiegeState["stage"]) => siegeStages.indexOf(stage);
@@ -59,6 +75,12 @@ export const goshaCipher = (word: string) =>
 export const isWakeWaiting = () => {
   const { stage, woke } = readSiege();
   return isSiegeOpen() && stage === "done" && !woke;
+};
+
+/** The lantern is on the shelf, but the chapter has not said goodbye yet. */
+export const isEndWaiting = () => {
+  const { woke, ended } = readSiege();
+  return isSiegeOpen() && Boolean(woke) && !ended;
 };
 
 /** The empty frame of the ambush holds this chapter's clue once he has coughed it up. */

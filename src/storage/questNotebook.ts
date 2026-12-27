@@ -15,9 +15,11 @@ export type NotebookState = {
   paid: string[];
   /** False until the first visit: what was done before the notebook is crossed out already. */
   begun: boolean;
+  /** Seen in «Фракции»: facts, people, stamps. */
+  met: string[];
 };
 
-const fresh: NotebookState = { known: [], crossed: [], day: "", plan: [], paid: [], begun: false };
+const fresh: NotebookState = { known: [], crossed: [], day: "", plan: [], paid: [], begun: false, met: [] };
 
 export function readNotebook(): NotebookState {
   const state = readState(KEY, fresh);
