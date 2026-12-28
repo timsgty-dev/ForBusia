@@ -1,3 +1,7 @@
+import { coup } from "../../../config/questCoup";
+import { isUnderground } from "../../../lib/questCoup";
+import { MarkArt } from "../RebelMark";
+import { RebelMark } from "../RebelMark";
 import { boss, deskRules } from "../../../config/questHQ";
 import type { Evidence } from "../../../config/questIdeas";
 import { archiveClues, BOSS, gnomeById, chapterDone, jobOf, links, onStrike } from "../../../lib/questHQ";
@@ -256,10 +260,12 @@ export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
         const gnome = worker ? (demo?.gnome ?? gnomeById(worker.id)) : undefined;
         const busy = worker ? jobOf(hq, worker.id) : undefined;
         const strike = worker ? onStrike(worker.paidDay) : false;
+        // unmasked: his chair is empty and a wanted card lies on the desk until the coup is over
+        const run = !demo && worker ? isUnderground(worker.id) : false;
         const locked = !gnome && !hq.desks.includes(desk);
         // in the lessons they are never ready: there it is told what the sign will look like
         const ready = locked && !demo && chapterDone(hq, deskRules[desk].chapter);
-        const label = gnome ? `Стол занят: ${gnome.name}` : locked ? "Стол под чехлом" : "Свободный стол";
+        const label = run ? `${gnome?.name}: ${coup.run.stamp}` : gnome ? `Стол занят: ${gnome.name}` : locked ? "Стол под чехлом" : "Свободный стол";
         return (
           <g
             key={desk}
@@ -267,7 +273,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
             {...spot(label, () => onOpen({ desk }), locked ? "locked" : "desk")}
           >
             <ellipse cx="0" cy="54" rx="66" ry="9" fill="#000" opacity="0.3" />
-            {gnome ? (
+            {gnome && !run ? (
               <g transform="translate(0 -2)">
                 <Gnome color={gnome.color} emoji={gnome.emoji} mood={strike ? "strike" : busy ? "work" : undefined} />
               </g>
@@ -300,6 +306,17 @@ export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
                 <rect x="-24" y="10" width="48" height="16" rx="8" fill="none" stroke="#f1e7c9" strokeDasharray="4 3" />
                 <text y="21" textAnchor="middle">
                   пусто
+                </text>
+              </g>
+            ) : null}
+            {run ? (
+              <g transform="translate(0 -12) rotate(-6)">
+                <rect x="-36" y="-30" width="72" height="50" rx="3" fill="#f4ecd8" stroke="#3a2a1d" />
+                <g transform="translate(0 -12) scale(.6)">
+                  <MarkArt />
+                </g>
+                <text y="14" textAnchor="middle" fill="#b3131f" fontSize="12" fontWeight="800">
+                  {coup.run.stamp.toUpperCase()}
                 </text>
               </g>
             ) : null}
@@ -348,6 +365,7 @@ export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
       </g>
       <FrontDecor has={has} />
       {dark(hq) ? <rect className="hq-dark" y="-10" width="390" height="700" pointerEvents="none" /> : null}
+      {demo ? null : <RebelMark place="hq" at="translate(150 256) rotate(-12) scale(.85)" />}
     </svg>
   );
 }

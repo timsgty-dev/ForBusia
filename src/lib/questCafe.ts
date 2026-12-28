@@ -6,6 +6,7 @@ import { readCafe } from "../storage/questCafe";
 import { readCinema } from "../storage/questCinema";
 import { wallStringToUtcMs } from "../time/warsaw";
 import { cinemaCall, isCinemaOpen } from "./questCinema";
+import { coupCall } from "./questCoup";
 
 /** Set by the author menu: the chapter can be seen before its date. Only on the dev server. */
 const EARLY_KEY = "kotik.quest.cafe.early.v1";
@@ -40,10 +41,14 @@ function cafeCall(): Call | null {
   return call(n.frame, n.frameAnswer);
 }
 
-/** What Орешек calls to while a dated chapter (3 or 4) is open and not done. */
+/** What Орешек calls to while a dated chapter (3, 4 or 5) is open and not done. */
 export function chapterCall(): Call | null {
   const cinema = cinemaCall();
-  return cinema ? { ...cinema, route: { name: "questCinema" }, chapter: 3 } : cafeCall();
+  if (cinema) return { ...cinema, route: { name: "questCinema" }, chapter: 3 };
+  const cafe = cafeCall();
+  if (cafe) return cafe;
+  const coup = coupCall();
+  return coup ? { ...coup, route: { name: "questCoup" }, chapter: 5 } : null;
 }
 
 /** The empty frame, once it hangs on the board. */

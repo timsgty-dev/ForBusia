@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { chapterBannerTexts } from "../../config/chapterBanners";
 import { eventKinds, eventsConfig } from "../../config/events";
 import { hrefFor, navigate } from "../../hooks/useRoute";
 import {
@@ -92,9 +93,14 @@ export function HomeEventCard({ nowMs }: { nowMs: number }) {
     setRun({ snow, ms });
   };
 
-  const when = next?.date
-    ? formatUntil(daysUntil(next.date, todayKey))
-    : eventsConfig.soon;
+  // a chapter stays long after its day
+  const days = next?.date ? daysUntil(next.date, todayKey) : null;
+  const when =
+    days === null
+      ? eventsConfig.soon
+      : days < 0
+        ? chapterBannerTexts.opened
+        : formatUntil(days);
 
   return (
     <div ref={giftRef} className={`gift is-${stage}`}>

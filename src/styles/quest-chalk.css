@@ -1,0 +1,27 @@
+/* «Меловые следы»: the dark floor, the march and the chalk board. */
+.cs { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.cs-floor, .cs-board { width: min(320px, 100%); border-radius: 12px; touch-action: none; user-select: none; }
+.cs-board { cursor: crosshair; }
+.cs-print { cursor: pointer; outline: none; }
+.cs-print:focus-visible > circle { stroke: #ffd27a; stroke-width: 2; }
+.cs-says { width: 100%; margin: 0; padding: 10px 12px; border-radius: 10px; background: #17120e; color: #f3eddc; font: 400 1.05rem/1.35 "Yeseva One", Georgia, serif; }
+.cs-wall { width: 100%; padding: 10px 14px; border-radius: 10px; background: #2b3a34; color: #f3f6ee; }
+.cs-wall h3 { margin: 0 0 6px; }
+.cs-wall ol { margin: 0; padding-left: 20px; text-align: left; }
+.cs-wall li.is-hidden { opacity: 0.35; }
+.cs-walker { width: 100px; }
+.cs-walker g { transform-origin: 0 20px; transition: rotate 0.18s; }
+.cs-walker.is-L g { rotate: -14deg; }
+.cs-walker.is-R g { rotate: 14deg; }
+.cs-row { display: flex; gap: 8px; }
+.cs-row i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #8b7a64; border-radius: 50%; font-style: normal; font-weight: 800; }
+.cs-row i.is-done { background: #43b883; border-color: #43b883; color: #10241a; }
+.cs-row i.is-now { border-color: #ffd35a; animation: cs-beat 0.8s ease-out infinite; }
+.cs-feet { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.cs-feet button { min-height: 72px; border: 0; border-radius: 16px; background: #d9a950; color: #2a1a10; font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; user-select: none; }
+.cs-feet button:active { scale: 0.96; }
+.cs-next { animation: cs-beat 0.8s ease-out infinite; }
+.cs-card { width: 90px; height: 130px; border-radius: 10px; background: #ffd21f; box-shadow: 0 10px 30px #0008; rotate: -10deg; animation: cs-raise 0.5s ease-out; }
+@keyframes cs-beat { 50% { opacity: 0.45; } }
+@keyframes cs-raise { from { translate: 0 80px; rotate: 20deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cs-row i.is-now, .cs-next, .cs-card { animation: none; } }

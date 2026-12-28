@@ -6,6 +6,9 @@ import { QuestPinIcon } from "../components/quest/QuestPin";
 import { questCase } from "../config/questCase";
 import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCafe } from "../config/questCafe";
+import { coup, coupOrders, coupRules } from "../config/questCoup";
+import { dueOrder, isCoupOpen, isCoupTime, isNextDue } from "../lib/questCoup";
+import { readCoup } from "../storage/questCoup";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
 import { questBureau } from "../config/questBureau";
@@ -342,6 +345,20 @@ function yadvigaTasks(): CaseTask[] {
 }
 
 /** Chapter 4, part 1: no trail, the stakeout, the gnomes, the empty frame. */
+function coupTasks(): CaseTask[] {
+  const { met, caught, proofDone, stormed, pinned } = readCoup();
+  const t = coup.task;
+  const go = { text: t.go, href: hrefFor({ name: "questCoup" }) };
+  const all = caught.length === coupOrders.length;
+  return [
+    { id: "coup-riot", emoji: "🕯️", title: t.riot, text: met ? t.riotDone : t.riotText, done: met, go },
+    { id: "coup-orders", emoji: "📜", title: t.orders, text: all ? t.ordersDone : !met ? t.ordersText : !dueOrder() ? t.ordersWait : dueOrder()!.found ? t.ordersText : t.ordersSearch, done: all, locked: !met, go },
+    { id: "coup-proof", emoji: "📰", title: t.proof, text: proofDone ? t.proofDone : t.proofText, done: proofDone, locked: !all || !isNextDue(coupRules.proofAt), go },
+    { id: "coup-council", emoji: "🗺️", title: t.council, text: stormed ? t.councilDone : t.councilText, done: stormed, locked: !proofDone || !isCoupTime(coupRules.councilAt), go },
+    { id: "coup-pin", emoji: "📌", title: t.pin, text: pinned ? t.pinDone : t.pinText, done: pinned, locked: !stormed, go },
+  ];
+}
+
 function cafeTasks(): CaseTask[] {
   const { wiped, closed, filmSeen, pinned } = readCafe();
   const t = questCafe.task;
@@ -532,6 +549,7 @@ function PrologueTasks() {
     ...(isPaperOpen() ? [{ title: chapterTitle(2), tasks: paperTasks() }] : []),
     ...(isCinemaOpen() ? [{ title: chapterTitle(3), tasks: cinemaTasks() }] : []),
     ...(isCafeOpen() ? [{ title: chapterTitle(4), tasks: cafeTasks() }] : []),
+    ...(isCoupOpen() ? [{ title: chapterTitle(5), tasks: coupTasks() }] : []),
   ];
   const main = chapters.flatMap((chapter) => chapter.tasks);
   const current = main.find((task) => !task.done && !task.locked);

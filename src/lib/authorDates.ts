@@ -168,7 +168,9 @@ const story = (day: string, title: string, rest: Partial<AuthorDate> = {}): Auth
 
 export const storyDates = (): AuthorDate[] => [
   story("2027-01-21", `«${afterTasteTwo}» и взлом «Эндокарп»`, { draft: true }),
-  story("2027-01-30", `${chapterTitle(5)} (Пластилин)`, { draft: true }),
+  story("2027-01-30", `${chapterTitle(5)}: бунт гномов`),
+  story("2027-02-03", `${chapterTitle(5)}: фальшивая газета`),
+  story("2027-02-06", `${chapterTitle(5)}: военный совет, без телефона`, { draft: true }),
   story("2027-02-12", `${chapterTitle(6)}: вопросы к ужину`, { draft: true }),
   story("2027-02-14", `${chapterTitle(6)}: ужин 14 февраля`),
   story("2027-02-19", `${chapterTitle(7)} (Суд)`, { draft: true }),

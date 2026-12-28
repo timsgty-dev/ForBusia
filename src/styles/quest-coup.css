@@ -1,0 +1,49 @@
+/* Chapter 5, «Переворот»: a base without films. */
+.cp-body h2 { margin: 0; color: #fff3d6; font: 400 1.5rem/1.2 "Yeseva One", Georgia, serif; text-wrap: balance; }
+.cp-body h3 { margin: 6px 0 0; font-size: 1.05rem; }
+.cp-frames, .cp-order { display: grid; gap: 14px; text-align: center; }
+.cp-frames > p { display: grid; place-items: center; min-height: 6em; margin: 0; font-size: 1.15rem; animation: cp-in 0.6s both; }
+.cp-frames { padding: 24px 18px; border-radius: 14px; background: #120c10; }
+.cp-sign { width: 96px; justify-self: center; margin: 0 auto; }
+.rm { display: block; width: 46px; min-height: 44px; margin: 14px 18px 6px auto; padding: 0; border: 0; background: none; opacity: 0.85; cursor: pointer; rotate: 9deg; }
+.rm svg { display: block; width: 100%; }
+g.rm-in { cursor: pointer; }
+.cp-envelope { display: grid; gap: 4px; justify-items: center; padding: 10px 14px; border: 1px dashed #d9bd94; border-radius: 10px; text-align: center; }
+.cp-order { padding: 20px 16px; border-radius: 14px; background: #2e2018; }
+.cp-order > small { color: #ffd27a; text-transform: uppercase; letter-spacing: 0.12em; }
+.cp-line { min-height: 44px; padding: 8px 12px; border: 2px solid rgba(255, 210, 122, 0.3); border-radius: 10px; background: #1c130d; color: inherit; font: inherit; cursor: pointer; }
+.cp-line.is-on { border-color: #e0353f; }
+.cp-deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-deck button { display: grid; gap: 4px; align-content: start; padding: 10px; border: 0; border-radius: 10px; background: #f3e6cf; color: #3a2415; font: inherit; text-align: left; cursor: pointer; }
+.cp-deck small { font-size: 0.8rem; line-height: 1.25; }
+.cp-stamp { justify-self: center; padding: 6px 12px; border: 3px solid #b91822; border-radius: 8px; color: #d8323c; font-weight: 800; text-transform: uppercase; transform: rotate(-3deg); }
+.cp-paper { display: grid; gap: 14px; padding: 20px 16px; border-radius: 6px; background: #f1ead8; color: #221a12; }
+.cp-body .cp-paper h2 { color: #221a12; }
+.cp-paper p { margin: 0; }
+.cp-paper article { display: grid; gap: 6px; padding-top: 12px; border-top: 2px solid #221a12; }
+.cp-paper button { min-height: 44px; padding: 6px 4px; border: 0; background: none; color: inherit; font: 1rem/1.35 Georgia, serif; text-align: left; cursor: pointer; }
+.cp-paper button:disabled { cursor: default; }
+.cp-paper button.is-struck { text-decoration: line-through; text-decoration-color: #c81e2a; text-decoration-thickness: 2px; }
+.cp-paper em { display: inline-block; font-style: normal; font-weight: 800; transform: rotate(-6deg); }
+.cp-paper .cp-margin { color: #b91822; font: 700 1.25rem/1.1 Caveat, "Segoe Print", cursive; }
+.cp-coat { font-size: 4rem; text-align: center; }
+@keyframes cp-in { from { opacity: 0; translate: 0 8px; } }
+@media (prefers-reduced-motion: reduce) { .cp-frames > p { animation: none; } }
+.board-tim { position: absolute; right: -14px; bottom: -10px; display: grid; justify-items: center; padding: 3px 4px 1px; background: #fbf5e6; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); color: #3a2415; font-style: normal; font-size: 1.2rem; rotate: 8deg; pointer-events: none; }
+.board-tim b { font: 700 0.8rem/1 Caveat, "Segoe Print", cursive; }
+/* The talk with Papa: the whole screen, he across the table, the words under the candles. */
+.pt { position: fixed; inset: 0; z-index: 31; background: #060302; color: #f4e6c8; }
+.pt canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pt-back { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #d9b382; font-size: 1.4rem; text-decoration: none; cursor: pointer; }
+.pt-gate { position: absolute; inset: auto 16px 18vh; display: grid; justify-items: center; gap: 18px; text-align: center; font: 400 1.2rem/1.35 "Yeseva One", Georgia, serif; color: #d9b382; }
+.pt-gate p { margin: 0; }
+.pt-panel { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(440px, calc(100% - 20px)); max-height: 46%; overflow-y: auto; translate: -50% 0; display: grid; gap: 8px; animation: cp-in 0.5s both; }
+.pt-says { margin: 0; padding: 12px 14px 14px; border: 1px solid rgba(255, 191, 94, 0.35); border-radius: 14px; background: rgba(12, 7, 4, 0.88); font: 400 1.08rem/1.4 "Yeseva One", Georgia, serif; }
+.pt-says b { display: block; margin-bottom: 4px; color: #ffbf5e; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.pt-says span { visibility: hidden; }
+.pt-nut { margin: 0; padding: 8px 12px; border-left: 3px solid #b98a4a; background: rgba(40, 24, 12, 0.92); font-size: 0.95rem; }
+.pt-reply { min-height: 44px; padding: 9px 14px; border: 1px solid rgba(255, 219, 160, 0.3); border-radius: 22px; background: rgba(60, 36, 18, 0.92); color: #fff1d4; font: inherit; text-align: left; cursor: pointer; animation: cp-in 0.4s both; }
+.pt-reply.is-yes { border-color: #ffbf5e; background: #8a4f1c; text-align: center; font-weight: 700; }
+.pt-reply.is-no, .pt-reply.is-go { text-align: center; }
+.pt-reply:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pt-panel, .pt-reply { animation: none; } }

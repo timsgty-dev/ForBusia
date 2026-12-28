@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import type { Evidence } from "../../../config/questIdeas";
 import { links, moveCard, toggleLink } from "../../../lib/questHQ";
 import { sfxRustle } from "../../../lib/sfx";
+import { readCoup } from "../../../storage/questCoup";
+import "../../../styles/quest-coup.css";
 import type { HQState } from "../../../storage/questHQ";
 import { EvidenceFace } from "../Evidence";
 
@@ -101,6 +103,7 @@ export function Board({ hq, pinned, stranger, onChange, onOpen, children }: Prop
               onClick={(event) => event.detail === 0 && tap(item, event.currentTarget)}
             >
               <EvidenceFace item={item} />
+              {item.id === stranger.id && readCoup().pinned ? <i className="board-tim" role="img" aria-label="Маленькое фото Тима">🧣<b>Тим</b></i> : null}
             </button>
           );
         })}

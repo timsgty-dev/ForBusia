@@ -1,3 +1,5 @@
+import { coup } from "../../../config/questCoup";
+import { isUnderground } from "../../../lib/questCoup";
 import { useState } from "react";
 import { boss, coins, coinWord, money, treats } from "../../../config/questHQ";
 import { decor } from "../../../config/questWishes";
@@ -34,7 +36,7 @@ export function Office({ hq, onChange, onClose }: Props) {
   const [gnomeId, setGnomeId] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const due = wageDue(hq);
-  const friends = foundGnomes().filter((g) => g.fixedHearts === undefined && readGnome(g.id).hearts > 0);
+  const friends = foundGnomes().filter((g) => g.fixedHearts === undefined && readGnome(g.id).hearts > 0 && !isUnderground(g.id));
   const chosen = gnomeId && !gifted(hq, gnomeId) ? gnomeById(gnomeId) : undefined;
   const payroll = [
     ...hq.staff.map((w) => ({ id: w.id, name: gnomeById(w.id)?.name, wage: termsFor(w.id).wage, paidDay: w.paidDay })),
@@ -103,8 +105,10 @@ export function Office({ hq, onChange, onClose }: Props) {
               {payroll.map((line) => (
                 <li key={line.id}>
                   <span>{line.name}</span>
-                  <small>{line.wage} зв./день</small>
-                  {owedDays(line.paidDay) ? (
+                  <small>{isUnderground(line.id) ? coup.run.ledger : `${line.wage} зв./день`}</small>
+                  {isUnderground(line.id) ? (
+                    <b>🏃</b>
+                  ) : owedDays(line.paidDay) ? (
                     <button
                       type="button"
                       className={`hq-pay${onStrike(line.paidDay) ? " is-bad" : ""}`}

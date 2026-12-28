@@ -156,6 +156,12 @@ export function makeStage(drawings: Drawings) {
     get c() { return c; },
     get view() { return view; },
     put, at, camera, fill, glow, vignette, bars, poly, stroke, shadow, print, clipTo, picture,
+    /** Draws on another canvas for a while, with the same tools. */
+    onto(other: C, body: () => void) {
+      const mine = c;
+      c = other;
+      try { body(); } finally { c = mine; }
+    },
     /** One frame: `body` draws in units of the film. */
     frame(canvas: C, width: number, height: number, body: () => void) {
       c = canvas;

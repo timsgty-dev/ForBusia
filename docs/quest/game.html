@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Военный совет</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(circle at 50% 0, #24335a, #0b0f1c 70%) fixed; color: #f1e9d8; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 14px; }
+  nav { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font: 700 26px Georgia, serif; margin: 0 14px 0 0; color: #f3cf7a; }
+  button, select { font: inherit; color: inherit; background: #25304a; border: 1px solid #3b496b; border-radius: 10px; padding: 7px 12px; cursor: pointer; }
+  button.on { background: linear-gradient(#f3cf7a, #d9982f); color: #23180a; border-color: #f3cf7a; font-weight: 700; }
+  button:disabled { opacity: .35; cursor: default; }
+  .play { display: grid; grid-template-columns: minmax(0, 660px) 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 800px) { .play { grid-template-columns: 1fr; } }
+  svg { display: block; width: 100%; height: auto; }
+  #stage > svg { border-radius: 16px; box-shadow: 0 12px 40px #0009; }
+  aside > div { background: #1b2440e6; border: 1px solid #33426a; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .dots { letter-spacing: 3px; font-size: 18px; }
+  details { background: #1b2440; border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 700; }
+  .token { transition: transform .55s cubic-bezier(.3,1.4,.5,1); cursor: pointer; }
+  .bob { animation: bob 2.4s ease-in-out infinite; }
+  .flame { animation: flame .5s ease-in-out infinite alternate; transform-origin: 0 0; }
+  .snow circle { animation: fall 9s linear infinite; }
+  .can { animation: pulse 1.1s ease-in-out infinite; cursor: pointer; }
+  .drop { animation: drop .6s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  @keyframes flame { to { transform: scale(.86, 1.15) rotate(4deg); } }
+  @keyframes fall { from { transform: translateY(-60px); } to { transform: translateY(900px); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-80px); } }
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <h1>Военный совет</h1>
+    <button data-tab="play">На экране</button>
+    <button data-tab="table">Вживую</button>
+    <button data-tab="rules">Правила</button>
+  </nav>
+  <section id="view"></section>
+</main>
+<script src="game-engine.js"></script>
+<script>
+const C = window.Council;
+const view = document.getElementById("view");
+const LEVELS = { easy: { ap: 4, help: 2, title: "Полегче" }, normal: { ap: 3, help: 2, title: "Как задумано" }, hard: { ap: 3, help: 0, title: "Без друзей" } };
+let tab = "play", level = "normal", state, undo = [], sel = null, painting = false, demo = null, note = "";
+
+const xy = (cell) => { const [x, y] = C.at(cell); return [x * 100, y * 100]; };
+const mid = (cell) => { const [x, y] = xy(cell); return [x + 50, y + 50]; };
+const all = [...Array(81)].map((_, i) => C.name(i % 9, Math.floor(i / 9)));
+const move = (cell) => { const [x, y] = mid(cell); return `transform:translate(${x}px,${y}px)`; };
+
+/* ---------- рисунки (начало координат = центр клетки) ---------- */
+const PROPS = {
+  squire: `<path d="M24 24V-14l4-8 4 8v38z" fill="#dfe7f0"/><rect x="18" y="10" width="20" height="5" fill="#b88a1e"/>`,
+  lifter: `<rect x="-40" y="10" width="80" height="5" rx="2" fill="#222"/><rect x="-44" y="0" width="10" height="25" rx="3" fill="#444"/><rect x="34" y="0" width="10" height="25" rx="3" fill="#444"/>`,
+  sweet: `<line x1="28" y1="28" x2="28" y2="2" stroke="#fff" stroke-width="4"/><circle cx="28" cy="-4" r="11" fill="#ff7bac"/><path d="M28-4m-6 0a6 6 0 1 0 6-6" fill="none" stroke="#fff" stroke-width="3"/>`,
+  banker: `<circle cx="28" cy="16" r="13" fill="#f3cf7a" stroke="#a5761a" stroke-width="3"/><text x="28" y="22" text-anchor="middle" font-size="17" fill="#6b4a0a">zł</text>`,
+  reporter: `<rect x="16" y="2" width="24" height="30" rx="2" fill="#fff" transform="rotate(8 28 16)"/><path d="M21 10h15M21 17h15M21 24h10" stroke="#555" stroke-width="2"/>`,
+};
+function gnome(color, prop = "", { band = false, ring = false } = {}) {
+  return `<ellipse cy="38" rx="28" ry="8" fill="#0007"/>${ring ? `<ellipse cy="38" rx="38" ry="12" fill="none" stroke="#f3cf7a" stroke-width="5"/>` : ""}
+  <g class="bob"><path d="M-22 38Q-24 2 0 0Q24 2 22 38Z" fill="${color}" stroke="#0006" stroke-width="2"/>
+  <ellipse cx="-10" cy="38" rx="10" ry="5" fill="#3a2414"/><ellipse cx="10" cy="38" rx="10" ry="5" fill="#3a2414"/>
+  <circle cy="-6" r="15" fill="#f4c7a0"/><circle cx="-6" cy="-9" r="2.4" fill="#222"/><circle cx="6" cy="-9" r="2.4" fill="#222"/>
+  <path d="M-15-3Q-14 26 0 28Q14 26 15-3Q6 6 0 0Q-6 6-15-3Z" fill="#f7f3ea"/><circle cy="-3" r="4.5" fill="#e79a80"/>
+  <path d="M-19-13Q-6-28 8-47Q11-26 19-13Q0-20-19-13Z" fill="${color}" stroke="#0007" stroke-width="2"/>
+  ${band ? `<rect x="-24" y="12" width="12" height="9" fill="#d8262f"/><circle cy="-28" r="5" fill="#d8262f"/>` : ""}${prop}</g>`;
+}
+const coat = `<ellipse cy="42" rx="36" ry="10" fill="#0008"/><g class="bob"><path d="M-34 42L-22-12Q0-24 22-12L34 42Z" fill="#2b2430" stroke="#000" stroke-width="2"/>
+  <path d="M0-12V42" stroke="#000" stroke-width="2"/><path d="M-16-14Q0 0 16-14L12 22L5 2H-8Z" fill="#b3202e"/>
+  <ellipse cy="-25" rx="13" ry="15" fill="#0c0a10"/><circle cx="4" cy="-25" r="2" fill="#f3cf7a"/><ellipse cy="-35" rx="30" ry="7" fill="#1a151f"/><path d="M-17-35Q-16-56 0-55Q16-56 17-35Z" fill="#1a151f"/></g>`;
+const bale = `<rect x="-42" y="-26" width="84" height="64" rx="6" fill="#d9cfb5" stroke="#6b5c3f" stroke-width="4"/><path d="M-42-4H42M-42 18H42M-14-26V38M16-26V38" stroke="#6b5c3f" stroke-width="3"/>`;
+
+/* ---------- город ---------- */
+function city(paper) {
+  const p = paper
+    ? { ground: "#efe3c4", stone: "#d9c9a0", line: "#8a774f", text: "#4a3a1c", brick: "#c98468", roof: "#9a4a34" }
+    : { ground: "#46557a", stone: "#566690", line: "#232c48", text: "#fff3d6", brick: "#8c3f31", roof: "#5c241f" };
+  let s = `<rect width="900" height="900" fill="${p.ground}"/>`;
+  all.forEach((cell, i) => {
+    const [x, y] = xy(cell);
+    s += `<rect x="${x + 3}" y="${y + 3}" width="94" height="94" rx="12" fill="${p.stone}" stroke="${p.line}" stroke-width="2"/>`;
+    for (let k = 0; k < 4; k++) s += `<ellipse cx="${x + 20 + ((i * 37 + k * 29) % 60)}" cy="${y + 20 + ((i * 53 + k * 41) % 60)}" rx="9" ry="6" fill="${p.line}" opacity=".18"/>`;
+  });
+  const tone = ["#c96f4a", "#d9a441", "#5f8f7b", "#b8556b", "#6c7fb0", "#c98a3d", "#7d9a55"];
+  Object.entries(C.houses).forEach(([cell, label], i) => {
+    const [x, y] = xy(cell);
+    if (label === "фонтан") s += `<g transform="translate(${x + 50} ${y + 50})"><circle r="40" fill="#8fc4e8" stroke="#e8e0cc" stroke-width="8"/><rect x="-5" y="-30" width="10" height="34" fill="#e8e0cc"/><circle cy="-32" r="9" fill="#bfe3f7"/></g>`;
+    else if (label === "позорный столб") s += `<g transform="translate(${x + 50} ${y + 50})"><ellipse cy="32" rx="30" ry="10" fill="#a99a80"/><rect x="-11" y="-34" width="22" height="66" fill="#c3b393"/><path d="M-18-34L0-50 18-34Z" fill="#8d7c5c"/></g>`;
+    else s += `<g transform="translate(${x} ${y})"><path d="M10 94V34L50 6L90 34V94Z" fill="${tone[i % 7]}" stroke="#0007" stroke-width="3"/><path d="M6 36L50 4L94 36" fill="none" stroke="${p.roof}" stroke-width="9"/>
+      ${[24, 58].flatMap((a) => [42, 66].map((b) => `<rect x="${a}" y="${b}" width="18" height="17" rx="3" fill="#ffdf8a"/>`)).join("")}<path d="M10 34Q30 24 50 8Q70 24 90 34" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/></g>`;
+  });
+  s += `<g transform="translate(200 300)"><rect x="6" y="10" width="290" height="284" rx="10" fill="#0006"/><rect x="2" y="4" width="92" height="292" fill="#b9925c" stroke="#0008" stroke-width="3"/>
+    <rect x="94" y="4" width="204" height="292" fill="${p.brick}" stroke="#0008" stroke-width="3"/><path d="M94 4L196 96L298 4M94 296L196 204L298 296M196 96V204" fill="none" stroke="${p.roof}" stroke-width="12"/>
+    ${[30, 90, 190, 250].map((b) => `<path d="M38 ${b + 22}v-18q10-14 20 0v18z" fill="#ffdf8a"/>`).join("")}
+    ${[112, 150, 228].map((a) => [118, 162].map((b) => `<path d="M${a} ${b + 24}v-18q9-14 18 0v18z" fill="#ffdf8a"/>`).join("")).join("")}
+    <rect x="160" y="118" width="56" height="56" fill="${p.roof}" stroke="#f3cf7a" stroke-width="3"/><text x="188" y="152" text-anchor="middle" font-size="20" fill="#f3cf7a" font-family="Georgia">РАТУША</text>
+    <circle cx="268" cy="150" r="27" fill="#fff4cf" stroke="#b88a1e" stroke-width="6"/><path d="M268 150V132M268 150L282 156" stroke="#222" stroke-width="4" stroke-linecap="round"/></g>`;
+  Object.entries(C.exits).forEach(([cell, label]) => {
+    const [x, y] = xy(cell);
+    s += `<g transform="translate(${x} ${y})"><rect x="5" y="5" width="90" height="90" rx="12" fill="#f3cf7a" opacity=".22" stroke="#f3cf7a" stroke-width="5" stroke-dasharray="14 8"/><text x="50" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="${p.text}">${label}</text></g>`;
+  });
+  const sign = (cell, text) => { const [x, y] = mid(cell); s += `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="15" fill="${p.text}" opacity=".9">${text}</text>`; };
+  sign("B5", "дверь"); sign("F5", "под часами"); sign("H3", "трибуна");
+  { const [x, y] = mid("B5"); s += `<path d="M${x + 16} ${y + 22}v-42q16-22 32 0v42z" fill="#4a2a18" stroke="#f3cf7a" stroke-width="3"/>`; }
+  { const [x, y] = mid("H3"); s += `<path d="M${x - 32} ${y + 18}h64l-8-22h-48z" fill="#8a5a2b" stroke="#000" stroke-width="2"/>`; }
+  { const [x, y] = mid("H5"); s += `<g transform="translate(${x} ${y})"><rect x="-38" y="-6" width="76" height="40" rx="4" fill="#3d3d46" stroke="#000" stroke-width="3"/><circle cx="-18" cy="-8" r="14" fill="#77808f"/><circle cx="18" cy="-8" r="14" fill="#77808f"/><rect x="-28" y="-36" width="56" height="28" fill="#fff" transform="rotate(-6)"/><text y="26" text-anchor="middle" font-size="13" fill="#fff">станок</text></g>`; }
+  all.forEach((cell) => { const [x, y] = xy(cell); s += `<text x="${x + 9}" y="${y + 18}" font-size="12" fill="${p.text}" opacity=".45">${cell}</text>`; });
+  return s;
+}
+
+/* ---------- экран ---------- */
+function start() {
+  state = C.newGame({ help: LEVELS[level].help, ap: LEVELS[level].ap });
+  undo = []; sel = null; painting = false; note = "";
+}
+function stage() {
+  view.innerHTML = `<div class="play"><div id="stage"><svg viewBox="0 0 900 900">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="#ff3b30" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a30" stop-opacity=".35"/></radialGradient></defs>
+    ${city(false)}<g id="light"></g><g id="things"></g>
+    ${C.gnomes.map((g) => `<g class="token" data-g="${g.id}" id="t-${g.id}"></g>`).join("")}
+    ${[0, 1, 2].map((i) => `<g class="token" id="p-${i}"></g>`).join("")}<g id="hits"></g>
+    <g class="snow" pointer-events="none">${[...Array(46)].map((_, i) => `<circle cx="${(i * 197) % 900}" cy="0" r="${2 + (i % 3)}" fill="#fff" opacity=".65" style="animation-delay:-${(i * 0.63) % 9}s;animation-duration:${8 + (i % 5)}s"/>`).join("")}</g>
+    </svg></div><aside id="side"></aside></div>`;
+}
+const END = {
+  won: "🔔 «Сейчас!» Выходы закрыты, гном за спиной. Пальто ваше!",
+  alarm: "🚨 Тревога: бунтари разбежались. Партия заново.",
+  late: "📰 Шестой удар: газета напечатана. Партия заново.",
+};
+let hadWall = false;
+function paint() {
+  const on = state.status === "play", wall = state.strike >= C.BARRICADE_AT;
+  const red = on ? C.watched(state) : [], skip = on ? C.lured(state) : {};
+  const can = !on || demo ? [] : painting ? C.actions(state).filter((a) => a.type === "paint").map((a) => a.to) : sel ? C.moves(state, sel).map((m) => m.to) : [];
+  let light = red.map((c) => { const [x, y] = xy(c); return `<rect x="${x + 3}" y="${y + 3}" width="94" height="94" rx="12" fill="url(#glow)"/>`; }).join("");
+  if (on) C.nextCard(state).forEach(([cell, dir], i) => {
+    if (i in skip) return;
+    const [x, y] = mid(cell), [dx, dy] = C.DIRS[dir];
+    light += `<g opacity=".85"><circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 7"/><text x="${x - dx * 2}" y="${y + 8}" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">${i + 1}${{ N: "↑", S: "↓", W: "←", E: "→" }[dir]}</text></g>`;
+  });
+  document.getElementById("light").innerHTML = light;
+
+  let things = state.spots.map((c) => { const [x, y] = mid(c); return `<g transform="translate(${x} ${y})"><path class="drop" d="M-30 6q-8-26 16-24q10-20 28-4q26-2 16 20q10 22-18 20q-14 18-28 0q-22 4-14-12z" fill="#ff8c1a"/></g>`; }).join("");
+  if (wall) {
+    const cls = hadWall ? "" : "drop";
+    things += C.barricades.map((c) => { const [x, y] = mid(c); return `<g transform="translate(${x} ${y})"><g class="${cls}">${bale}</g></g>`; }).join("");
+    const [x, y] = mid(C.COAT); things += `<g transform="translate(${x} ${y})"><g class="${cls}">${coat}</g></g>`;
+  }
+  if (state.latch) { const [x, y] = mid("F5"); things += `<g transform="translate(${x - 50} ${y})"><path d="M-6 22v-36q14-20 28 0v36z" fill="#ffe9a0" stroke="#fff" stroke-width="3"/></g>`; }
+  hadWall = wall;
+  document.getElementById("things").innerHTML = things;
+
+  C.gnomes.forEach((g) => {
+    const el = document.getElementById("t-" + g.id);
+    const look = sel === g.id ? "1" : "0";
+    if (el.dataset.look !== look) { el.innerHTML = `<g transform="scale(.95)">${gnome(g.color, PROPS[g.id], { ring: sel === g.id })}</g>`; el.dataset.look = look; }
+    el.style.cssText = move(state.pos[g.id]);
+  });
+  state.patrols.forEach(([cell, dir], i) => {
+    const el = document.getElementById("p-" + i);
+    const [dx, dy] = C.DIRS[dir];
+    el.innerHTML = `${gnome("#4b4f5c", `<circle cx="${28 * (dx || 1)}" cy="${12 + dy * 14}" r="17" fill="#ffd36b" opacity=".45"/><rect x="${28 * (dx || 1) - 6}" y="${4 + dy * 14}" width="12" height="16" rx="3" fill="#ffd36b" stroke="#222" stroke-width="3"/>`, { band: true })}<circle cx="-30" cy="-30" r="13" fill="#d8262f"/><text x="-30" y="-24" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${i + 1}</text>`;
+    el.style.cssText = move(cell);
+  });
+  document.getElementById("hits").innerHTML = can.map((c) => { const [x, y] = xy(c); return `<rect class="can" data-cell="${c}" x="${x + 8}" y="${y + 8}" width="84" height="84" rx="14" fill="${painting ? "#ff8c1a55" : "#4ee39a44"}" stroke="${painting ? "#ff8c1a" : "#4ee39a"}" stroke-width="6"/>`; }).join("");
+
+  const g = C.gnomes.find((g) => g.id === sel);
+  const dots = (n, max, a, b) => `<span class="dots">${a.repeat(Math.max(0, n))}${b.repeat(Math.max(0, max - n))}</span>`;
+  document.getElementById("side").innerHTML = `
+    <div>🔔 ${dots(state.strike, 6, "●", "○")}<br>👣 ${dots(state.ap, LEVELS[level].ap, "●", "○")}<br>🚨 тревога ${state.alarm}/2 &nbsp; 🚪 выходы ${C.closed(state).length}/4</div>
+    <div>${demo ? `<b>Показ партии.</b><br>${note}` : !on ? `<b>${END[state.status]}</b>` : g ? `<b style="color:#f3cf7a">${g.name}</b><br>${g.rule}` : "Нажми на гнома, потом на зелёную клетку. Красный свет: туда посмотрят, когда пробьёт колокол."}
+      ${wall && on && !demo ? "<br>🧱 Пальто у станка. Под часы по земле не пройти." : ""}${!demo && state.log.length ? `<br><small>${state.log.join("<br>")}</small>` : ""}</div>
+    <div><div class="row">
+      ${demo ? `<button id="next" class="on">Дальше ▶</button><button id="stop">Играть самому</button>` : `
+      <button id="strike" class="on" ${on ? "" : "disabled"}>🔔 Ударить в колокол</button>
+      <button id="undo" ${undo.length && on ? "" : "disabled"}>↩ Отменить</button>
+      <button id="paint" ${state.paint && state.ap && on ? "" : "disabled"} class="${painting ? "on" : ""}">🎨 Пятно (${state.paint})</button>
+      <button id="bribe" ${state.banker && on ? "" : "disabled"}>zł Купить патруль</button>
+      <button id="help" ${state.help && on ? "" : "disabled"}>🤝 Друг: +1 (${state.help})</button>
+      ${state.strike >= 4 && !state.latch && on ? `<button id="latch">🪟 «А если через окно за часами?»</button>` : ""}`}
+    </div>${demo ? "" : `<div class="row"><select id="level">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${k === level ? "selected" : ""}>${v.title}</option>`).join("")}</select><button id="again">Заново</button><button id="demo">▶ Показать партию</button></div>`}</div>`;
+}
+
+/* ---------- показ: проверенная выигрышная партия ---------- */
+const M = (id, to) => ({ type: "move", id, to, cost: 1 });
+const SHOW = [
+  "Начало. Красный свет показывает, куда посмотрят патрули после колокола. Оруженосец (синий) стоит на свету.",
+  M("reporter", "F6"), M("squire", "F8"), M("reporter", "G5"), "bell",
+  M("banker", "C3"), M("reporter", "H4"), M("reporter", "I5"), "bell",
+  M("reporter", "I7"), M("lifter", "D8"), M("squire", "F7"), "bell",
+  M("sweet", "E1"), M("squire", "D7"), M("squire", "B7"), "bell",
+  "latch", M("squire", "B5"), { type: "move", id: "squire", to: "F5", cost: 2 }, "bell",
+  M("banker", "B3"), M("banker", "A3"), M("lifter", "D9"), "bell",
+];
+function step() {
+  if (demo.i >= SHOW.length) return;
+  const a = SHOW[demo.i++];
+  if (typeof a === "string" && a !== "bell" && a !== "latch") note = a;
+  else if (a === "latch") { state = { ...state, latch: true }; note = "Баррикады закрыли путь. «А если через окно за часами? Там щеколда не держит»."; }
+  else if (a === "bell") {
+    state = C.strike(state);
+    note = state.status === "won" ? END.won : state.strike === 4 ? "Колокол. Пальто вышло к станку, по бокам баррикады!" : "Колокол! Патрули перешли. Никого не заметили.";
+  } else {
+    state = C.apply(state, a);
+    note = `${C.gnomes.find((g) => g.id === a.id).name} идёт на ${a.to}.`;
+  }
+  paint();
+}
+
+/* ---------- стол вживую ---------- */
+function table() {
+  const coin = (x, y, color, letter, r = 24) => `<g transform="translate(${x} ${y})"><circle cy="5" r="${r}" fill="#0006"/><circle r="${r}" fill="#c9a24a"/><circle r="${r - 4}" fill="${color}"/><text y="7" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">${letter}</text></g>`;
+  const label = (x, y, t) => `<text x="${x}" y="${y}" font-size="18" fill="#ffeccd" text-anchor="middle" font-style="italic">${t}</text>`;
+  const k = 560 / 900, at = (cell) => mid(cell).map((v, i) => v * k + (i ? 120 : 110));
+  const card = C.newGame({ pos: {}, patrols: C.cards[0] }), red = C.watched(card);
+  view.innerHTML = `<svg viewBox="0 0 1100 780" style="border-radius:16px">
+    <rect width="1100" height="780" fill="#5a3620"/>${[...Array(9)].map((_, i) => `<path d="M0 ${i * 92 + 40}Q300 ${i * 92 + 20} 560 ${i * 92 + 45}T1100 ${i * 92 + 35}" stroke="#3f2414" stroke-width="3" fill="none" opacity=".6"/>`).join("")}
+    <rect x="90" y="108" width="960" height="600" fill="#0005" transform="rotate(-.6 550 400)"/><rect x="80" y="90" width="960" height="600" fill="#f4ead0"/>
+    <g transform="translate(110 120) scale(${k})">${city(true)}</g>
+    ${C.gnomes.map((g) => coin(...at(g.start), g.color, g.short, 26)).join("")}
+    ${C.newGame().patrols.map(([c, d], i) => coin(...at(c), "#3b3f4c", `${i + 1}${{ N: "↑", W: "←" }[d]}`, 26)).join("")}
+    <g transform="translate(700 120)"><text x="150" y="24" text-anchor="middle" font-size="24" font-family="Georgia" fill="#5c241f">ВОЕННЫЙ СОВЕТ</text>
+      <g transform="translate(64 44) rotate(2)"><rect width="180" height="220" rx="10" fill="#fffaf0" stroke="#5c241f" stroke-width="3"/><text x="90" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#222">🔔 Удар 1</text>
+      ${all.map((c) => { const [x, y] = C.at(c); const p = C.cards[0].findIndex((q) => q[0] === c); return `<rect x="${18 + x * 16}" y="${46 + y * 16}" width="15" height="15" fill="${red.includes(c) ? "#e0574c" : C.ratusz.includes(c) || c in C.houses ? "#7a6550" : "#e3d6b4"}"/>${p >= 0 ? `<text x="${25 + x * 16}" y="${58 + y * 16}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${p + 1}</text>` : ""}`; }).join("")}</g>
+      <g transform="translate(20 300)"><rect x="26" y="30" width="34" height="80" rx="6" fill="#f7efd8" stroke="#b7a67c"/><ellipse cx="43" cy="112" rx="34" ry="10" fill="#b88a1e"/><g transform="translate(43 26)"><circle r="44" fill="#ffd36b" opacity=".25"/><path class="flame" d="M0 6C-14-6-4-20 0-34C4-20 14-6 0 6Z" fill="#ff9d2e"/></g></g>
+      <g transform="translate(110 336)"><rect width="160" height="92" fill="#e6c98f" stroke="#7a5b2a" stroke-width="3"/><path d="M0 0L80 52L160 0" fill="none" stroke="#7a5b2a" stroke-width="3"/><circle cx="80" cy="52" r="18" fill="#a5232c"/><path d="M80 40v24M69 46l22 12M69 58l22-12" stroke="#f4b8b8" stroke-width="2"/></g>
+      ${[0, 1, 2].map((i) => `<circle cx="${40 + i * 34}" cy="466" r="13" fill="#2e9e6b" stroke="#145238" stroke-width="3"/>`).join("")}${[0, 1].map((i) => `<circle cx="${160 + i * 36}" cy="466" r="14" fill="#ff8c1a"/>`).join("")}${[0, 1].map((i) => `<path transform="translate(${50 + i * 40} 508)" d="M-14 10L0-14L14 10Z" fill="#d8262f"/>`).join("")}<text x="180" y="515" font-size="30">🍬🍬</text></g>
+    <g transform="translate(1010 40)"><circle r="78" fill="#e9e4da"/><circle r="52" fill="#fff"/><circle r="40" fill="#8a4b22"/></g>
+    <g transform="translate(60 48)">${[0, 60, 118].map((x) => `<circle cx="${x}" r="30" fill="#c98a45"/><circle cx="${x - 8}" cy="-6" r="4" fill="#fff"/><circle cx="${x + 9}" cy="7" r="4" fill="#fff"/>`).join("")}</g>
+    ${label(390, 718, "карта A3, клетка 3 см; фишки: кружки на монетах")}${label(880, 718, "карточка колокола, свеча, конверт, жетоны")}
+  </svg>`;
+}
+
+const rules = () => { view.innerHTML = `
+  <p><b>Цель:</b> не позже шестого удара занять все 4 выхода и поставить гнома под часы, за спиной пальто.</p>
+  <details open><summary>Один удар колокола</summary><ol><li>Ты открываешь карточку: видно, куда встанут патрули и куда посмотрят.</li><li>Она тратит 3 действия: шаг гнома или пятно краски.</li><li>Колокол. Патрули встают по карточке. Кто на свету, замечен.</li></ol></details>
+  <details><summary>Гномы</summary><ul>${C.gnomes.map((g) => `<li><b>${g.name}</b> (${g.start}). ${g.rule}</li>`).join("")}</ul></details>
+  <details><summary>Пятно краски и друзья</summary><p>Пятно (1 действие) кладётся на клетку гнома или соседнюю. Первый патруль, которому идти не дальше 2 клеток от пятна, остаётся на месте и ничего не видит. Пятен два на партию. Каждый друг это одно лишнее действие.</p></details>
+  <details><summary>Победа и проигрыш</summary><p>Победа: после 4–6 удара заняты все выходы и гном под часами. Второе замечание за партию это тревога. Шестой удар без победы: газета напечатана.</p></details>
+  <details><summary>Секрет: не показывать ей</summary><p>На 4-м ударе встают баррикады. Ты будто случайно говоришь про окно за часами и щеколду: из двери ратуши гном спускается под часы за 2 действия.</p></details>
+  <p><small>Подробные правила: docs/quest/game.md</small></p>`; };
+
+function draw() {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  if (tab !== "play") return tab === "table" ? table() : rules();
+  if (!document.getElementById("stage")) { hadWall = state.strike >= C.BARRICADE_AT; stage(); }
+  paint();
+}
+function act(a) { undo.push(state); state = C.apply(state, a); paint(); }
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button, [data-g], [data-cell]");
+  if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; return draw(); }
+  if (t.dataset.cell) {
+    const a = painting ? C.actions(state).find((x) => x.type === "paint" && x.to === t.dataset.cell) : C.moves(state, sel).find((m) => m.to === t.dataset.cell);
+    painting = false;
+    return a ? act(a) : paint();
+  }
+  if (t.dataset.g) { if (!demo) { sel = t.dataset.g; painting = false; paint(); } return; }
+  if (t.id === "strike") { state = C.strike(state); if (state.status === "play") state.ap = LEVELS[level].ap; undo = []; painting = false; paint(); }
+  if (t.id === "undo") { state = undo.pop(); paint(); }
+  if (t.id === "paint") { painting = !painting; paint(); }
+  if (t.id === "help") act({ type: "help", cost: -1 });
+  if (t.id === "latch") { state = { ...state, latch: true }; paint(); }
+  if (t.id === "again") { start(); paint(); }
+  if (t.id === "demo") { level = "normal"; start(); demo = { i: 0 }; step(); }
+  if (t.id === "next") step();
+  if (t.id === "stop") { demo = null; start(); paint(); }
+  if (t.id === "bribe") { const n = Number(prompt("Какой патруль купить? 1, 2 или 3")) - 1; if (n >= 0 && n < 3) act({ type: "bribe", patrol: n, cost: 0 }); }
+});
+document.addEventListener("change", (e) => { if (e.target.id === "level") { level = e.target.value; start(); paint(); } });
+start(); draw();
+</script>
+</body>
+</html>

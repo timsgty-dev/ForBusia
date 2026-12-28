@@ -1,3 +1,4 @@
+import { isUnderground } from "../../../lib/questCoup";
 import { useState } from "react";
 import { boss, meetingClose, meetings, staffTalk } from "../../../config/questHQ";
 import { chapterTitle } from "../../../config/questChapters";
@@ -35,7 +36,7 @@ export function Meeting({ chapter, staff, onDone, onClose }: Props) {
 
   const lines = [
     { who: "boss", text: script.open },
-    ...staff.map((id) => ({ who: id, text: staffTalk[id]?.meeting ?? "Мне нечего добавить." })),
+    ...staff.filter((id) => !isUnderground(id)).map((id) => ({ who: id, text: staffTalk[id]?.meeting ?? "Мне нечего добавить." })),
     { who: "nut", text: script.nut },
   ];
   const asking = step === lines.length;

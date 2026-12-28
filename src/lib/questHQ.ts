@@ -14,6 +14,7 @@ import { perkFrom } from "./gnomePerks";
 import { addPoints, foundGnomes, POINTS, writeFirst } from "./gnomeTrust";
 import { cafeClues } from "./questCafe";
 import { cinemaClues } from "./questCinema";
+import { coupClues, isUnderground } from "./questCoup";
 import { filmClues } from "./questFilm";
 import { boardItems, isMarketDone } from "./questMarket";
 import { paperClues } from "./questPaper";
@@ -36,6 +37,7 @@ export function allClues(): Evidence[] {
     ...tramClues(),
     ...yadvigaClues(),
     ...filmClues(),
+    ...coupClues(),
   ];
 }
 
@@ -74,7 +76,12 @@ export function syncHQ(): HQState {
   // who blocked her has left, with his unfinished clue
   const gone = new Set(hq.staff.filter((w) => readGnome(w.id).hearts <= 0).map((w) => w.id));
   hq.staff = hq.staff.filter((w) => !gone.has(w.id));
-  hq.jobs = hq.jobs.filter((job) => !gone.has(job.by));
+  hq.jobs = hq.jobs.filter((job) => !gone.has(job.by) && !isUnderground(job.by));
+  for (const worker of hq.staff) {
+    if (!isUnderground(worker.id)) continue;
+    worker.paidDay = today();
+    worker.since = now;
+  }
   const done = hq.jobs.filter((job) => job.until <= now);
   hq.jobs = hq.jobs.filter((job) => job.until > now);
   for (const job of done) {
@@ -242,6 +249,7 @@ export function giveTreat(id: string, treat: TreatId): string | null {
 export function cannotWork(hq: HQState, id: string): string | null {
   const worker = hq.staff.find((w) => w.id === id);
   if (!worker) return "не в штате";
+  if (isUnderground(id)) return "в бегах";
   if (dark(hq)) return "нет света";
   if (jobOf(hq, id)) return "занят";
   if (onStrike(worker.paidDay)) return "бастует: не плачено";

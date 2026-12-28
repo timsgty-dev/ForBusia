@@ -4,6 +4,10 @@ import type { ChapterBannerPlan } from "../config/chapterBanners";
 import { plannedEvents } from "../config/events";
 import type { PlannedEvent, ShownEvent } from "../config/events";
 import { byDate, toDateKey } from "./eventDates";
+import { readCoup } from "../storage/questCoup";
+import { readCafe } from "../storage/questCafe";
+import { readCinema } from "../storage/questCinema";
+import { readPaper } from "../storage/questPaper";
 import { answeredSurveyDays } from "../storage/surveyLocal";
 import { wallStringToUtcMs } from "../time/warsaw";
 
@@ -41,24 +45,38 @@ export function chapterEvent(plan: ChapterBannerPlan): ShownEvent | null {
   };
 }
 
-/** The nearest chapter: whole days, from the midnight a week before to the end of its day. */
-function nextChapter(nowMs: number): ShownEvent | undefined {
-  return chapterBanners
+/** She has hung its last clue. Chapter 4 ends here as far as she knows. */
+const finished = {
+  2: () => readPaper().pinned,
+  3: () => readCinema().pinned,
+  4: () => readCafe().pinned,
+  5: () => readCoup().pinned,
+};
+
+/**
+ * The chapter announced last, from the midnight a week before its day. It hangs
+ * until she finishes it or the next one is announced.
+ */
+function currentChapter(nowMs: number): ShownEvent | undefined {
+  const latest = chapterBanners
     .map(chapterEvent)
     .filter((event) => event !== null)
     .filter(({ date }) => {
       const midnight = wallStringToUtcMs(`${date}T00:00:00`, appConfig.timeZone);
-      const from = midnight - chapterBannerTexts.daysBefore * 86_400_000;
-      return nowMs >= from && nowMs < midnight + 86_400_000;
+      return nowMs >= midnight - chapterBannerTexts.daysBefore * 86_400_000;
     })
-    .sort(byDate)[0];
+    .sort(byDate)
+    .at(-1);
+  return latest && !finished[latest.newChapter!.chapter]() ? latest : undefined;
 }
 
 /** The leading event, then today's and future ones, nearest first; undated last. */
 export function upcomingEvents(nowMs: number): ShownEvent[] {
   const todayKey = toDateKey(nowMs);
   const answered = answeredSurveyDays();
-  const chapter = nextChapter(nowMs);
+  // a plan for this very day is news of its own: the chapter waits till tomorrow
+  const busy = plannedEvents.some((event) => event.date === todayKey);
+  const chapter = busy ? undefined : currentChapter(nowMs);
   const others = plannedEvents
     .filter((event) => !event.date || event.date >= todayKey)
     .filter((event) => !event.until || !hasCome(event.until, nowMs))

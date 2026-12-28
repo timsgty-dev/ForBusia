@@ -1,3 +1,4 @@
+import { RebelMark } from "./RebelMark";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { factions, hasNow, isBossKnown, isHere, knownIds, type FactionId, type Has, type Page, type Person } from "../../config/questFactions";
 import { readNotebook, writeNotebook } from "../../storage/questNotebook";
@@ -255,6 +256,7 @@ export function Factions({ tasks, card, onSeen }: Props) {
           }}
         />
       ) : null}
+      {faction.id === "gnomes" ? <RebelMark place="gnomes" /> : null}
     </div>
   );
 }

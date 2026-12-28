@@ -1,3 +1,6 @@
+import { coup } from "../../../config/questCoup";
+import { isUnderground } from "../../../lib/questCoup";
+import { MarkArt } from "../RebelMark";
 import { raidTexts } from "../../../config/questRaids";
 import { activeRaids } from "../../../lib/bureauRaids";
 import { readBureau } from "../../../storage/questBureau";
@@ -49,7 +52,7 @@ export function DeskSheet({ desk, hq, onChange, onArchive, onClose }: Common & {
   const [assembled, setAssembled] = useState(false);
 
   if (assembled) {
-    const helper = hq.staff[0];
+    const helper = hq.staff.find((w) => !isUnderground(w.id));
     return (
       <DeskAssembly
         desk={desk}
@@ -84,7 +87,7 @@ export function DeskSheet({ desk, hq, onChange, onArchive, onClose }: Common & {
           </span>
         </div>
         {list.map(({ gnome, hearts }) => {
-          const no = lacks(hq, hearts) || (activeRaids(readBureau()).some((raid) => raid.gnome === gnome.id) ? raidTexts.hurt.away : "");
+          const no = (isUnderground(gnome.id) ? coup.run.stamp.toLowerCase() : lacks(hq, hearts)) || (activeRaids(readBureau()).some((raid) => raid.gnome === gnome.id) ? raidTexts.hurt.away : "");
           return (
             <article key={gnome.id} className="hq-card">
               <Portrait color={gnome.color} emoji={gnome.emoji} />
@@ -122,6 +125,19 @@ export function DeskSheet({ desk, hq, onChange, onArchive, onClose }: Common & {
   }
 
   const gnome = gnomeById(worker.id)!;
+  if (isUnderground(worker.id)) {
+    return (
+      <Sheet title={gnome.name} sub="Работник штаба" art={<Portrait color={gnome.color} emoji={gnome.emoji} />} onClose={onClose}>
+        <div className="hq-status is-bad">
+          <b>{coup.run.title}</b>
+          <span>{coup.run.text}</span>
+        </div>
+        <svg className="cp-sign" viewBox="-30 -26 60 56" aria-hidden="true">
+          <MarkArt />
+        </svg>
+      </Sheet>
+    );
+  }
   const job = jobOf(hq, worker.id);
   const terms = termsFor(worker.id);
   const strike = onStrike(worker.paidDay);

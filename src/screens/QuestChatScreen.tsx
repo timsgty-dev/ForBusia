@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ChatAway } from "../components/quest/ChatAway";
+import { coup } from "../config/questCoup";
+import { isUnderground } from "../lib/questCoup";
 import { CaseSheet, DossierSheet, ForwardSheet } from "../components/quest/chat/ChatSheets";
 import { Figure, Head } from "../components/quest/chat/Figure";
 import { Stage } from "../components/quest/chat/Stage";
@@ -664,6 +666,10 @@ function Conversation({ id }: Props) {
         {pupil && !busy && isSulking(pupilState) ? (
           <p className="tg-note" role="status">
             {pupil.offendedNote}
+          </p>
+        ) : isUnderground(id) ? (
+          <p className="tg-note" role="status">
+            {coup.wanted}
           </p>
         ) : gnome && hearts <= 0 ? (
           <p className="tg-note" role="status">

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Военный совет</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #101830; color: #f6ecd6; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 10px; text-align: center; }
+  #say { min-height: 3.2em; font-size: 18px; font-weight: 600; display: grid; place-items: center; }
+  svg { display: block; width: 100%; height: auto; max-height: 68vh; border-radius: 18px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 9px 14px; margin: 4px; background: #2b3759; color: inherit; cursor: pointer; }
+  .main { background: #f3b94a; color: #2a1c05; font-weight: 800; font-size: 19px; }
+  button:disabled { opacity: .3; }
+  .g, .p { transition: transform .5s; cursor: pointer; }
+  .blink { animation: blink 1s ease-in-out infinite; cursor: pointer; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .hero { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; text-align: left; background: #1b2545; border: 3px solid transparent; border-radius: 14px; padding: 8px 10px; margin: 7px 0; cursor: pointer; }
+  .hero.on { border-color: #f3b94a; background: #2a345c; }
+  .hero i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 23px; }
+</style>
+</head>
+<body>
+<main><div id="say"></div><svg id="map" viewBox="50 50 800 830"></svg><div id="stats"></div><div id="bar"></div></main>
+<script src="game-simple.js"></script>
+<script>
+const G = window.Simple, P = G.points, $ = (id) => document.getElementById(id);
+const H = {
+  bard:     { name: "Бард", icon: "🎸", color: "#4f9a63", use: "Серенада", text: "Раз за партию: стражник заслушался и вместо своего кружка идёт назад." },
+  nav:      { name: "Навигатор", icon: "🧭", color: "#3f86ad", text: "Каждый ход: после его шага один сосед может бесплатно встать на его прежнее место." },
+  squire:   { name: "Оруженосец", icon: "⚔️", color: "#6d778f", text: "Щит: один раз за партию стражник шагает на него и не может поймать." },
+  rail:     { name: "Железнодорожник", icon: "🚂", color: "#9a6544", use: "Стрелка", text: "Раз за партию: за 1 шаг меняется местами с любым гномом." },
+  pilots:   { name: "Лётчики", icon: "✈️", color: "#4a76c0", use: "Перелёт", text: "Раз за партию: за 1 шаг летят в любой свободный кружок (кроме ★)." },
+  lifter:   { name: "Штангист", icon: "🏋️", color: "#7d5fae", text: "Стоя в воротах, непобедим: стражник не может его оттуда поймать." },
+  tooth:    { name: "Болизуб", icon: "🦷", color: "#3d9a8c", text: "Юркий: за 1 шаг проскакивает через занятый кружок, даже через стражника." },
+  banker:   { name: "Банкир", icon: "💼", color: "#7d4f9e", use: "Касса", text: "Раз за партию: +2 шага в этот ход." },
+};
+// По ту сторону баррикады: эти гномы в бунте, за них не играют.
+const REBELS = [["Радиоведущий", "🎙️"], ["Тренер", "⚽"], ["Художник", "🎨"], ["Поповициуш", "📍"]];
+let rebels = REBELS.slice(0, 2);
+let team = ["bard", "squire", "pilots", "lifter", "banker"], manual = false, S = null, past = [], sel = null, mode = null, demo = null, picking = true;
+
+/* ---------- рисунки ---------- */
+const at = (p) => `transform:translate(${P[p][0]}px,${P[p][1]}px)`;
+const figure = (color, coat, icon) => `<ellipse cy="16" rx="24" ry="8" fill="#0006"/><path d="M-19 18Q-21-12 0-16Q21-12 19 18Z" fill="${color}" stroke="#fff" stroke-width="3"/>
+  <circle cy="-18" r="12" fill="#f4c7a0"/><path d="M-12-17Q-11 6 0 8Q11 6 12-17Q0-8-12-17Z" fill="#fff"/><circle cx="-5" cy="-21" r="2" fill="#222"/><circle cx="5" cy="-21" r="2" fill="#222"/>
+  <path d="M-16-24L3-56L16-24Q0-30-16-24Z" fill="${coat || color}" stroke="#fff" stroke-width="3"/>${icon ? `<circle cx="24" cy="4" r="17" fill="#fff"/><text x="24" y="11" font-size="20" text-anchor="middle">${icon}</text>` : ""}`;
+function build(ids) {
+  const line = (a, b) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="#d9c7a0" stroke-width="16" stroke-linecap="round"/>`;
+  let s = `<rect x="50" y="50" width="800" height="830" fill="#3d4d78"/>` + G.streets.map(([a, b]) => line(a, b)).join("");
+  if (!manual) s += G.patrols.map((loop) => `<polygon points="${loop.map((p) => P[p].join(",")).join(" ")}" fill="none" stroke="#ff4b42" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>`).join("");
+  s += `<rect x="345" y="385" width="190" height="135" rx="8" fill="#a3513e" stroke="#40201a" stroke-width="5"/><path d="M345 385L440 320L535 385Z" fill="#6c2d22"/><circle cx="515" cy="450" r="17" fill="#fff4cf" stroke="#b88a1e" stroke-width="4"/><path d="M515 450v-10M515 450l8 4" stroke="#222" stroke-width="3"/><text x="430" y="460" fill="#ffe7b0" font-size="24" font-weight="700" text-anchor="middle">РАТУША</text>`;
+  s += Object.entries(P).map(([k, [x, y]]) => {
+    if (G.exits.includes(k)) return `<circle cx="${x}" cy="${y}" r="42" fill="#ffd45c" stroke="#8a6410" stroke-width="6"/><text x="${x}" y="${y + 66}" fill="#ffd45c" font-size="22" font-weight="800" text-anchor="middle">ВОРОТА</text>`;
+    if (k === G.CLOCK) return `<circle cx="${x}" cy="${y}" r="38" fill="#ffd45c" stroke="#fff" stroke-width="6"/><text x="${x}" y="${y + 14}" font-size="42" text-anchor="middle">★</text><text x="${x + 78}" y="${y + 8}" font-size="40">🧥</text>`;
+    if (k === G.DOOR) return `<circle cx="${x}" cy="${y}" r="30" fill="#e8d9b5"/><text x="${x}" y="${y + 56}" fill="#fff" font-size="19" text-anchor="middle">дверь</text>`;
+    return `<circle cx="${x}" cy="${y}" r="24" fill="#e8d9b5"/>`;
+  }).join("");
+  s += `<g id="marks"></g>` + ids.map((id) => `<g class="g" data-g="${id}" id="g-${id}">${figure(H[id].color, null, H[id].icon)}</g>`).join("")
+    + [0, 1].map((i) => `<g class="p" data-p="${i}" id="p${i}">${figure("#c4222c", "#111", rebels[i][1])}<text y="42" font-size="19" font-weight="800" text-anchor="middle" fill="#fff" stroke="#7a0f14" stroke-width="5" paint-order="stroke">${rebels[i][0]}</text></g>`).join("") + `<g id="hits"></g>`;
+  $("map").innerHTML = s;
+}
+const ring = (p, color, r = 50, extra = "") => `<circle ${extra} cx="${P[p][0]}" cy="${P[p][1]}" r="${r}" fill="${color}55" stroke="${color}" stroke-width="7"/>`;
+function place(pos, guards) {
+  Object.entries(pos).forEach(([id, p]) => ($("g-" + id).style.cssText = at(p)));
+  [0, 1].forEach((i) => { const el = $("p" + i); el.style.display = guards[i] ? "" : "none"; if (guards[i]) el.style.cssText = at(guards[i]); });
+}
+
+/* ---------- партия ---------- */
+function start() {
+  const pos = Object.fromEntries(team.map((id, i) => [id, G.starts[i]]));
+  const guards = G.patrols.map((loop) => ({ i: 0, at: loop[0], prev: loop.at(-1), next: manual ? null : loop[1] }));
+  rebels = [...REBELS].sort(() => Math.random() - 0.5).slice(0, 2);
+  S = { pos, guards, turn: 1, steps: G.STEPS, used: {}, follow: null, latch: false, over: "" };
+  picking = false; demo = null; past = []; sel = null; mode = null; build(team); paint();
+}
+const choosing = () => (manual ? S.guards.findIndex((g) => g.next === null) : -1);
+const occupant = (p) => Object.keys(S.pos).find((id) => S.pos[id] === p);
+const guarded = (p) => S.guards.some((g) => g.at === p);
+const free = (p) => !occupant(p) && !guarded(p);
+const streetsFrom = (p) => G.near(p, S.latch);
+const cost = (id, to) => (id !== "nav" && S.follow === to && streetsFrom(S.pos[id]).includes(to) ? 0 : 1);
+function options(id) {
+  const from = S.pos[id];
+  if (mode === "rail") return S.steps ? Object.values(S.pos).filter((p) => p !== from && p !== G.CLOCK) : [];
+  if (mode === "pilots") return S.steps ? Object.keys(P).filter((p) => p !== G.CLOCK && free(p)) : [];
+  const out = new Set(streetsFrom(from).filter(free));
+  if (id === "tooth") for (const p of streetsFrom(from).filter((p) => !free(p))) streetsFrom(p).filter(free).forEach((q) => out.add(q));
+  return [...out].filter((p) => S.steps >= cost(id, p));
+}
+function guardOptions(i) {
+  const g = S.guards[i];
+  return G.near(g.at, false).filter((p) => p !== g.prev && p !== G.CLOCK && !S.guards.some((o, k) => k !== i && (o.next === p || o.at === p)));
+}
+const snap = () => past.push(JSON.stringify(S));
+function walk(to) {
+  snap();
+  const id = sel, from = S.pos[id];
+  if (mode === "rail") { const other = occupant(to); S.pos[other] = from; S.steps--; S.used.rail = true; }
+  else if (mode === "pilots") { S.steps--; S.used.pilots = true; }
+  else { const c = cost(id, to); S.steps -= c; if (!c) S.follow = null; else if (id === "nav" && !S.used.follow) { S.follow = from; S.used.follow = true; } }
+  S.pos[id] = to; mode = null;
+}
+function bell() {
+  const notes = [];
+  S.guards.forEach((g) => {
+    const id = occupant(g.next);
+    if (id && g.next !== g.at) {
+      if (id === "lifter" && G.exits.includes(g.next)) { g.next = g.at; notes.push("Штангиста не сдвинуть!"); }
+      else if (id === "squire" && !S.used.squire) { g.next = g.at; S.used.squire = true; notes.push("Щит Оруженосца!"); }
+      else S.over = "lose";
+    }
+  });
+  S.guards.forEach((g, k) => {
+    if (g.next !== g.at) { const loop = G.patrols[k]; g.i = (g.i + (g.next === loop[(g.i + 1) % loop.length] ? 1 : loop.length - 1)) % loop.length; g.prev = g.at; g.at = g.next; }
+  });
+  if (!S.over) {
+    if (G.won(Object.values(S.pos))) S.over = "win";
+    else if (S.turn === G.TURNS) S.over = "late";
+    else { S.turn++; S.steps = G.STEPS; S.follow = null; S.used.follow = false; S.guards.forEach((g, k) => (g.next = manual ? null : G.patrols[k][(g.i + 1) % G.patrols[k].length])); }
+  }
+  S.note = notes.join(" "); past = []; sel = null; mode = null;
+}
+
+const SAY = { win: "🎉 «Сейчас!» Самозванец пойман!", lose: "🚨 Стражник поймал гнома.", late: "📰 Ходы кончились, газета напечатана." };
+function paint() {
+  place(S.pos, S.guards.map((g) => g.at));
+  const g = choosing();
+  let marks = S.latch ? `<line x1="${P.D[0]}" y1="${P.D[1]}" x2="${P.X[0]}" y2="${P.X[1]}" stroke="#fff3a8" stroke-width="9" stroke-dasharray="16 12"/>` : "";
+  if (!S.over) marks += S.guards.map((q) => (q.next ? ring(q.next, "#ff3b30", 50, `class="blink"`) : "")).join("");
+  if (sel) marks += ring(S.pos[sel], "#ffffff", 46);
+  $("marks").innerHTML = marks;
+  const list = S.over ? [] : g >= 0 ? guardOptions(g) : mode === "bard" || mode === "paint" ? S.guards.map((q) => q.at) : sel ? options(sel) : [];
+  $("hits").innerHTML = list.map((p) => ring(p, g >= 0 ? "#ff3b30" : "#4ee39a", 44, `class="blink" data-to="${p}"`)).join("") + (g >= 0 ? ring(S.guards[g].at, "#ffffff", 52) : "");
+  const h = sel && H[sel];
+  $("say").innerHTML = S.over ? SAY[S.over] : g >= 0 ? "Игрок за стражников: куда шагнёт выделенный стражник? Нажми красный кружок."
+    : mode === "bard" || mode === "paint" ? "Нажми на стражника (зелёный кружок)." : h ? `<span>${h.icon} ${h.name}. <small>${h.text}</small></span>` : S.note || "Нажми на своего гнома.";
+  $("stats").textContent = `Ход ${S.turn} из ${G.TURNS} · шаги ${"👣".repeat(S.steps) || "нет"}`;
+  const playing = !S.over && g < 0;
+  $("bar").innerHTML = `<button class="main" id="bell" ${playing ? "" : "disabled"}>🔔 Колокол</button>
+    ${h && h.use ? `<button id="use" ${playing && !S.used[sel] ? "" : "disabled"}>✨ ${h.use}</button>` : ""}
+    <button id="paintspot" ${playing && !S.used.paint ? "" : "disabled"}>🎨 Пятно краски</button>
+    <button id="undo" ${past.length && !S.over ? "" : "disabled"}>↩ Назад</button>
+    <button id="latch" ${S.latch ? "disabled" : ""}>🪟 Окно за часами</button>
+    <button id="again">Заново</button><button id="menu">Команда</button>`;
+}
+
+/* ---------- выбор команды ---------- */
+function menu() {
+  picking = true; demo = null;
+  $("map").style.display = "none"; $("stats").textContent = "";
+  $("say").textContent = `Выбери пятерых (${team.length}/5). «Показать» объяснит способность на карте.`;
+  const card = (id, name, icon, color, text, on) => `<div class="hero ${on ? "on" : ""}" ${H[id] ? `data-hero="${id}"` : ""}><i style="background:${color}">${icon}</i><span><b>${name}</b><br><small>${text}</small></span><button data-demo="${id}">Показать</button></div>`;
+  $("bar").innerHTML = `<p>За ход 3 шага по дорожкам. Колокол: стражники шагают в красные кружки. За ${G.TURNS} ходов займи четверо ворот и ★.</p><p>🧱 По ту сторону баррикады: ${REBELS.map((r) => r[1] + " " + r[0]).join(", ")}. Двое из них выходят стражниками.</p>` + Object.entries(H).map(([id, h]) => card(id, h.name, h.icon, h.color, h.text, team.includes(id))).join("")
+    + card("paint", "Пятно краски", "🎨", "#d97316", "Для всех, раз за партию: стражник остаётся замазывать и никуда не идёт.", false)
+    + card("guards", "Играть за стражников", "🚨", "#c4222c", `Второй игрок сам решает, куда они шагнут. Сейчас: <b>${manual ? "включено" : "выключено"}</b>.`, manual)
+    + `<button id="mode">${manual ? "Стражники ходят сами" : "Я играю за стражников"}</button><button class="main" id="play" ${team.length === 5 ? "" : "disabled"}>Играть</button>`;
+}
+
+/* ---------- показ способностей: кадры [слова, гномы, стражники, красный кружок] ---------- */
+const DEMOS = {
+  bard: [["Стражник собирается шагнуть на Барда (красный кружок).", { bard: "N" }, ["b"], "N"], ["🎸 Серенада! Он разворачивается и идёт назад.", { bard: "N" }, ["b"], "q"], ["Колокол. Бард цел.", { bard: "N" }, ["q"]]],
+  nav: [["Навигатор и Бард стоят рядом. У тебя 3 шага.", { nav: "h", bard: "l" }, []], ["Навигатор шагнул вверх: потрачен 1 шаг.", { nav: "W", bard: "l" }, []], ["Бард встаёт на его прежнее место бесплатно. Два гнома прошли за 1 шаг.", { nav: "W", bard: "h" }, []]],
+  squire: [["Стражник метит в Оруженосца.", { squire: "N" }, ["b"], "N"], ["Колокол. ⚔️ Щит: стражник упёрся и остался на месте. Щит потрачен.", { squire: "N" }, ["b"]]],
+  rail: [["Железнодорожник далеко от нужного места, а Бард там, где он не нужен.", { rail: "m", bard: "b" }, []], ["🚂 Стрелка: за 1 шаг они поменялись местами.", { rail: "b", bard: "m" }, []]],
+  pilots: [["Лётчики внизу, а пустые ворота наверху.", { pilots: "l" }, []], ["✈️ Перелёт: 1 шаг вместо шести.", { pilots: "N" }, []]],
+  lifter: [["Штангист держит ворота. Стражник идёт прямо на него.", { lifter: "N" }, ["b"], "N"], ["Колокол. Не сдвинуть! Так будет каждый раз, пока он в воротах.", { lifter: "N" }, ["b"]]],
+  tooth: [["Дорогу Болизубу перекрыл стражник.", { tooth: "a" }, ["b"]], ["🦷 Юркнул прямо у него между ног: 1 шаг, два кружка.", { tooth: "N" }, ["b"]]],
+  banker: [["До победы не хватает шагов.", { banker: "f" }, []], ["💼 Касса: было 3 шага, стало 5.", { banker: "f" }, []], ["И Банкир успевает до ворот.", { banker: "W" }, []]],
+  paint: [["Стражник метит в гнома, а убежать нечем.", { bard: "N" }, ["b"], "N"], ["🎨 Пятно краски: стражник обязан его замазать и остаётся на месте.", { bard: "N" }, ["b"], null, "b"], ["Колокол. Гном цел. Пятно одно на всю партию.", { bard: "N" }, ["b"]]],
+  guards: [["Игрок за стражников ходит первым: выбирает соседний кружок. Назад тем же ходом нельзя.", { bard: "f" }, ["b"]], ["Он метит в ворота, чтобы их не заняли.", { bard: "f" }, ["b"], "N"], ["Гномы ходят вторыми и видят красный кружок: в эти ворота сейчас нельзя.", { bard: "a" }, ["b"], "N"], ["Колокол. Стражник встал в воротах и на следующем ходу обязан уйти.", { bard: "a" }, ["N"]]],
+};
+function show() {
+  const [words, pos, guards, red, spot] = DEMOS[demo.id][demo.i];
+  place(pos, guards);
+  $("marks").innerHTML = (red ? ring(red, "#ff3b30", 50, `class="blink"`) : "") + (spot ? `<text x="${P[spot][0]}" y="${P[spot][1] + 30}" font-size="90" text-anchor="middle">🎨</text>` : "");
+  $("hits").innerHTML = ""; $("say").textContent = words;
+  $("stats").textContent = `Пример ${demo.i + 1} из ${DEMOS[demo.id].length}`;
+  $("bar").innerHTML = `${demo.i + 1 < DEMOS[demo.id].length ? `<button class="main" id="next">Дальше ▶</button>` : `<button class="main" id="next">Сначала ↻</button>`}<button id="menu">Закрыть</button>`;
+}
+function openDemo(id) {
+  demo = { id, i: 0 }; picking = false;
+  $("map").style.display = "";
+  const keep = manual; manual = id === "guards";
+  build(Object.keys(DEMOS[id][0][1])); manual = keep; show();
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-demo], [data-to], [data-hero], [data-g], button");
+  if (!t) return;
+  if (t.dataset.demo) return openDemo(t.dataset.demo);
+  if (t.id === "menu") return menu();
+  if (t.id === "next") { demo.i = (demo.i + 1) % DEMOS[demo.id].length; return show(); }
+  if (picking) {
+    const id = t.dataset.hero;
+    if (id) team = team.includes(id) ? team.filter((x) => x !== id) : team.length < 5 ? [...team, id] : team;
+    if (t.id === "mode") manual = !manual;
+    if (t.id === "play") { $("map").style.display = ""; return start(); }
+    const y = scrollY; menu(); return scrollTo(0, y);
+  }
+  if (demo) return;
+  if (t.dataset.to) {
+    const g = choosing(), p = t.dataset.to;
+    if (g >= 0) { S.guards[g].next = p; S.note = ""; }
+    else if (mode === "bard" || mode === "paint") {
+      snap();
+      const q = S.guards.find((q) => q.at === p);
+      q.next = mode === "bard" ? q.prev : q.at; S.used[mode] = true; mode = null;
+    } else walk(p);
+  } else if (t.dataset.g) { if (choosing() < 0) { sel = t.dataset.g; mode = null; } }
+  else if (t.id === "use") {
+    if (sel === "banker") { snap(); S.steps += 2; S.used.banker = true; } else mode = mode === sel ? null : sel;
+  }
+  else if (t.id === "paintspot") mode = mode === "paint" ? null : "paint";
+  else if (t.id === "bell") bell();
+  else if (t.id === "undo") S = JSON.parse(past.pop());
+  else if (t.id === "latch") S.latch = true;
+  else if (t.id === "again") return start();
+  paint();
+});
+menu();
+</script>
+</body>
+</html>

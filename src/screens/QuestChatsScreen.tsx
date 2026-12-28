@@ -1,3 +1,4 @@
+import { RebelMark } from "../components/quest/RebelMark";
 import { useMemo, useState } from "react";
 import { CaseSheet } from "../components/quest/chat/ChatSheets";
 import { Head } from "../components/quest/chat/Figure";
@@ -221,6 +222,7 @@ export function QuestChatsScreen() {
         ) : (
           <House neighbours={neighbours} bird={touring ? undefined : bird} />
         )}
+        {touring || q ? null : <RebelMark place="chats" />}
       </div>
 
       {sheet === "pocket" ? <PocketSheet contacts={contacts} title={radioTexts.title} onClose={closeSheet} /> : null}

@@ -1,3 +1,4 @@
+import { RebelMark } from "../components/quest/RebelMark";
 import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GnomeMeeting } from "../components/quest/GnomeMeeting";
 import { OreshekGuide } from "../components/quest/Oreshek";
@@ -401,6 +402,9 @@ export function QuestMapScreen({ focusId }: Props) {
                     </text>
                   ) : null,
                 )}
+                {lands.filter((land) => land.id === "old").map((land) => (
+                  <RebelMark key={land.id} place="map" at={`translate(${sx(land.x) + 34} ${sy(land.y) + 22}) scale(.7)`} />
+                ))}
                 {/* over all the drawings: a house never hides a name */}
                 <g className="ct-names" aria-hidden="true">
                   {spots.filter(isSeen).map((spot) => (

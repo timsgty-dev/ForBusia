@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { helperConfig as t } from "../../config/questHelper";
 import { navigate } from "../../hooks/useRoute";
 import { chapterCall } from "../../lib/questCafe";
+import { hiddenAt } from "../../lib/questCoup";
 import { formatLeft, type PointStatus } from "../../lib/questStatus";
 import { OreshekSprite } from "./OreshekSprite";
 import "../../styles/quest-helper.css";
@@ -186,7 +187,8 @@ export function OreshekGuide({ statuses, onShow }: GuideProps) {
   const onMap = onShow !== undefined;
 
   useEffect(() => {
-    if (!onMap || greeted) return;
+    // while a hidden sign waits on the map, he keeps quiet: his words would lie over it
+    if (!onMap || greeted || hiddenAt("map")) return;
     const show = window.setTimeout(() => {
       greeted = true;
       setLine(0);

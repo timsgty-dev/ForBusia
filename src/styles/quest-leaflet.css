@@ -1,0 +1,22 @@
+/* «Листовка под дверью»: the torn sheet, the true map and the candle. */
+.lf { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.lf-torn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(312px, 100%); transition: gap 0.5s; }
+.lf-torn button { padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; }
+.lf-torn button[aria-pressed="true"] { outline: 3px solid #ffd35a; scale: 1.05; z-index: 1; }
+.lf-torn button:disabled { cursor: default; }
+.lf-torn svg { width: 100%; }
+.lf-torn.is-done { gap: 0; }
+.lf-map { width: min(320px, 100%); border-radius: 10px; touch-action: none; user-select: none; }
+.lf-head { fill: #3a2a1d; font: 800 17px Georgia, serif; }
+.lf-big { fill: #fff6e6; font: 800 22px Georgia, serif; }
+.lf-small { fill: #6b5238; font: 700 13px Georgia, serif; }
+.lf-name { fill: #3a2a1d; font: 700 14px Georgia, serif; }
+.lf-ink { fill: #3d2008; font: italic 700 22px Georgia, serif; }
+.lf-size { display: grid; gap: 4px; justify-items: center; width: 100%; }
+.lf-size input { width: 100%; min-height: 36px; accent-color: #d8222c; }
+.lf-says { width: 100%; margin: 0; padding: 10px 12px; border-radius: 10px; background: #2b2012; color: #f6e8c6; font: 400 1.05rem/1.35 "Yeseva One", Georgia, serif; }
+.lf-flame { animation: lf-flicker 0.18s ease-in-out infinite alternate; }
+.lf-plane { width: 180px; animation: lf-fly 2.4s ease-in forwards; }
+@keyframes lf-flicker { to { scale: 0.92 1.08; } }
+@keyframes lf-fly { from { translate: -90px 40px; rotate: -8deg; } to { translate: 160px -90px; rotate: 6deg; } }
+@media (prefers-reduced-motion: reduce) { .lf-flame, .lf-plane { animation: none; } }

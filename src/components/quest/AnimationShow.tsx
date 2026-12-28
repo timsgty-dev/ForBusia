@@ -29,9 +29,10 @@ import { DeskAssembly } from "./hq/DeskAssembly";
 import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
-import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, ScenaristFilm, SiegeFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, RiotFilm, ScenaristFilm, SiegeFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
 import { FactionMove } from "./FactionMove";
 import { PotionScene } from "./chat/Potion";
+import { PapaTalkShow } from "./PapaTalk";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
@@ -159,6 +160,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <BureauFinalFilm part={2} onFinish={onDone} onClose={onDone} />;
     case "siegeFilm":
       return <SiegeFilm ready onDone={onDone} />;
+    case "riotFilm":
+      return <RiotFilm ready onDone={onDone} />;
+    case "papaTalk":
+      return <PapaTalkShow onDone={onDone} />;
     case "gnomesFilm":
       return <Gnomes onDone={onDone} />;
     case "tramFilm":

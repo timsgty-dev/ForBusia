@@ -8,6 +8,8 @@ import { asAdContact } from "./adContacts";
 import { adHearts } from "./adTalk";
 import { hasNews } from "./gnomeTrust";
 import { caseAsk, kindOf, statusOf } from "./questDialog";
+import { coup } from "../config/questCoup";
+import { isUnderground } from "./questCoup";
 import { cannotTell, isRadio, openQuestion } from "./questRadio";
 import { readPupil } from "../storage/questPupils";
 
@@ -34,18 +36,19 @@ export function neighbour(contact: ChatContact, all: ChatContact[]): Neighbour {
   const history = readChat(contact.id);
   const kind = kindOf(contact.id);
   const ad = asAdContact(contact.id);
-  const status = statusOf(contact);
+  const underground = isUnderground(contact.id);
+  const status = underground ? coup.wanted : statusOf(contact);
   const hearts = ad ? adHearts(ad.talk, history) : kind === "pupil" ? readPupil(contact.id).hearts : contact.hearts;
   const blocked = kind === "gnome" && readGnome(contact.id).hearts <= 0;
   return {
     contact,
     last: history.at(-1) ?? null,
     isNew: hasNews(contact.id),
-    wants: !blocked && listens(contact.id),
-    suspect: !blocked && Boolean(caseAsk(all, contact.id)),
+    wants: !blocked && !underground && listens(contact.id),
+    suspect: !blocked && !underground && Boolean(caseAsk(all, contact.id)),
     hearts,
     asleep: /^спит/.test(status),
-    shut: blocked ? "blocked" : awayUntil(history) > Date.now() ? "away" : null,
+    shut: blocked || underground ? "blocked" : awayUntil(history) > Date.now() ? "away" : null,
     status,
   };
 }

@@ -143,3 +143,16 @@ export function BureauFilm(props: ComponentProps<typeof Bureau>) {
     </Suspense>
   );
 }
+
+const loadRiot = () => import("./RiotFilm");
+/** The code, the song and the things, while the film still waits for a touch. */
+export const preloadRiotFilm = ahead(() => loadRiot().then((m) => m.prepareRiotFilm()));
+const Riot = lazy(() => loadRiot().then((m) => ({ default: m.RiotFilm })));
+
+export function RiotFilm(props: ComponentProps<typeof Riot>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Riot {...props} />
+    </Suspense>
+  );
+}

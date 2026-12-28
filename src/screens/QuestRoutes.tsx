@@ -11,6 +11,7 @@ import { QuestBureauScreen } from "./QuestBureauScreen";
 import { QuestBureauWelcomeScreen } from "./QuestBureauWelcomeScreen";
 import { QuestCafeScreen } from "./QuestCafeScreen";
 import { QuestCinemaScreen } from "./QuestCinemaScreen";
+import { QuestCoupScreen } from "./QuestCoupScreen";
 import { QuestFilmScreen } from "./QuestFilmScreen";
 import { QuestIdeasScreen } from "./QuestIdeasScreen";
 import { QuestIntroScreen } from "./QuestIntroScreen";
@@ -62,6 +63,8 @@ export function QuestRoutes({ route }: { route: Route }) {
       return <QuestCafeScreen />;
     case "questSiege":
       return <QuestSiegeScreen />;
+    case "questCoup":
+      return <QuestCoupScreen />;
     case "questBureau":
       return <QuestBureauScreen key={route.id} id={route.id} />;
     case "questBureauWelcome":

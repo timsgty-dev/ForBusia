@@ -1,0 +1,26 @@
+/* «Пиратский эфир»: the receiver, the reel and the air. */
+.pr { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.pr-box { width: min(240px, 100%); }
+.pr-says { width: 100%; min-height: 3.2em; margin: 0; padding: 10px 12px; border-radius: 10px; background: #10241a; color: #b8f5cf; font: 400 1.05rem/1.35 "Yeseva One", Georgia, serif; }
+.pr-says.is-behind { background: #241c10; color: #f3d9a4; font-style: italic; }
+.pr-knobs { display: flex; gap: 56px; }
+.pr-knob { display: grid; justify-items: center; gap: 6px; cursor: grab; touch-action: none; user-select: none; }
+.pr-knob i { position: relative; width: 84px; height: 84px; border: 9px solid #2a1a10; border-radius: 50%; background: repeating-conic-gradient(#d9a950 0 12deg, #b8862f 12deg 24deg); }
+.pr-knob i::after { content: ""; position: absolute; top: 4px; left: calc(50% - 3px); width: 6px; height: 24px; border-radius: 3px; background: #2a1a10; }
+.pr-reel { width: min(230px, 70vw); cursor: grab; touch-action: none; user-select: none; }
+.pr-reel svg { display: block; width: 100%; }
+.pr-reel g { transform-origin: 0 0; }
+.pr-knob:focus-visible, .pr-reel:focus-visible { outline: 2px solid #ffd27a; outline-offset: 4px; border-radius: 50%; }
+.pr-strip { position: relative; display: flex; align-items: center; gap: 2px; width: 100%; height: 44px; padding: 0 4px; border-radius: 8px; background: #10241a; }
+.pr-strip i { flex: 1; border-radius: 2px; background: #4be08a; }
+.pr-strip i.is-odd { background: #b08cff; }
+.pr-strip b { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; background: #ff4b55; }
+.pr-lever { min-height: 44px; padding: 8px 18px; border: 2px solid #d9a950; border-radius: 22px; background: #2a1a10; color: #ffe9c6; font: inherit; cursor: pointer; }
+.pr-lever[aria-pressed="true"] { background: #d9a950; color: #2a1a10; }
+.pr-live { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.pr-live i { width: 54px; height: 54px; border-radius: 50%; background: #d8222c; animation: pr-rec 1s ease-in-out infinite alternate; }
+.pr.is-cut { place-content: center; min-height: 320px; border-radius: 14px; background: repeating-linear-gradient(0deg, #111 0 3px, #2b2b2b 3px 5px); animation: pr-static 0.14s steps(3) infinite; }
+.pr-shout { margin: 0; padding: 14px; background: #000; color: #fff; font: 400 1.6rem/1.25 "Yeseva One", Georgia, serif; }
+@keyframes pr-rec { to { opacity: 0.35; scale: 0.85; } }
+@keyframes pr-static { to { background-position: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { .pr-live i, .pr.is-cut { animation: none; } }
