@@ -1,3 +1,4 @@
+import { isUnderground } from "./questCoup";
 import { chatContacts, type ChatContact } from "../config/questChat";
 import { gnomeContacts, type GnomeContact } from "../config/questGnomes";
 import { askChief, askDay, askJoin, askTreat, askWork, chiefAnswer, hqAnswers, tastes } from "../config/questGnomeDays";
@@ -24,8 +25,9 @@ export function openContacts(): ChatContact[] {
     ...adContacts().map(({ contact }) => contact),
     ...foundGnomes().map((g) => ({ ...g, hearts: readGnome(g.id).hearts })),
   ];
-  deliverLife(contacts);
-  deliverRadio(contacts);
+  const around = contacts.filter((c) => !isUnderground(c.id));
+  deliverLife(around);
+  deliverRadio(around);
   deliverStaffTalk();
   return contacts;
 }

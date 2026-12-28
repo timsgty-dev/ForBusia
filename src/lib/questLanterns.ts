@@ -1,3 +1,4 @@
+import { isUnderground } from "./questCoup";
 import { lanternGifts, lanternRules, lanternTasks, type LanternTask } from "../config/questLanterns";
 import { readGnome } from "../storage/questGnomes";
 import { perkFrom } from "./gnomePerks";
@@ -93,7 +94,7 @@ export function light(id: string): Lit {
   });
   // the gnome who asked for the deed remembers it
   const { gnome, lit } = taskById(id);
-  if (earned && foundGnomes().some((g) => g.id === gnome && g.fixedHearts === undefined) && readGnome(gnome).hearts > 0) {
+  if (earned && !isUnderground(gnome) && foundGnomes().some((g) => g.id === gnome && g.fixedHearts === undefined) && readGnome(gnome).hearts > 0) {
     writeFirst(gnome, [lit, ...addPoints(gnome, POINTS.lantern, "lantern")]);
   }
   return { lanterns, earned, full, gift };

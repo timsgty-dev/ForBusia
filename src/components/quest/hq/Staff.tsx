@@ -225,10 +225,10 @@ export function BossSheet({ hq, onChange, onArchive, onClose, onMeeting }: Commo
             <b>🗺️ Искать на карте</b>
             <small>центр</small>
           </a>
-        ) : hq.staff.length ? (
-          <a className="hq-row" href={hrefFor({ name: "questChat", id: hq.staff[0].id })}>
+        ) : hq.staff.some((w) => !isUnderground(w.id)) ? (
+          <a className="hq-row" href={hrefFor({ name: "questChat", id: hq.staff.find((w) => !isUnderground(w.id))!.id })}>
             <b>💬 Спросить в чате</b>
-            <small>{gnomeById(hq.staff[0].id)?.name}</small>
+            <small>{gnomeById(hq.staff.find((w) => !isUnderground(w.id))!.id)?.name}</small>
           </a>
         ) : null}
       </Sheet>

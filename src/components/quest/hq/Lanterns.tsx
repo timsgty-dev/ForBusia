@@ -1,3 +1,5 @@
+import { coup } from "../../../config/questCoup";
+import { isUnderground } from "../../../lib/questCoup";
 import { useRef, useState } from "react";
 import { coins } from "../../../config/questHQ";
 import { gnomeContacts, gnomeFriends } from "../../../config/questGnomes";
@@ -51,7 +53,7 @@ export function Lanterns({ onChange, onClose }: { onChange: () => void; onClose:
   const done = (task: LanternTask) => {
     const next = light(task.id);
     setLanterns(next.lanterns);
-    setSaid(met.has(task.gnome) ? `${gnomeOf(task).name}: ${task.lit} +${coins(next.earned)}` : `Фонарь горит. +${coins(next.earned)}`);
+    setSaid(met.has(task.gnome) && !isUnderground(task.gnome) ? `${gnomeOf(task).name}: ${task.lit} +${coins(next.earned)}` : `Фонарь горит. +${coins(next.earned)}`);
     if (next.full) {
       sfxSuccess();
       setResult(next);
@@ -128,7 +130,9 @@ export function Lanterns({ onChange, onClose }: { onChange: () => void; onClose:
               <div>
                 <b>{task.title}</b>
                 <small>
-                  {met.has(task.gnome) ? (
+                  {isUnderground(task.gnome) ? (
+                    <em className="ln-unknown">{gnomeOf(task).name} {coup.run.lantern}</em>
+                  ) : met.has(task.gnome) ? (
                     <>
                       <em style={{ color: gnome.color }}>{gnome.name}.</em> {lit ? task.lit : task.ask}
                     </>

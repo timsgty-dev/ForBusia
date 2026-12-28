@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Военный совет: вечер</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #101830; color: #f6ecd6; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 10px; text-align: center; }
+  #say { min-height: 3.2em; font-size: 17px; font-weight: 600; display: grid; place-items: center; }
+  svg { display: block; width: 100%; height: auto; max-height: 68vh; border-radius: 18px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 9px 14px; margin: 4px; background: #2b3759; color: inherit; cursor: pointer; }
+  .main { background: #f3b94a; color: #2a1c05; font-weight: 800; font-size: 19px; }
+  button:disabled { opacity: .3; }
+  .g, .p { transition: transform .45s; cursor: pointer; }
+  .blink { animation: blink 1s ease-in-out infinite; cursor: pointer; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .card { text-align: left; background: #1b2545; border: 3px solid transparent; border-radius: 14px; padding: 9px 12px; margin: 7px 0; }
+  .card.on { border-color: #f3b94a; background: #2a345c; }
+  .card[data-hero] { cursor: pointer; }
+</style>
+</head>
+<body>
+<main><div id="say"></div><svg id="map" viewBox="40 40 820 850"></svg><div id="stats"></div><div id="bar"></div></main>
+<script src="game-night.js"></script>
+<script>
+const N = window.Night, $ = (id) => document.getElementById(id), SAVE = "voennyi-sovet-vecher-2";
+// Уровни отобраны scripts/tune-night-game.mjs из тысяч вариантов. limit: лучший найденный перебором путь и запас в 1-2 колокола.
+const ACTS = [
+  { title: "Партия 1. Три пуговицы", goal: "Подбери три пуговицы и отнеси каждую к люку. Несёт тот гном, что поднял.", limit: 11,
+    level: {kind: "buttons",cut: ["4-10","10-16","16-22","2-8","31-32","32-33","28-34","34-35","22-23","16-22"],gnomes: [24,35,0,26,34],guards: [13,9,4],items: [25,18,8],home: 5} },
+  { title: "Партия 2. Набор газеты", goal: "Унесите набор фальшивой газеты в фонтан. Он тяжёлый: несущий делает 1 шаг за ход, но может передать соседу за 1 шаг.", limit: 10,
+    level: {kind: "paper",cut: ["34-35","3-4","17-23","25-31","6-7","2-8","25-31","11-17"],gnomes: [27,35,1,28,25],guards: [4,12,9],paper: 18,target: 11} },
+  { title: "Партия 3. Пальто", goal: "Разом займите четверо ворот и звезду ★ за спиной самозванца.", limit: 14,
+    level: {kind: "gates",cut: ["1-7","34-35","2-8","24-25","24-25","28-34","4-10","12-13","34-35"],gnomes: [29,30,27,35,13],guards: [0,5,9]} },
+];
+const H = {
+  bard: ["Бард", "🎸", "#4f9a63", "Серенада: стражники не дальше 3 шагов от него в этот колокол стоят."],
+  nav: ["Навигатор", "🧭", "#3f86ad", "Караван (3 раза): после его шага сосед бесплатно встаёт на его место."],
+  squire: ["Оруженосец", "⚔️", "#6d778f", "Щит: один раз стражник доходит до него и не может поймать."],
+  rail: ["Железнодорожник", "🚂", "#9a6544", "Стрелка: за 1 шаг меняется местами с любым гномом."],
+  pilots: ["Лётчики", "✈️", "#4a76c0", "Перелёт: за 1 шаг в любой свободный кружок, кроме ★."],
+  lifter: ["Штангист", "🏋️", "#7d5fae", "Толчок: отшвыривает соседнего стражника на кружок дальше."],
+  tooth: ["Болизуб", "🦷", "#3d9a8c", "Юркий (всегда): за 1 шаг проскакивает через занятый кружок."],
+  banker: ["Банкир", "💼", "#a05ea8", "Касса: +2 шага в этот ход."],
+};
+const REBELS = [["Радиоведущий", "🎙️"], ["Тренер", "⚽"], ["Художник", "🎨"], ["Поповициуш", "📍"]];
+const QUIPS = ["«Я только шнурок завязывал!»", "«Это нечестно, я не смотрел!»", "«Передайте маме, что я в ратуше»", "«Тут хотя бы тепло»"];
+let E = { spent: {}, caravan: 3, act: 0, team: ["bard", "squire", "pilots", "lifter", "banker"], manual: false, S: null }, sel = null, mode = null, screen = "menu";
+
+const xy = (p) => [100 + N.x(p) * 140, 100 + N.y(p) * 140];
+const at = (p) => { const [a, b] = xy(p); return `transform:translate(${a}px,${b}px)`; };
+const save = () => localStorage.setItem(SAVE, JSON.stringify(E));
+const act = () => ACTS[E.act], lv = () => act().level;
+let map;
+
+function startAct() {
+  const l = lv();
+  E.S = { ...N.newState(l), steps: N.STEPS, used: { ...E.spent }, caravan: E.caravan, follow: null, latch: false, skip: [], over: "", note: act().goal, guardTurn: -1, rebels: [...REBELS].sort(() => Math.random() - .5).slice(0, 3) };
+  sel = null; mode = null; screen = "play"; build(); paint();
+}
+
+const figure = (color, icon, cap) => `<ellipse cy="16" rx="24" ry="8" fill="#0006"/><path d="M-19 18Q-21-12 0-16Q21-12 19 18Z" fill="${color}" stroke="#fff" stroke-width="3"/>
+  <circle cy="-18" r="12" fill="#f4c7a0"/><path d="M-12-17Q-11 6 0 8Q11 6 12-17Q0-8-12-17Z" fill="#fff"/><circle cx="-5" cy="-21" r="2" fill="#222"/><circle cx="5" cy="-21" r="2" fill="#222"/>
+  <path d="M-16-24L3-56L16-24Q0-30-16-24Z" fill="${cap || color}" stroke="#fff" stroke-width="3"/><circle cx="24" cy="4" r="16" fill="#fff"/><text x="24" y="11" font-size="19" text-anchor="middle">${icon}</text>`;
+const label = (p, t, dy = 62, c = "#ffd45c") => { const [a, b] = xy(p); return `<text x="${a}" y="${b + dy}" fill="${c}" font-size="20" font-weight="800" text-anchor="middle" stroke="#101830" stroke-width="5" paint-order="stroke">${t}</text>`; };
+const ring = (p, color, r = 46, extra = "") => { const [a, b] = xy(p); return `<circle ${extra} cx="${a}" cy="${b}" r="${r}" fill="${color}55" stroke="${color}" stroke-width="7"/>`; };
+const emoji = (p, e, size = 44) => { const [a, b] = xy(p); return `<text x="${a}" y="${b + size / 3}" font-size="${size}" text-anchor="middle">${e}</text>`; };
+
+function build() {
+  map = N.makeMap(lv().cut);
+  let s = `<rect x="40" y="40" width="820" height="850" fill="#3d4d78"/>`;
+  for (const p of N.nodes) for (const q of map.near[p]) if (q > p) { const [a, b] = xy(p), [c, d] = xy(q); s += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#d9c7a0" stroke-width="15" stroke-linecap="round"/>`; }
+  s += `<path d="M335 335H565V425H425V565H335Z" fill="#a3513e" stroke="#40201a" stroke-width="6" stroke-linejoin="round"/><text x="450" y="368" fill="#ffe7b0" font-size="22" font-weight="700" text-anchor="middle">РАТУША</text><text x="380" y="560" fill="#ffe7b0" font-size="15" text-anchor="middle">тюрьма</text>`;
+  s += N.nodes.map((p) => { const [a, b] = xy(p); return p === N.STAR ? "" : `<circle cx="${a}" cy="${b}" r="23" fill="#e8d9b5"/>`; }).join("");
+  if (lv().kind === "gates") s += N.gates.map((p) => ring(p, "#ffd45c", 38) + label(p, "ВОРОТА")).join("") + ring(N.STAR, "#ffd45c", 38) + emoji(N.STAR, "★") + `<text x="600" y="536" font-size="40">🧥</text>`;
+  if (lv().kind === "buttons") s += ring(lv().home, "#ffd45c", 38) + label(lv().home, "ЛЮК");
+  if (lv().kind === "paper") s += ring(lv().target, "#6fd0ff", 38) + label(lv().target, "ФОНТАН", 62, "#9fe0ff");
+  s += label(N.DOOR, "дверь", 56, "#fff");
+  s += `<g id="marks"></g>` + E.team.map((id, i) => `<g class="g" data-g="${i}" id="g${i}">${figure(H[id][2], H[id][1])}</g>`).join("")
+    + [0, 1, 2].map((k) => `<g class="p" id="p${k}">${figure("#c4222c", E.S.rebels[k][1], "#111")}<text y="44" font-size="19" font-weight="800" text-anchor="middle" fill="#fff" stroke="#7a0f14" stroke-width="5" paint-order="stroke">${E.S.rebels[k][0]}</text></g>`).join("") + `<g id="hits"></g>`;
+  $("map").innerHTML = s;
+  $("map").style.display = "";
+}
+
+/* ---------- ходы ---------- */
+const jailed = () => E.S.gnomes.map((p, i) => (p < 0 ? i : -1)).filter((i) => i >= 0);
+const idx = (id) => E.team.indexOf(id);
+const freeSpot = (p) => !E.S.gnomes.includes(p) && !E.S.guards.includes(p);
+const stillHeavy = (i) => lv().kind === "paper" && E.S.carrier === i && E.S.moved;
+const cost = (i, to) => (E.team[i] !== "nav" && E.S.follow === to && map.near[E.S.gnomes[i]].includes(to) ? 0 : 1);
+function options(i) {
+  const S = E.S, from = S.gnomes[i], id = E.team[i];
+  if (from < 0 || stillHeavy(i)) return [];
+  if (mode === "rail") return S.steps ? S.gnomes.filter((p) => p >= 0 && p !== from && p !== N.STAR) : [];
+  if (mode === "pilots") return S.steps ? N.nodes.filter((p) => p !== N.STAR && freeSpot(p)) : [];
+  const out = new Set(map.near[from].filter(freeSpot));
+  if (S.latch && lv().kind === "gates" && from === N.DOOR && freeSpot(N.STAR)) out.add(N.STAR);
+  if (id === "tooth") for (const p of map.near[from].filter((p) => !freeSpot(p))) map.near[p].filter(freeSpot).forEach((q) => out.add(q));
+  return [...out].filter((p) => S.steps >= cost(i, p));
+}
+function walk(to) {
+  const S = E.S, i = sel, from = S.gnomes[i];
+  if (mode === "rail") {
+    const j = S.gnomes.indexOf(to); S.gnomes[j] = from; S.gnomes[i] = to; S.steps--; S.used.rail = true;
+    N.arrive(lv(), S, j);
+  } else if (mode === "pilots") { S.steps--; S.used.pilots = true; }
+  else {
+    const c = cost(i, to); S.steps -= c;
+    if (!c) { S.follow = null; S.caravan--; } else if (E.team[i] === "nav" && S.caravan > 0) S.follow = from;
+  }
+  const bag = S.bag;
+  Object.assign(S, N.step(map, lv(), S, i, to));
+  if (lv().kind === "buttons" && bag !== S.bag) S.note = S.gnomes[i] === lv().home ? "Пуговица в люке!" : "Пуговица у гнома. Неси её к люку.";
+  mode = null;
+  if (N.won(lv(), S)) S.over = "win";
+}
+
+function caughtGnome(i) {
+  const S = E.S, p = S.gnomes[i];
+  if (E.team[i] === "squire" && !S.used.squire) { S.used.squire = true; return "shield"; }
+  if (S.bag?.[i]) S.bag = { ...S.bag, [i]: 0 };
+  if (S.carrier === i) { S.carrier = -1; S.paper = p; }
+  S.gnomes[i] = -1;
+  S.note = `🚨 ${H[E.team[i]][0]} пойман! ${QUIPS[Math.floor(Math.random() * QUIPS.length)]} Выручить: свой гном в дверях ратуши.`;
+  return "jail";
+}
+function moveGuard(k, to) {
+  const S = E.S, i = S.gnomes.indexOf(to);
+  if (i >= 0 && caughtGnome(i) === "shield") { S.note = "⚔️ Щит Оруженосца!"; return; }
+  S.guards[k] = to;
+}
+function endBell() {
+  const S = E.S;
+  S.turn++; S.steps = N.STEPS; S.follow = null; S.moved = false; S.skip = []; S.guardTurn = -1;
+  if (jailed().length >= 2) S.over = "lose";
+  else if (N.won(lv(), S)) S.over = "win";
+  else if (S.turn > act().limit) S.over = "late";
+}
+function bell() {
+  const S = E.S;
+  sel = null; mode = null; S.note = "";
+  if (E.manual) { S.guardTurn = 0; return skipStopped(); }
+  for (let m = 0; m < N.moves(S.turn); m++) S.guards.forEach((_, k) => { if (!S.skip.includes(k)) moveGuard(k, N.guardStep(map, S, k)); });
+  endBell();
+}
+function skipStopped() { const S = E.S, all = 3 * N.moves(S.turn); while (S.guardTurn < all && S.skip.includes(S.guardTurn % 3)) S.guardTurn++; if (S.guardTurn >= all) endBell(); }
+const guardOptions = (k) => [E.S.guards[k], ...map.near[E.S.guards[k]].filter((p) => !E.S.guards.includes(p))];
+const pushSpot = (k) => map.near[E.S.guards[k]].filter((p) => freeSpot(p) && map.dist[E.S.gnomes[idx("lifter")]][p] === 2)[0];
+
+function targets() {
+  if (mode === "paint") return E.S.guards;
+  if (mode === "lifter") return E.S.guards.filter((p, k) => map.near[E.S.gnomes[idx("lifter")]]?.includes(p) && pushSpot(k) !== undefined);
+  if (mode === "pass") return E.S.gnomes.filter((p, j) => p >= 0 && N.canPass(map, lv(), E.S, j));
+  return sel === null ? [] : options(sel);
+}
+function useAbility() {
+  const S = E.S, id = E.team[sel];
+  if (id === "banker") { S.steps += 2; S.used.banker = true; }
+  else if (id === "bard") { S.skip = [0, 1, 2].filter((k) => map.dist[S.gnomes[sel]][S.guards[k]] <= 3); S.used.bard = true; S.note = S.skip.length ? "🎸 Заслушались и стоят." : "🎸 Никто не услышал..."; sel = null; }
+  else mode = mode === id ? null : id;
+}
+
+/* ---------- экран игры ---------- */
+const SAY = { lose: "🚨 Двое в тюрьме. Партия провалена.", late: "📰 Колоколов больше нет: газета напечатана.", win: "🎉 Партия выиграна!" };
+function paint() {
+  const S = E.S, l = lv(), gt = S.guardTurn;
+  S.gnomes.forEach((p, i) => {
+    const el = $("g" + i);
+    el.style.cssText = p < 0 ? `transform:translate(${jailed().indexOf(i) ? 520 : 380}px,${jailed().indexOf(i) ? 380 : 480}px)` : at(p);
+  });
+  S.guards.forEach((p, k) => ($("p" + k).style.cssText = at(p)));
+  let marks = S.latch ? `<line x1="240" y1="520" x2="520" y2="520" stroke="#fff3a8" stroke-width="9" stroke-dasharray="16 12"/>` : "";
+  if (l.kind === "buttons") l.items.forEach((p, k) => { if (!(S.done & (1 << k)) && !Object.values(S.bag || {}).some((b) => b & (1 << k))) marks += emoji(p, "🔘"); });
+  if (l.kind === "paper" && !S.done) marks += S.carrier < 0 ? emoji(S.paper, "📰") : "";
+  if (!S.over && !E.manual) {
+    const preview = { ...S, guards: [...S.guards] };
+    for (let m = 0; m < N.moves(S.turn); m++) preview.guards.forEach((from, k) => { if (!S.skip.includes(k)) { const to = N.guardStep(map, preview, k); preview.guards[k] = to; if (to !== from) marks += ring(to, m ? "#ff9d2e" : "#ff3b30", m ? 40 : 50, `class="blink"`); } });
+  }
+  if (sel !== null && S.gnomes[sel] >= 0) marks += ring(S.gnomes[sel], "#ffffff", 44);
+  $("marks").innerHTML = marks;
+  let badges = "";
+  Object.entries(S.bag || {}).forEach(([i, b]) => { if (b && S.gnomes[i] >= 0) { const [a, c] = xy(S.gnomes[i]); badges += `<text x="${a - 34}" y="${c}" font-size="30">🔘</text>`; } });
+  if (l.kind === "paper" && S.carrier >= 0) { const [a, c] = xy(S.gnomes[S.carrier]); badges += `<text x="${a - 44}" y="${c + 4}" font-size="34">📰</text>`; }
+  const list = S.over ? [] : gt >= 0 ? guardOptions(gt % 3) : targets();
+  $("hits").innerHTML = `<g pointer-events="none">${badges}</g>` + list.map((p) => ring(p, gt >= 0 ? "#ff3b30" : "#4ee39a", 40, `class="blink" data-to="${p}"`)).join("") + (gt >= 0 ? ring(S.guards[gt % 3], "#ffffff", 52, `pointer-events="none"`) : "");
+  const h = sel !== null && H[E.team[sel]];
+  $("say").innerHTML = S.over ? SAY[S.over] : gt >= 0 ? `Тим ведёт стражника «${S.rebels[gt % 3][0]}»: нажми красный кружок (можно оставить на месте).`
+    : mode === "paint" || mode === "lifter" ? "Нажми на стражника." : mode === "pass" ? "Кому передать? Только соседу." : h ? `<span>${h[1]} ${h[0]}. <small>${h[3]}</small></span>` : S.note || act().goal;
+  $("stats").innerHTML = `${act().title}<br>🔔 осталось ${Math.max(0, act().limit - S.turn + 1)}${N.moves(S.turn) > 1 ? " · <b style='color:#ff9d2e'>⚡ НАБАТ: стражники на 2 шага</b>" : " · набат через " + (3 - S.turn % 3)} · шаги ${"👣".repeat(S.steps) || "нет"}`;
+  const play = !S.over && gt < 0;
+  const active = sel !== null && !["tooth", "squire", "nav"].includes(E.team[sel]);
+  $("bar").innerHTML = S.over === "win" ? `<button class="main" id="onward">${E.act < 2 ? "Следующая партия ▶" : "Конец вечера 🎉"}</button>`
+    : `<button class="main" id="bell" ${play ? "" : "disabled"}>🔔 Колокол</button>
+    ${active ? `<button id="use" ${play && !S.used[E.team[sel]] ? "" : "disabled"}>✨ Способность</button>` : ""}
+    <button id="paintspot" ${play && !S.used.paint ? "" : "disabled"}>🎨 Пятно</button>
+    ${l.kind === "paper" && S.carrier >= 0 ? `<button id="pass" ${play && S.steps ? "" : "disabled"}>🤲 Передать</button>` : ""}
+    ${jailed().length && S.gnomes.includes(N.DOOR) ? `<button id="rescue" ${play && S.steps ? "" : "disabled"}>🔓 Выручить</button>` : ""}
+    ${l.kind === "gates" ? `<button id="latch" ${S.latch ? "disabled" : ""}>🪟 Окно за часами</button>` : ""}
+    <button id="again">Партию заново</button><button id="menu">Меню</button>`;
+  save();
+}
+
+/* ---------- меню ---------- */
+function menu() {
+  screen = "menu"; $("map").style.display = "none"; $("stats").textContent = "";
+  $("say").textContent = "Вечер из трёх партий. Выбери пятерых гномов.";
+  $("bar").innerHTML = `<div class="card"><b>Правила</b><br>1. За ход 3 шага по дорожкам.<br>2. Колокол: каждый из трёх стражников делает шаг к ближайшему гному. Каждый третий колокол это набат: по два шага.<br>3. До кого дошёл, тот в тюрьме (в ратуше). Двое сразу в тюрьме: партия провалена.<br>4. Выручить: гном стоит в дверях и тратит 1 шаг.<br>5. Способности даются один раз на ВЕСЬ вечер (Караван трижды). Пятно краски одно на партию.<br>6. Отмены нет: шагнул, так шагнул.</div>`
+    + Object.entries(H).map(([id, h]) => `<div class="card ${E.team.includes(id) ? "on" : ""}" data-hero="${id}"><b>${h[1]} ${h[0]}</b><br><small>${h[3]}</small></div>`).join("")
+    + `<div class="card">🧱 По ту сторону баррикады: ${REBELS.map((r) => r[1] + " " + r[0]).join(", ")}.</div>
+    <button id="mode">${E.manual ? "Стражников ведёт Тим" : "Стражники ходят сами"}</button><br>
+    ${E.S && !E.S.over ? `<button class="main" id="resume">Продолжить</button>` : ""}<button class="main" id="play" ${E.team.length === 5 ? "" : "disabled"}>Начать вечер</button>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-to], [data-hero], [data-g], button");
+  if (!t) return;
+  if (screen === "menu") {
+    const id = t.dataset.hero;
+    if (id) { E.team = E.team.includes(id) ? E.team.filter((x) => x !== id) : E.team.length < 5 ? [...E.team, id] : E.team; E.S = null; }
+    if (t.id === "mode") E.manual = !E.manual;
+    if (t.id === "play") { E.act = 0; E.spent = {}; E.caravan = 3; return startAct(); }
+    if (t.id === "resume") { screen = "play"; build(); return paint(); }
+    const y = scrollY; save(); menu(); return scrollTo(0, y);
+  }
+  const S = E.S;
+  if (t.id === "menu") return menu();
+  if (t.id === "again") return startAct();
+  if (t.id === "onward") { E.spent = { ...S.used, paint: false }; E.caravan = S.caravan; if (E.act < 2) { E.act++; return startAct(); } E.S = null; save(); menu(); $("say").textContent = "🎉 Вечер выигран. Пальто ваше!"; return; }
+  if (t.dataset.to !== undefined) {
+    const p = Number(t.dataset.to);
+    if (S.guardTurn >= 0) { const k = S.guardTurn % 3; if (p !== S.guards[k]) moveGuard(k, p); S.guardTurn++; skipStopped(); }
+    else if (mode === "paint") { S.skip = [...S.skip, S.guards.indexOf(p)]; S.used.paint = true; mode = null; S.note = "🎨 Замазывает и никуда не идёт."; }
+    else if (mode === "lifter") { const k = S.guards.indexOf(p); S.guards[k] = pushSpot(k); S.used.lifter = true; mode = null; }
+    else if (mode === "pass") { Object.assign(S, N.pass(lv(), S, S.gnomes.indexOf(p))); S.steps--; mode = null; if (N.won(lv(), S)) S.over = "win"; }
+    else walk(p);
+  } else if (t.dataset.g !== undefined) { if (S.guardTurn < 0 && S.gnomes[t.dataset.g] >= 0) { sel = Number(t.dataset.g); mode = null; } }
+  else if (t.id === "bell") bell();
+  else if (t.id === "use") useAbility();
+  else if (t.id === "paintspot") mode = mode === "paint" ? null : "paint";
+  else if (t.id === "pass") mode = mode === "pass" ? null : "pass";
+  else if (t.id === "rescue") {
+    const out = [N.DOOR, ...map.near[N.DOOR]].flatMap((p) => map.near[p]).find(freeSpot);
+    const exit = map.near[N.DOOR].find(freeSpot) ?? out;
+    if (exit !== undefined) { const i = jailed()[0]; S.gnomes[i] = exit; S.steps--; S.note = `🔓 ${H[E.team[i]][0]} на свободе!`; }
+  }
+  else if (t.id === "latch") S.latch = true;
+  paint();
+});
+try { E = { ...E, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch {}
+menu();
+</script>
+</body>
+</html>

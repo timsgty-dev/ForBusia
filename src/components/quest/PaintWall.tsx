@@ -4,6 +4,7 @@ import { gnomeFriends } from "../../config/questGnomes";
 import { paint as t } from "../../config/questPaint";
 import { sfxChime, sfxFlop, sfxOops, sfxRustle, sfxTap } from "../../lib/sfx";
 import { Go } from "./CafeSteps";
+import { StepDots, useStage } from "./StepDots";
 import "../../styles/quest-paint.css";
 
 type Stage = "scrape" | "mix" | "blots" | "pick";
@@ -178,6 +179,8 @@ function Blots({ onDone }: { onDone: () => void }) {
   const [wiped, setWiped] = useState(0);
   const [dried, setDried] = useState<Blot[]>([]);
   const next = useRef(0);
+  // every lost round the blots dry more slowly
+  const losses = useRef(0);
   const done = wiped >= WIPE;
 
   useEffect(() => {
@@ -189,7 +192,7 @@ function Blots({ onDone }: { onDone: () => void }) {
     }, 850);
     const dry = window.setInterval(() => {
       setBlots((list) => {
-        const old = list.filter((b) => Date.now() - b.born > LIFE);
+        const old = list.filter((b) => Date.now() - b.born > LIFE + losses.current * 700);
         if (!old.length) return list;
         setDried((d) => [...d, ...old.filter((b) => !d.some((x) => x.id === b.id))]);
         return list.filter((b) => !old.includes(b));
@@ -204,6 +207,7 @@ function Blots({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     if (dried.length < 3) return;
     sfxOops();
+    losses.current += 1;
     setOn(false);
     setLost(true);
     setBlots([]);
@@ -273,7 +277,7 @@ function Blots({ onDone }: { onDone: () => void }) {
 }
 
 export function PaintWall({ answer, habit, onCaught }: { answer: string; habit: (id: string) => string; onCaught: () => void }) {
-  const [stage, setStage] = useState<Stage>("scrape");
+  const [stage, setStage] = useStage<Stage>("paint", ["scrape", "mix", "blots", "pick"]);
   const [reply, setReply] = useState<{ who: string; text: string; n: number }>();
   const [live, setLive] = useState(false);
 
@@ -307,6 +311,7 @@ export function PaintWall({ answer, habit, onCaught }: { answer: string; habit: 
   }
   return (
     <div className="pw">
+      <StepDots at={["scrape", "mix", "blots", "pick"].indexOf(stage)} />
       {stage === "scrape" ? <Scrape onDone={go("mix")} /> : null}
       {stage === "mix" ? <Mix onDone={go("blots")} /> : null}
       {stage === "blots" ? <Blots onDone={go("pick")} /> : null}

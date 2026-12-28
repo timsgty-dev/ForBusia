@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Art } from "../../config/questFactions";
 import * as film from "../../lib/bureauFilm/art";
 import { drawStranger } from "../../lib/film/stranger";
+import { drawImpostor } from "../../lib/riotFilm/portrait";
 import { drawGnome } from "../../lib/gnomesFilm/figures";
 import { ParagraphHead } from "./BureauScenes";
 import { FigureArt } from "./chat/Figure";
@@ -12,14 +13,15 @@ import "../../styles/quest-hq.css";
 /* The faces of «Фракции»: every one is the drawing she already knows from the quest. */
 
 /** The one of the films, drawn on a canvas. */
-function FilmFace({ who }: { who: "papa" | "reporter" | "stranger" }) {
+function FilmFace({ who }: { who: "papa" | "reporter" | "stranger" | "impostor" }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");
     if (!c) return;
     c.clearRect(0, 0, 300, 360);
     c.save();
-    if (who === "stranger") {
+    if (who === "impostor") drawImpostor(c, 300, 360);
+    else if (who === "stranger") {
       c.translate(150, 440);
       c.scale(1.35, 1.35);
       drawStranger(c, true, { rim: 0.9, wind: 0.35 });

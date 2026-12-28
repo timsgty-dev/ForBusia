@@ -4,6 +4,7 @@ import { chalk as t } from "../../config/questChalk";
 import { gnomeFriends } from "../../config/questGnomes";
 import { sfxChime, sfxOops, sfxRustle, sfxTap, sfxThud, sfxTick, sfxTouchWood, sfxWhistle } from "../../lib/sfx";
 import { Go } from "./CafeSteps";
+import { StepDots, useStage } from "./StepDots";
 import "../../styles/quest-chalk.css";
 
 type Stage = "trail" | "march" | "board" | "pick";
@@ -131,10 +132,14 @@ function March({ onDone }: { onDone: () => void }) {
   const [foot, setFoot] = useState("");
   const [card, setCard] = useState(false);
   const start = useRef(0);
+  // after three cards the beat forgives more
+  const fails = useRef(0);
+  const slack = () => (fails.current >= 3 ? SLACK + 130 : SLACK);
   const done = part === t.march.length;
   const steps = done ? "" : t.march[part].steps;
 
   const fail = () => {
+    fails.current += 1;
     sfxWhistle();
     setAt(0);
     setFoot("");
@@ -145,7 +150,7 @@ function March({ onDone }: { onDone: () => void }) {
     if (!at) return;
     const due = start.current + at * BEAT - performance.now();
     const tick = window.setTimeout(() => sfxTick(), due);
-    const late = window.setTimeout(fail, due + SLACK);
+    const late = window.setTimeout(fail, due + slack());
     return () => {
       window.clearTimeout(tick);
       window.clearTimeout(late);
@@ -155,7 +160,7 @@ function March({ onDone }: { onDone: () => void }) {
   const press = (side: "L" | "R") => {
     const now = performance.now();
     if (!at) start.current = now;
-    if (side !== steps[at] || Math.abs(now - start.current - at * BEAT) > SLACK) return fail();
+    if (side !== steps[at] || Math.abs(now - start.current - at * BEAT) > slack()) return fail();
     sfxTouchWood();
     setFoot(side);
     setCard(false);
@@ -282,7 +287,7 @@ function Board({ onDone }: { onDone: () => void }) {
 }
 
 export function ChalkSteps({ answer, habit, onCaught }: { answer: string; habit: (id: string) => string; onCaught: () => void }) {
-  const [stage, setStage] = useState<Stage>("trail");
+  const [stage, setStage] = useStage<Stage>("steps", ["trail", "march", "board", "pick"]);
   const [reply, setReply] = useState<{ who: string; text: string }>();
   const [live, setLive] = useState(false);
 
@@ -316,6 +321,7 @@ export function ChalkSteps({ answer, habit, onCaught }: { answer: string; habit:
   }
   return (
     <div className="cs">
+      <StepDots at={["trail", "march", "board", "pick"].indexOf(stage)} />
       {stage === "trail" ? <Trail onDone={go("march")} /> : null}
       {stage === "march" ? <March onDone={go("board")} /> : null}
       {stage === "board" ? <Board onDone={go("pick")} /> : null}

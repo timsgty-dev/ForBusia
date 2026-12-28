@@ -26,12 +26,12 @@ export const gameDay = (): string =>
 
 /**
  * One new thing a day: not before its own date, and not before the morning after the last order was solved.
- * A missed day waits; nothing piles up.
+ * A missed day waits; nothing piles up. The night in between is real even when the author has passed the dates.
  */
 export function isNextDue(at: string, caughtOn = readCoup().caughtOn): boolean {
   if (!caughtOn) return isCoupTime(at);
   const morning = `${new Date(Date.parse(caughtOn) + 86_400_000).toISOString().slice(0, 10)}T10:00:00`;
-  return isCoupTime(morning > at ? morning : at);
+  return isCoupTime(at) && Date.now() >= wallStringToUtcMs(morning, appConfig.timeZone);
 }
 
 /** The order of today, found or still hidden; null while the next one is not due. */

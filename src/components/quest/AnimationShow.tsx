@@ -33,6 +33,8 @@ import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, RiotFil
 import { FactionMove } from "./FactionMove";
 import { PotionScene } from "./chat/Potion";
 import { PapaTalkShow } from "./PapaTalk";
+import { WantedWallShow } from "./WantedWall";
+import { OrderSceneShow } from "./OrderScene";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
@@ -162,6 +164,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <SiegeFilm ready onDone={onDone} />;
     case "riotFilm":
       return <RiotFilm ready onDone={onDone} />;
+    case "orderCellar":
+      return <OrderSceneShow onDone={onDone} />;
+    case "wantedWall":
+      return <WantedWallShow onDone={onDone} />;
     case "papaTalk":
       return <PapaTalkShow onDone={onDone} />;
     case "gnomesFilm":

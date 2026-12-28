@@ -41,7 +41,7 @@ import { readCinema, writeCinema } from "../storage/questCinema";
 import { cafeEvents } from "../config/questCafe";
 import { readCafe, writeCafe } from "../storage/questCafe";
 import { isCafeOpen, keepCafeDate, openCafeEarly } from "./questCafe";
-import { coupOrders, coupProof } from "../config/questCoup";
+import { coupOrders } from "../config/questCoup";
 import { isCoupOpen, keepCoupDate, openCoupEarly } from "./questCoup";
 import { readCoup, writeCoup, type CoupState } from "../storage/questCoup";
 import { siege, siegeRules } from "../config/questSiege";
@@ -95,17 +95,19 @@ const changePaper = (part: Partial<PaperState>) => writePaper({ ...readPaper(), 
 const CHAPTER_1_DONE = "market-done";
 
 /** Chapter 5: the coup. Every moment adds its step to the ones before it. */
-function coupMoment(id: string, title: string, progress: () => Partial<CoupState>, reached: () => boolean): Moment {
+function coupMoment(id: string, title: string, hash: string, progress: () => Partial<CoupState>, reached: () => boolean): Moment {
   return {
     id: id ? `coup-${id}` : "coup",
     chapter: chapterTitle(5),
     title,
-    hash: id === "" ? "/quest" : "/quest/perevorot",
+    hash,
     apply: () => {
       openCoupEarly();
       // the chapter begins where the siege is over
       writeSiege({ stage: "done", woke: true, ended: true });
       writeCoup(progress());
+      // she toured the headquarters long ago: the tour must not lie over the hidden mark
+      writeHQ({ ...readHQ(), toured: true });
     },
     reached,
   };
@@ -446,15 +448,29 @@ export const moments: Moment[] = [
   siegeMoment("note", "Взлом: шифр Гоши"),
   siegeMoment("password", "Взлом: пароль"),
   siegeMoment("home", "Взлом: Орешек вернулся"),
-  coupMoment("", "Переворот: с начала, с бунта", () => ({}), () => isCoupOpen()),
-  coupMoment("candle", "Переворот: свеча и выбор союза", () => ({ riotSeen: true }), () => readCoup().riotSeen),
-  coupMoment("orders", "Переворот: четыре приказа", () => ({ talk: "yes", ally: true, met: true }), () => readCoup().met),
-  coupMoment("proof", "Переворот: фальшивая газета", () => ({ caught: coupOrders.map((o) => o.id) }), () => readCoup().caught.length === coupOrders.length),
-  coupMoment("council", "Переворот: военный совет", () => ({ struck: coupProof.map((_, i) => i), proofDone: true }), () => readCoup().proofDone),
-  coupMoment("route", "Переворот: листок от босса", () => ({ placed: true }), () => readCoup().placed),
-  coupMoment("storm", "Переворот: последний удар", () => ({ routeRead: true }), () => readCoup().routeRead),
-  coupMoment("end", "Переворот: пальто у нас", () => ({ stormed: true }), () => readCoup().stormed),
-  coupMoment("done", "Переворот: конверт в архиве", () => ({ pinned: true }), () => readCoup().pinned),
+  coupMoment("", "1. Фильм «Бунт»", "/quest/perevorot", () => ({}), () => isCoupOpen()),
+  coupMoment("candle", "2. Разговор с Папой", "/quest/perevorot", () => ({ riotSeen: true }), () => readCoup().riotSeen),
+  ...coupOrders.flatMap((order, i) => {
+    const before = coupOrders.slice(0, i).map((o) => o.id);
+    const where = { chats: "Чат", hq: "Штаб", map: "Карта", gnomes: "Блокнот → Фракции → Гномы" }[order.place];
+    const page = { chats: "/quest/chat", hq: "/quest/ideas", map: "/quest/map", gnomes: "/quest/tasks" }[order.place];
+    return [
+      coupMoment(
+        `find-${order.id}`,
+        `${i * 2 + 3}. Приказ ${i + 1}: найти знак (${where})`,
+        page,
+        () => ({ talk: "yes", ally: true, met: true, caught: before, found: before, caughtOn: undefined }),
+        () => readCoup().met && readCoup().caught.length >= i,
+      ),
+      coupMoment(
+        `play-${order.id}`,
+        `${i * 2 + 4}. Приказ ${i + 1}: «${order.title}»`,
+        "/quest/perevorot",
+        () => ({ found: [...before, order.id] }),
+        () => readCoup().found.includes(order.id),
+      ),
+    ];
+  }),
 ];
 
 export const momentName = ({ chapter, title }: Moment) => `${chapter}: ${title}`;

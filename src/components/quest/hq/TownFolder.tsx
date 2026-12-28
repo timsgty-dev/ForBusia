@@ -1,3 +1,4 @@
+import { isUnderground } from "../../../lib/questCoup";
 import { coins, staffTalk } from "../../../config/questHQ";
 import { cannotWork, gnomeById, hoursFor } from "../../../lib/questHQ";
 import { closeTown, judgeTown, rewardNow, takeTown, TOWN, townCase, townStage } from "../../../lib/questTown";
@@ -24,8 +25,8 @@ export function TownFolder({ hq, onChange }: { hq: HQState; onChange: (hq: HQSta
       {stage === "new" || stage === "working" ? <p>«{story.ask}»</p> : null}
 
       {stage === "new" ? (
-        hq.staff.length ? (
-          hq.staff.map((w) => {
+        hq.staff.some((w) => !isUnderground(w.id)) ? (
+          hq.staff.filter((w) => !isUnderground(w.id)).map((w) => {
             const no = cannotWork(hq, w.id);
             const gnome = gnomeById(w.id)!;
             return (

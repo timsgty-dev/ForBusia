@@ -1,3 +1,4 @@
+import { isUnderground } from "../../../lib/questCoup";
 import { useState } from "react";
 import { boss, money, readingFallback, readings, staffTalk } from "../../../config/questHQ";
 import { questCase } from "../../../config/questCase";
@@ -94,7 +95,7 @@ export function Archive({ hq, onChange, onPin, onCaseFile, onClose }: Props) {
         ) : (
           <>
             <p className="hq-note">Кому поручить?</p>
-            {hq.staff.map((w) => {
+            {hq.staff.filter((w) => !isUnderground(w.id)).map((w) => {
               const no = cannotWork(hq, w.id);
               const gnome = gnomeById(w.id)!;
               return (
@@ -110,7 +111,7 @@ export function Archive({ hq, onChange, onPin, onCaseFile, onClose }: Props) {
                 </article>
               );
             })}
-            {!hq.staff.length ? (
+            {!hq.staff.some((w) => !isUnderground(w.id)) ? (
               <p className="hq-note">
                 В штабе пока никого. Нажми на свободный стол. Нанять можно гнома с {money.hireHearts} сердечками.
               </p>

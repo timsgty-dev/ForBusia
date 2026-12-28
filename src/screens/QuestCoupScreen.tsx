@@ -5,13 +5,15 @@ import { ChalkSteps } from "../components/quest/ChalkSteps";
 import { LeafletHunt } from "../components/quest/LeafletHunt";
 import { PaintWall } from "../components/quest/PaintWall";
 import { PirateRadio } from "../components/quest/PirateRadio";
+import { WantedWall } from "../components/quest/WantedWall";
 import { PapaTalk } from "../components/quest/PapaTalk";
-import { MarkArt } from "../components/quest/RebelMark";
+import { OrderScene } from "../components/quest/OrderScene";
 import { preloadRiotFilm, RiotFilm } from "../components/quest/lazyFilms";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
 import { coup as t, coupOrders, coupProof, coupRules } from "../config/questCoup";
 import { gnomeFriends } from "../config/questGnomes";
 import { hrefFor, navigate } from "../hooks/useRoute";
+import { hintTimes, hintWait, takeHint } from "../lib/coupHints";
 import { gameDay, isCoupOpen, isCoupTime, isNextDue } from "../lib/questCoup";
 import { sfxChime, sfxRustle, sfxTap } from "../lib/sfx";
 import { readCoup, writeCoup, type CoupState } from "../storage/questCoup";
@@ -93,8 +95,11 @@ function OrderCard({ order, ally, onCaught }: { order: Order; ally: boolean; onC
   const Game = { radio: PirateRadio, steps: ChalkSteps, paint: PaintWall, leaflet: LeafletHunt }[order.tool];
   return (
     <div className={`cp-order is-${order.tool}`}>
-      <small>{t.orders.badge}</small>
+      <small>
+        {t.orders.badge} {coupOrders.indexOf(order) + 1} из {coupOrders.length}
+      </small>
       <h2>{order.title}</h2>
+      <p className="cp-lead">{order.lead}</p>
       <Game answer={order.gnome} habit={(id) => (met.includes(id) || ally ? t.habits[id] : "")} onCaught={found} />
     </div>
   );
@@ -160,20 +165,30 @@ function Proof({ state, save }: { state: CoupState; save: Save }) {
 
 /** The order is out but not found: the sign to look for, and the hints one by one. */
 function Search({ order }: { order: Order }) {
-  const [asked, setAsked] = useState(0);
+  const [times, setTimes] = useState(() => hintTimes(order.id));
+  const [, tick] = useState(0);
+  const asked = times.length - 1;
+  const more = asked < order.hints.length;
+  const wait = more ? hintWait(times) : 0;
+  const waiting = wait > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+  const left = Math.ceil(wait / 1000);
   return (
-    <Card>
-      <svg className="cp-sign" viewBox="-30 -26 60 56" aria-hidden="true">
-        <MarkArt />
-      </svg>
+    <>
       <p>{t.orders.search}</p>
       {order.hints.slice(0, asked).map((hint) => (
-        <p key={hint} className="cf-note">{hint}</p>
+        <p key={hint} className="os-hint">{hint}</p>
       ))}
-      {asked < order.hints.length ? (
-        <Go quiet onClick={() => setAsked(asked + 1)}>{t.orders.hint}</Go>
+      {more ? (
+        <button type="button" className="os-btn" disabled={waiting} onClick={() => { sfxTap(); setTimes(takeHint(order.id)); }}>
+          {waiting ? `${t.orders.hint} через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : t.orders.hint}
+        </button>
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -204,6 +219,13 @@ export function QuestCoupScreen() {
   }, [stage, order?.id]);
 
   if (!open) return null;
+  // the order is not found yet, or the next one waits for the morning: the whole screen is the cellar
+  const due = isNextDue(coupRules.opensAt, state.caughtOn);
+  const scene = stage === "orders" && order && !(due && state.found.includes(order.id)) ? order : null;
+  // all four are caught and the newspaper is not due yet
+  const quiet = stage === "proof" && !isNextDue(coupRules.proofAt, state.caughtOn);
+  // only after a refusal: Papa's envelope with the dossiers, of use while the orders last
+  const offer = stage === "orders" && !state.ally ? <Envelope save={save} /> : null;
   return (
     <section className="quest-page is-tram is-cafe is-coup" aria-labelledby="coup-title">
       <header className="tg-header">
@@ -217,30 +239,24 @@ export function QuestCoupScreen() {
         {stage === "riot" ? <RiotFilm onDone={() => save({ riotSeen: true })} /> : null}
         {stage === "candle" ? <PapaTalk state={state} save={save} /> : null}
 
-        {state.met && !state.placed && !state.ally ? <Envelope save={save} /> : null}
-        {state.met && !state.placed && state.ally ? <p className="cf-note cp-envelope">✉️ {t.envelope.letter}</p> : null}
+        {scene ? null : offer}
 
-        {stage === "orders" && order ? (
-          !isNextDue(coupRules.opensAt, state.caughtOn) ? (
-            <Card>
-              <p>{t.orders.wait}</p>
-            </Card>
-          ) : state.found.includes(order.id) ? (
-            <OrderCard key={order.id} order={order} ally={Boolean(state.ally)} onCaught={() => save({ caught: [...state.caught, order.id], caughtOn: gameDay() })} />
-          ) : (
-            <Search key={order.id} order={order} />
-          )
+        {scene || quiet ? (
+          <OrderScene done={state.caught.length} asleep={quiet || !due} title={scene ? `${t.orders.badge} ${coupOrders.indexOf(scene) + 1} из ${coupOrders.length}` : t.orders.allCaught}>
+            {!scene ? <p>{t.orders.quiet}</p> : due ? <Search key={scene.id} order={scene} /> : <p>{t.orders.wait}</p>}
+            {offer}
+            {state.caught.length ? (
+              // the scene fills the screen: without this she would not know the wall is under it
+              <button type="button" className="os-wall" onClick={() => bodyRef.current?.querySelector(".wn")?.scrollIntoView({ behavior: "smooth" })}>
+                📌 {t.wall.title}: {state.caught.length} из {coupOrders.length} ↓
+              </button>
+            ) : null}
+          </OrderScene>
+        ) : stage === "orders" && order ? (
+          <OrderCard key={order.id} order={order} ally={Boolean(state.ally)} onCaught={() => save({ caught: [...state.caught, order.id], caughtOn: gameDay() })} />
         ) : null}
 
-        {stage === "proof" ? (
-          isNextDue(coupRules.proofAt, state.caughtOn) ? (
-            <Proof state={state} save={save} />
-          ) : (
-            <Card>
-              <p>{t.orders.wait}</p>
-            </Card>
-          )
-        ) : null}
+        {stage === "proof" && !quiet ? <Proof state={state} save={save} /> : null}
 
         {stage === "council" ? (
           <Card title={t.council.title}>
@@ -254,6 +270,10 @@ export function QuestCoupScreen() {
               <p>{t.council.wait}</p>
             )}
           </Card>
+        ) : null}
+
+        {state.caught.length && stage !== "storm" && stage !== "end" ? (
+          <WantedWall caught={state.caught} fresh={state.caughtOn === gameDay() ? state.caught[state.caught.length - 1] : undefined} />
         ) : null}
 
         {stage === "route" ? <Route ally={Boolean(state.ally)} onGo={() => save({ routeRead: true })} /> : null}

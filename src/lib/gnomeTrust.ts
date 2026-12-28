@@ -1,3 +1,4 @@
+import { isUnderground } from "./questCoup";
 import { gnomeContacts, REPORTER_ID, type GnomeContact } from "../config/questGnomes";
 import { deliverMakeUps, pupilById, pupilContacts } from "./questPupils";
 import { readPupil } from "../storage/questPupils";
@@ -55,6 +56,8 @@ export function wantsErrand(p: GnomeProgress): boolean {
 
 /** Puts lines from him into the chat, to be seen as news. */
 export function writeFirst(id: string, lines: string[]) {
+  // a wanted gnome does not write
+  if (isUnderground(id)) return;
   const messages = readChat(id);
   const at = Date.now();
   writeChat(id, [
@@ -279,7 +282,7 @@ export function deliverCheckIns() {
   const today = new Date().toDateString();
   for (const { id } of foundGnomes()) {
     const p = readGnome(id);
-    if (!p.errand || p.checkIn || p.hearts <= 0) continue;
+    if (!p.errand || p.checkIn || p.hearts <= 0 || isUnderground(id)) continue;
     if (!p.errandAt || new Date(p.errandAt).toDateString() === today) continue;
     const messages = readChat(id);
     // not in the middle of his previous answer

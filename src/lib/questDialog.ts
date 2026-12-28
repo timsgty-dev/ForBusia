@@ -1,3 +1,4 @@
+import { isUnderground } from "./questCoup";
 import type { ChatContact } from "../config/questChat";
 import { forwards } from "../config/questChains";
 import { confronts, type Confront } from "../config/questConfront";
@@ -56,6 +57,7 @@ const pick = <T,>(list: T[], seed: number) => list[seed % list.length];
 
 /** His lines appear in the chat at once and are marked as news. */
 export function say(id: string, lines: string[], who?: string) {
+  if (isUnderground(who ?? id)) return;
   const at = Date.now();
   const history = readChat(id);
   writeChat(id, [
@@ -412,7 +414,7 @@ const allTopics = [...staffTopics, ...staffSolo];
 
 export const staffMembers = () => {
   const hq = readHQ();
-  const ids = hq.staff.map((w) => w.id);
+  const ids = hq.staff.map((w) => w.id).filter((id) => !isUnderground(id));
   if (ids.length && hq.boss) ids.push(boss.id);
   return ids;
 };

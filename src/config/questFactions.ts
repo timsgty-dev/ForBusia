@@ -97,7 +97,7 @@ export type Question = { id: string; text: string; when: string; until?: string 
 export type Art =
   | { kind: "figure"; id: string; color: string; emoji: string }
   | { kind: "oreshek" }
-  | { kind: "film"; who: "papa" | "reporter" | "stranger" }
+  | { kind: "film"; who: "papa" | "reporter" | "stranger" | "impostor" }
   | { kind: "bureau"; who: "paragraf" | "friday" | "monday" | "wednesday" | "thursday" | "tuesday" | "ned" };
 export type Person = {
   id: string;
@@ -244,7 +244,7 @@ export function factions(has: Has = hasNow): Faction[] {
       ],
       questions: [{ id: "rq-who", text: "Кто сейчас под пальто?", when: "coup", until: "coupOver" }],
       people: [
-        { id: "impostor", art: { kind: "film", who: "stranger" }, name: "Кто это?", text: "Новый босс в старом пальто.", when: "coup", until: "coupOver" },
+        { id: "impostor", art: { kind: "film", who: "impostor" }, name: "Кто это?", text: "Новый босс в старом пальто.", when: "coup", until: "coupOver" },
         ...gnomeFriends
           .filter((g) => g.id === "friend-pilczyce" || coupOrders.some((o) => o.gnome === g.id))
           .map((g): Person => ({

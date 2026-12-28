@@ -77,6 +77,8 @@ export function syncHQ(): HQState {
   const gone = new Set(hq.staff.filter((w) => readGnome(w.id).hearts <= 0).map((w) => w.id));
   hq.staff = hq.staff.filter((w) => !gone.has(w.id));
   hq.jobs = hq.jobs.filter((job) => !gone.has(job.by) && !isUnderground(job.by));
+  // the town folder he was busy with goes back on the desk for another
+  if (hq.town.by && hq.town.choice === undefined && isUnderground(hq.town.by)) hq.town.by = undefined;
   for (const worker of hq.staff) {
     if (!isUnderground(worker.id)) continue;
     worker.paidDay = today();

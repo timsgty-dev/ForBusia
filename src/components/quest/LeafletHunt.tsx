@@ -4,6 +4,7 @@ import { gnomeFriends } from "../../config/questGnomes";
 import { leaflet as t } from "../../config/questLeaflet";
 import { sfxChime, sfxOops, sfxRip, sfxRustle, sfxTap, sfxWhoosh } from "../../lib/sfx";
 import { Go } from "./CafeSteps";
+import { StepDots, useStage } from "./StepDots";
 import "../../styles/quest-leaflet.css";
 
 type Stage = "torn" | "map" | "candle" | "pick";
@@ -225,7 +226,7 @@ function Candle({ onDone }: { onDone: () => void }) {
 }
 
 export function LeafletHunt({ answer, habit, onCaught }: { answer: string; habit: (id: string) => string; onCaught: () => void }) {
-  const [stage, setStage] = useState<Stage>("torn");
+  const [stage, setStage] = useStage<Stage>("leaflet", ["torn", "map", "candle", "pick"]);
   const [reply, setReply] = useState<{ who: string; text: string }>();
   const [live, setLive] = useState(false);
 
@@ -262,6 +263,7 @@ export function LeafletHunt({ answer, habit, onCaught }: { answer: string; habit
   }
   return (
     <div className="lf">
+      <StepDots at={["torn", "map", "candle", "pick"].indexOf(stage)} />
       {stage === "torn" ? <Torn onDone={go("map")} /> : null}
       {stage === "map" ? <TrueMap onDone={go("candle")} /> : null}
       {stage === "candle" ? <Candle onDone={go("pick")} /> : null}

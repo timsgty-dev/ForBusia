@@ -5,6 +5,7 @@ import { pirate as t } from "../../config/questPirate";
 import { makeRadioSounds } from "../../lib/radioSounds";
 import { sfxChime, sfxRustle, sfxTap, sfxTouchWood } from "../../lib/sfx";
 import { Go } from "./CafeSteps";
+import { StepDots, useStage } from "./StepDots";
 import "../../styles/quest-pirate.css";
 
 type Sounds = ReturnType<typeof makeRadioSounds>;
@@ -180,9 +181,9 @@ function Tape({ sounds, onAir }: { sounds: Sounds; onAir: () => void }) {
 }
 
 export function PirateRadio({ answer, habit, onCaught }: { answer: string; habit: (id: string) => string; onCaught: () => void }) {
-  const [stage, setStage] = useState<Stage>("wave");
-  const [wave, setWave] = useState(30);
-  const [voice, setVoice] = useState(10);
+  const [stage, setStage] = useStage<Stage>("radio", ["wave", "voice", "record", "tape", "air"]);
+  const [wave, setWave] = useState(stage === "wave" ? 30 : t.waveAt);
+  const [voice, setVoice] = useState(stage === "wave" || stage === "voice" ? 10 : t.voiceAt);
   const [line, setLine] = useState(0);
   const [reply, setReply] = useState<{ who: string; text: string }>();
   const [live, setLive] = useState(false);
@@ -247,6 +248,7 @@ export function PirateRadio({ answer, habit, onCaught }: { answer: string; habit
   }
   return (
     <div className="pr">
+      <StepDots at={{ wave: 0, voice: 1, record: 2, tape: 2, air: 3 }[stage]} />
       {stage === "wave" || stage === "voice" ? (
         <>
           <Receiver wave={wave} voice={stage === "voice" ? voice : null} />

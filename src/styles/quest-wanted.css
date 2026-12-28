@@ -1,0 +1,26 @@
+/* The wall of the wanted: bricks, posters on nails and the coat nobody knows. */
+.wn { padding: 14px 12px 16px; border-radius: 14px; background-color: #6e382c; background-image: repeating-linear-gradient(0deg, transparent 0 22px, #c99a8444 22px 24px), repeating-linear-gradient(90deg, transparent 0 46px, #c99a8426 46px 48px); color: #fff3e0; text-align: center; }
+.wn h2 { margin: 0 0 12px; font: 400 1.5rem "Yeseva One", Georgia, serif; }
+.wn ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.wn li { position: relative; display: grid; min-height: 170px; }
+.wn-empty { place-content: center; justify-items: center; gap: 6px; border: 2px dashed #e6c3a855; border-radius: 6px; }
+.wn-empty b { font: 400 3rem "Yeseva One", Georgia, serif; opacity: 0.35; }
+.wn-empty small { opacity: 0.6; }
+.wn-poster { rotate: -2deg; }
+.wn-poster:nth-child(even) { rotate: 2.5deg; }
+.wn-poster::before { content: ""; position: absolute; top: 5px; left: calc(50% - 6px); z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ddd, #555); box-shadow: 0 2px 3px #0008; }
+.wn-poster button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 20px 6px 10px; border: 0; border-radius: 4px; background: #efe2c0; color: #2a1a10; box-shadow: 0 6px 14px #0007; font: inherit; cursor: pointer; }
+.wn-poster b { color: #b3131f; font: 800 0.72rem Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; }
+.wn-poster svg { width: 64px; height: 84px; }
+.wn-poster span { font-weight: 800; line-height: 1.15; }
+.wn-poster small { line-height: 1.2; }
+.wn-poster.is-new { animation: wn-nail 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.wn-said { margin: 12px 0 0; padding: 10px; border-radius: 8px; background: #2a1614; font-style: italic; }
+.wn-coat { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 4px; background: #d9c79c; color: #2a1a10; text-align: left; }
+.wn-coat canvas { flex: none; width: 84px; height: auto; border-radius: 4px; }
+.wn-coat p { display: grid; gap: 4px; margin: 0; }
+.wn-coat b { color: #b3131f; font: 800 0.8rem Georgia, serif; text-transform: uppercase; }
+.wn-show { position: fixed; inset: 0; z-index: 1200; display: grid; align-content: start; gap: 12px; overflow: auto; padding: 20px 14px 40px; background: #140c08; }
+.wn-show > button { min-height: 48px; border: 0; border-radius: 12px; background: #ffd27a; color: #2a1a10; font: inherit; font-weight: 800; cursor: pointer; }
+@keyframes wn-nail { from { scale: 1.6; opacity: 0; translate: 0 -40px; } }
+@media (prefers-reduced-motion: reduce) { .wn-poster.is-new { animation: none; } }
