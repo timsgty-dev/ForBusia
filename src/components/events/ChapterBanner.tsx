@@ -8,9 +8,10 @@ import { useTicker } from "../../hooks/useTicker";
 import { daysUntil, daysWord, formatUntil, toDateKey } from "../../lib/eventDates";
 import { isCafeOpen } from "../../lib/questCafe";
 import { isCinemaOpen } from "../../lib/questCinema";
+import { isCoupOpen } from "../../lib/questCoup";
 import { isPaperOpen } from "../../lib/questPaper";
 import { sfxSparkle } from "../../lib/sfx";
-import { CupScene, PressScene, ReelScene } from "./ChapterScenes";
+import { CupScene, PaintScene, PressScene, ReelScene } from "./ChapterScenes";
 import "../../styles/events-chapter.css";
 
 /** Only the day: the hour stays a surprise. */
@@ -23,7 +24,7 @@ const formatOpening = new Intl.DateTimeFormat("ru-RU", {
 
 /** The chapter that keeps this one shut though its hour has come; null when it is open. */
 function unfinishedBefore(chapter: number): number | null {
-  const open = [isPaperOpen, isCinemaOpen, isCafeOpen].slice(0, chapter - 1);
+  const open = [isPaperOpen, isCinemaOpen, isCafeOpen, isCoupOpen].slice(0, chapter - 1);
   const shut = open.findIndex((isOpen) => !isOpen());
   return shut < 0 ? null : shut + 1;
 }
@@ -53,7 +54,7 @@ export function ChapterBanner({ chapter, look, teaser, opensAtMs, preview }: New
   return (
     <article className={named ? "cb-banner is-opened" : "cb-banner"}>
       <div className="cb-stage" aria-hidden="true">
-        {look === "press" ? <PressScene /> : look === "reel" ? <ReelScene number={opened ? null : days} /> : <CupScene />}
+        {look === "press" ? <PressScene /> : look === "reel" ? <ReelScene number={opened ? null : days} /> : look === "cup" ? <CupScene /> : <PaintScene />}
       </div>
       <div className="cb-text">
         <p className="cb-label">{opened ? t.opened : t.soon}</p>

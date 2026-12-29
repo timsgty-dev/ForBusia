@@ -46,7 +46,6 @@
 .sg-close { position: absolute; top: 4px; right: 6px; width: 40px; height: 40px; border: 0; background: none; color: #9c93ad; font-size: 1.1rem; cursor: pointer; }
 .sg-skip { position: fixed; right: 6px; bottom: 6px; min-height: 30px; margin: 0; opacity: 0.3; }
 .sg-skip { margin-top: auto; min-height: 36px; padding: 0 14px; border: 1px dashed #6d6580; border-radius: 18px; background: none; color: #9c93ad; font: inherit; font-size: 0.85rem; cursor: pointer; }
-.sg-caption { font-style: italic; color: #ffd27a; font-size: 0.95rem; overflow-wrap: anywhere; }
 
 .sg-nut { flex: none; display: grid; place-items: center; width: 130px; height: 130px; border: 0; border-radius: 50%; background: none; filter: saturate(0.35) brightness(0.75); transition: filter 0.8s, box-shadow 0.8s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sg-nut canvas { width: 96px; height: auto; image-rendering: pixelated; }

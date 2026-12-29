@@ -156,3 +156,16 @@ export function RiotFilm(props: ComponentProps<typeof Riot>) {
     </Suspense>
   );
 }
+
+const loadStrike = () => import("./StrikeFilm");
+/** The code, the song and the things, while she still looks at the map. */
+export const preloadStrikeFilm = ahead(() => loadStrike().then((m) => m.prepareStrikeFilm()));
+const Strike = lazy(() => loadStrike().then((m) => ({ default: m.StrikeFilm })));
+
+export function StrikeFilm(props: ComponentProps<typeof Strike>) {
+  return (
+    <Suspense fallback={waiting}>
+      <Strike {...props} />
+    </Suspense>
+  );
+}

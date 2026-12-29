@@ -142,4 +142,3 @@ export function makeChess(s: Stage, k: Kit, boss: Boss) {
   };
   return { piece, spot, table, scatter, game, HIGH };
 }
-export type Chess = ReturnType<typeof makeChess>;

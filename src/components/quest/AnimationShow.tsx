@@ -1,6 +1,6 @@
 import { wishes } from "../../config/questWishes";
 import { WishNote } from "./hq/WishNote";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "../../hooks/useEscape";
 import { chapterBanners } from "../../config/chapterBanners";
@@ -8,6 +8,7 @@ import { plannedEvents, type PlannedEvent } from "../../config/events";
 import { surveyQuestions } from "../../config/survey";
 import type { AuthorAnimation } from "../../lib/authorAnimations";
 import { drawLine } from "../../lib/questTram";
+import { FilmsInRow } from "../../lib/film/inRow";
 import { chapterEvent } from "../../lib/upcomingEvents";
 import { tramLines } from "../../config/questTram";
 import type { VersionId } from "../../config/questTalk";
@@ -29,12 +30,26 @@ import { DeskAssembly } from "./hq/DeskAssembly";
 import { Embankment } from "./hq/Embankment";
 import "../../styles/quest-lanterns.css";
 import { Meeting } from "./hq/Meeting";
-import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, RiotFilm, ScenaristFilm, SiegeFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import { BureauFilm, BureauFinalFilm, CinemaFilm, FlashFilm, GnomesFilm, RiotFilm, ScenaristFilm, SiegeFilm, StrikeFilm, TramFilm, YadvigaFilm } from "./lazyFilms";
+import {
+  preloadBureauFilm,
+  preloadBureauFinal,
+  preloadCinemaFilmCode,
+  preloadFlashFilmCode,
+  preloadGnomesFilmCode,
+  preloadRiotFilm,
+  preloadScenaristFilmCode,
+  preloadSiegeFilm,
+  preloadStrikeFilm,
+  preloadTramFilmCode,
+  preloadYadvigaFilmCode,
+} from "./lazyFilms";
 import { FactionMove } from "./FactionMove";
 import { PotionScene } from "./chat/Potion";
 import { PapaTalkShow } from "./PapaTalk";
 import { WantedWallShow } from "./WantedWall";
 import { OrderSceneShow } from "./OrderScene";
+import { CoupEndShow } from "./CoupEnd";
 import { HeartScene } from "./chat/TrustFlash";
 import { Interrogation } from "./Interrogation";
 import { NightKitchen } from "./NightKitchen";
@@ -49,10 +64,28 @@ import "../../styles/quest-tram.css";
 import "../../styles/quest-yadviga.css";
 import "../../styles/quest-talk.css";
 
+const AHEAD_MS = 8000;
+/** In a row the next film is fetched while this one plays. */
+const aheadOf: Record<string, () => void> = {
+  flash: preloadFlashFilmCode,
+  tramFilm: preloadTramFilmCode,
+  yadvigaFilm: preloadYadvigaFilmCode,
+  cinemaFilm: preloadCinemaFilmCode,
+  scenarist: preloadScenaristFilmCode,
+  bureauFilm: preloadBureauFilm,
+  gnomesFilm: preloadGnomesFilmCode,
+  siegeFilm: preloadSiegeFilm,
+  riotFilm: preloadRiotFilm,
+  strikeFilm: preloadStrikeFilm,
+  bureauStorm: preloadBureauFinal,
+};
+
 type Props = {
   animation: AuthorAnimation;
   before?: AuthorAnimation;
   after?: AuthorAnimation;
+  /** The films one after another: when this one is over, `after` begins by itself. */
+  inRow?: boolean;
   onPlay: (animation: AuthorAnimation) => void;
   onClose: () => void;
 };
@@ -61,13 +94,23 @@ type Props = {
  * For the author only: one animation over the app, with the real components.
  * The progress stays as it is: nothing here is saved, and links only close the show.
  */
-export function AnimationShow({ animation, before, after, onPlay, onClose }: Props) {
+export function AnimationShow({ animation, before, after, inRow = false, onPlay, onClose }: Props) {
   useEffect(() => silenceQuestMusic(), []);
 
   useEscape(onClose);
 
+  const next = useCallback(() => (inRow && after ? onPlay(after) : onClose()), [inRow, after, onPlay, onClose]);
+
+  // a while after the start, so that this film does not stumble
+  useEffect(() => {
+    if (!inRow || !after) return;
+    const id = window.setTimeout(() => aheadOf[after.id]?.(), AHEAD_MS);
+    return () => window.clearTimeout(id);
+  }, [inRow, after]);
+
+  // the cross of a film closes the whole row, not only this film
   const stay = (event: MouseEvent) => {
-    if (!(event.target as Element).closest("a")) return;
+    if (!(event.target as Element).closest(inRow ? "a, .in-close" : "a")) return;
     event.preventDefault();
     event.stopPropagation();
     onClose();
@@ -76,7 +119,7 @@ export function AnimationShow({ animation, before, after, onPlay, onClose }: Pro
   return createPortal(
     <>
       <div className="author-show" onClickCapture={stay}>
-        {pictureOf(animation, onClose)}
+        <FilmsInRow.Provider value={inRow}>{pictureOf(animation, next)}</FilmsInRow.Provider>
       </div>
       <nav className="author-day author-player" aria-label={`Анимация: ${animation.title}`}>
         <button
@@ -131,6 +174,7 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
     case "banner-2":
     case "banner-3":
     case "banner-4":
+    case "banner-5":
       return <NewChapter chapter={Number(id.slice("banner-".length))} />;
     case "chocolates":
       return <Banner look="gift" />;
@@ -164,6 +208,10 @@ function pictureOf({ id, from }: AuthorAnimation, onDone: () => void): ReactNode
       return <SiegeFilm ready onDone={onDone} />;
     case "riotFilm":
       return <RiotFilm ready onDone={onDone} />;
+    case "strikeFilm":
+      return <StrikeFilm onDone={onDone} />;
+    case "coupEnd":
+      return <CoupEndShow onDone={onDone} />;
     case "orderCellar":
       return <OrderSceneShow onDone={onDone} />;
     case "wantedWall":

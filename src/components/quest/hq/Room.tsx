@@ -1,4 +1,5 @@
 import { coup } from "../../../config/questCoup";
+import { readCoup } from "../../../storage/questCoup";
 import { isUnderground } from "../../../lib/questCoup";
 import { MarkArt } from "../RebelMark";
 import { RebelMark } from "../RebelMark";
@@ -93,6 +94,33 @@ function Covered() {
       <path d="M-8 6V-2a8 8 0 0 1 16 0V6" fill="none" stroke="#5a5348" strokeWidth="4" />
       <rect x="-12" y="5" width="24" height="20" rx="3" fill="#b88a3a" />
       <circle cy="14" r="3" fill="#3a2a1d" />
+    </g>
+  );
+}
+
+/** The coat and the hat of chapter 5 on their stand, and at its foot the candle of that night, or both of them. */
+function Trophy({ ally }: { ally: boolean }) {
+  return (
+    <g transform="translate(278 360)" role="img" aria-label="Трофей: пальто и шляпа" pointerEvents="none">
+      <ellipse cy="1" rx="30" ry="6" fill="#000" opacity="0.35" />
+      <path d="M0-10V-118M0-12L-20 1M0-12L20 1" stroke="#4d2f1a" strokeWidth="5" strokeLinecap="round" />
+      <path d="M-12-100Q-22-96-24-78L-21-52L-15-54L-20-22Q0-14 20-22L15-54L21-52L24-78Q22-96 12-100Q0-92-12-100Z" fill="#3e281a" stroke="#170d08" strokeWidth="1.5" />
+      <path d="M-15-54L-12-80M15-54L12-80M0-88V-20M-18-48H18" fill="none" stroke="#170d08" strokeWidth="1.3" />
+      {[[-5, -74], [5, -74], [-5, -62], [5, -62]].map(([x, y]) => (
+        <circle key={`${x}${y}`} cx={x} cy={y} r="1.7" fill="#c49a55" />
+      ))}
+      <path d="M-10-101Q0-90 10-101L7-94L3-72H-3L-7-94Z" fill="#a8242c" />
+      <ellipse cy="-113" rx="20" ry="4.5" fill="#2a1a10" />
+      <path d="M-12-114Q-13-132-5-131Q0-128 5-131Q13-132 12-114Z" fill="#3e281a" />
+      <path d="M-12-119Q0-115 12-119V-115Q0-111-12-115Z" fill="#a8242c" />
+      <path d="M2-131L5-126L1-122L6-118" fill="none" stroke="#e6dcc6" strokeWidth="1" />
+      {(ally ? [-26, 27] : [27]).map((x) => (
+        <g key={x} transform={`translate(${x} 2)`}>
+          <circle cy="-15" r="9" fill="#ffd27a" opacity="0.25" />
+          <rect x="-2.5" y="-11" width="5" height="11" rx="1" fill="#f1e7c9" />
+          <path d="M0-19Q4-13 0-11Q-4-13 0-19Z" fill="#ffc461" />
+        </g>
+      ))}
     </g>
   );
 }
@@ -253,6 +281,8 @@ export function Room({ hq, pinned, stranger, meeting, onOpen, demo }: Props) {
 
       {/* her desk: the farthest back, before the fireplace, with an aisle down to the boss */}
       <HerDesk tickets={promised} />
+
+      {!demo && readCoup().pinned ? <Trophy ally={Boolean(readCoup().ally)} /> : null}
 
       {/* four desks of the workers */}
       {DESKS.map((place, desk) => {

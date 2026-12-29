@@ -12,6 +12,10 @@ const LOOKS = {
   crowd: { font: POSTER, weight: 700, size: 33, key: 46, color: "#fff2dc", strong: "#ffd27a", glow: "#7a2408" },
   speaker: { font: POSTER, weight: 600, size: 32, key: 46, color: "#fff2dc", strong: "#ff5a48", glow: "#a01018" },
   twin: { font: SERIF, weight: 400, size: 28, key: 38, color: "#f3e8dc", strong: "#ff5a4a", glow: "#a01018" },
+  she: { font: SERIF, weight: 400, size: 31, key: 41, color: "#fff4e0", strong: "#ffd98a", glow: "#ff9a3c" },
+  friend: { font: POSTER, weight: 600, size: 32, key: 45, color: "#e9f2ff", strong: "#ff5a48", glow: "#a01018" },
+  top: { font: POSTER, weight: 600, size: 30, key: 42, color: "#ffe6f0", strong: "#ff9ac6", glow: "#a02058" },
+  low: { font: POSTER, weight: 600, size: 30, key: 42, color: "#e6f2ff", strong: "#8fc4ff", glow: "#1f4f9a" },
   loud: { font: POSTER, weight: 700, size: 112, key: 112, color: "#fff2dc", strong: "#fff2dc", glow: "#ff2a1a" },
 } as const;
 

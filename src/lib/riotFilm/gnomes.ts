@@ -1,5 +1,6 @@
 import { clamp, mix, type Stage } from "../bureauFinal/stage";
 import { rnd } from "../siegeFilm/lens";
+import { limb, trail, type Rig } from "../strikeFilm/life";
 import { SKINS, type Hands } from "./hands";
 import { spline, tubeOf, type Kit, type P } from "./kit";
 
@@ -23,6 +24,8 @@ export type Pose = {
   lean?: number; hop?: number; squash?: number;
   /** false: the cap is off. */
   cap?: boolean;
+  /** Without the cap, but another hat hides the hair. */
+  covered?: boolean;
   /** A band with the sign on the left or the right arm, 0…1 how far it is tied. */
   band?: "left" | "right" | null;
   /** Frost on his beard, 0…1. */
@@ -35,7 +38,16 @@ export type Pose = {
   nod?: number; tilt?: number; heavy?: number;
   /** Boots walk: the phase of the step. */
   step?: number;
+  /** Somebody with a face of his own: cloth, cap, beard. beard 0: none at all. */
+  as?: GnomeLook;
+  /** He is in the air: the boots are kicked apart, 0…1; boots false: there are none (they hang elsewhere). */
+  fly?: number; boots?: boolean;
+  /** How his body is bent just now (strikeFilm/life.ts); without it he is as in «Бунт». free: what is drawn in front of him is not in his hands. */
+  rig?: Rig; free?: boolean;
+  /** Things drawn with him: behind him, in front of him (from his boots) and on his head (from its middle; how far the face is turned). */
+  behind?: () => void; front?: () => void; over?: (turned: number) => void;
 };
+export type GnomeLook = { wide: number; tall: number; main: string; cap: string; cuff: string; hair: string; skin: number; beard: number; bend: number; high: number; head: number; nose: number };
 
 const CLOTH = ["#5d5a3a", "#6e4a2a", "#4d5560", "#6d3f34", "#54503f", "#7a6238", "#48503c", "#5b4650"] as const;
 const CAPS = ["#7b4a34", "#59604a", "#6b5a3e", "#56505e", "#7a5a3a", "#4e5a58", "#6d4840", "#5e5240"] as const;
@@ -95,7 +107,7 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
   const gnome = (x: number, y: number, size: number, seed: number, o: Pose) => {
     const { c } = s;
     const { t, face = 0, back = false, mouth = 0, angry = 0, afraid = 0, look = [face * 0.7, 0], lean = 0, hop = 0, squash = 0, cap = true, frost = 0, curl = 0.35, nod = 0, tilt = 0, heavy = 0 } = o;
-    const known = o.who && KNOWN[o.who];
+    const known: GnomeLook | undefined = o.as ?? (o.who && KNOWN[o.who]);
     const r = (i: number) => rnd(seed * 7.7 + i);
     const wide = known?.wide ?? 0.9 + r(1) * 0.3;
     const tall = known?.tall ?? 0.92 + r(2) * 0.16;
@@ -104,14 +116,26 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
     const capColor = known?.cap ?? CAPS[Math.floor(r(5) * CAPS.length)];
     const hair = known?.hair ?? HAIR[Math.floor(r(6) * HAIR.length)];
     const skin = SKINS[known?.skin ?? Math.floor(r(7) * SKINS.length)];
-    const walk = o.step;
+    const walk = o.step; const { rig } = o;
+    /** Where a point of the chest is now: the shoulders turn over the belt. */
+    const top = (px: number, py: number): P => { if (!rig) return [px, py]; const a = (rig.roll * Math.PI) / 180; const dy = py + 48; return [px * Math.cos(a) - dy * Math.sin(a) + rig.top[0], -48 + px * Math.sin(a) + dy * Math.cos(a) + rig.top[1]]; };
+    const hips = rig?.hips ?? 0;
     s.at(x, y - hop, size * tall * (1 - squash * 0.1), lean, () => {
+      if (rig) c.scale(1 - rig.stretch * 0.7, 1 + rig.stretch);
+      o.behind?.();
+      const kick = o.fly ?? 0;
       /* boots */
-      for (const side of [-1, 1]) {
-        const lift = walk === undefined ? 0 : Math.max(0, Math.sin(walk + (side > 0 ? Math.PI : 0))) * 11;
+      if (o.boots !== false) for (const side of [-1, 1]) {
+        const phase = (walk ?? 0) + (side > 0 ? Math.PI : 0);
+        const steps = rig?.walks ? { ahead: -Math.cos(phase), up: Math.max(0, Math.sin(phase)) } : null;
+        const lift = walk === undefined ? 0 : Math.max(0, Math.sin(phase)) * (steps ? 13 : 11);
         const bx = side * 15 * wide;
-        k.tube(shade(main, 0.35), [[bx, -38], [bx, -14 - lift]], [20, 16]);
-        s.at(bx, -lift, 1, -lift * 1.4 * (face || 1), () => {
+        const pedal = rig && kick && !steps ? Math.sin(t * 7 + side * 1.4 + seed) * 6 * kick : 0;
+        const [ox, oy] = [bx + kick * (side * 13 - face * 16) + pedal + (steps ? face * steps.ahead * 21 - side * Math.abs(face) * 5 : 0), -kick * (side > 0 ? 17 : 3) + (steps ? steps.ahead * (back ? -3.4 : 3.4) * (1 - Math.abs(face)) : 0)];
+        // the heel comes down first, the toe leaves last
+        const roll = steps ? face * (steps.up > 0 ? -steps.ahead * 20 : -20 * Math.max(0, steps.ahead) ** 3 + 20 * Math.max(0, -steps.ahead) ** 3) : 0;
+        if (rig) k.tube(shade(main, 0.35), [[bx * 0.9 + hips, -40], [mix(bx + hips, ox, 0.55) + (steps ? face * (4 + steps.up * 9) : 0), -27 - lift * 0.75 + oy * 0.6], [ox, -14 - lift + oy]], [20, 18.5, 16]); else k.tube(shade(main, 0.35), [[bx, -38], [ox, -14 - lift + oy]], [20, 16]);
+        s.at(ox, oy - lift, 1, (steps ? roll : -lift * 1.4 * (face || 1)) + kick * (side * -16 + face * 26), () => {
           const way = Math.abs(face) > 0.3 ? Math.sign(face) : side * 0.55;
           k.shape("#070403", () => c.roundRect(-11, -21, 22, 22, 3)); k.shape("#070403", () => { c.moveTo(-way * 10, 1); c.lineTo(way * 23, 1); c.quadraticCurveTo(way * 27, -12, way * 18, -11); c.quadraticCurveTo(way * 10, -13, 0, -18); c.closePath(); });
           k.shape("#3a2416", () => c.roundRect(-9, -19, 18, 17, 2)); k.shape("#4a2f1d", () => { c.moveTo(-way * 8, -2); c.lineTo(way * 21, -2); c.quadraticCurveTo(way * 24, -10, way * 17, -9.6); c.quadraticCurveTo(way * 9, -11, 0, -16); c.closePath(); });
@@ -119,25 +143,27 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
         });
       }
       const up = breath * 0.9;
-      const shoulder = (side: number): P => [side * 29 * wide, -84 - up];
+      const shoulder = (side: number): P => top(side * 29 * wide, -84 - up - (rig ? rig.lifts[side < 0 ? 0 : 1] : 0));
       /** low: the elbow is down by the body, as when he holds a staff. */
       const arm = (side: 1 | -1, to: P, low = false) => {
         const from = shoulder(side);
         const far = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
         const cut = Math.min(1, 62 / far);
-        const end: P = [from[0] + (to[0] - from[0]) * cut, from[1] + (to[1] - from[1]) * cut];
+        let end: P = [from[0] + (to[0] - from[0]) * cut, from[1] + (to[1] - from[1]) * cut];
         const bend = Math.sqrt(Math.max(0, 32 ** 2 - ((far * cut) / 2) ** 2));
         let nx = -(end[1] - from[1]) / (far * cut);
         let ny = (end[0] - from[0]) / (far * cut);
         if (low ? ny < 0 : nx * side < 0) { nx = -nx; ny = -ny; }
-        const elbow: P = [(from[0] + end[0]) / 2 + nx * bend, (from[1] + end[1]) / 2 + ny * bend];
+        let elbow: P = [(from[0] + end[0]) / 2 + nx * bend, (from[1] + end[1]) / 2 + ny * bend];
+        let late = 0;
+        if (rig && !low) { const n = side < 0 ? 0 : 1; const now = limb(from, to, 32, rig.poles[n]); elbow = now.elbow; end = now.end; late = trail(rig.flow[n], elbow, end) - side * 5; }
         const turn = (Math.atan2(end[0] - elbow[0], -(end[1] - elbow[1])) * 180) / Math.PI;
         const [dx, dy] = [Math.sin((turn * Math.PI) / 180), -Math.cos((turn * Math.PI) / 180)];
         // the hand comes out of the dark of the sleeve on a real wrist
         s.at(end[0] + dx, end[1] + dy, 1, turn, () => k.shape("#050302", () => c.ellipse(0, 0, 8.8, 3.2, 0, 0, 7)));
         // on the staff only the back of the hand is behind the wood; the fingers come round it later
         if (low) { k.tube(skin.dark, [[end[0] - dx * 3, end[1] - dy * 3], [end[0] + dx * 6, end[1] + dy * 6], [-63, to[1] - 1]], [12, 14.5, 18]); k.tube(skin.skin, [[end[0] - dx * 3, end[1] - dy * 3], [end[0] + dx * 6, end[1] + dy * 6], [-63, to[1] - 1]], [9.6, 12, 15.6]); }
-        else hand(end[0] + dx * 3.4, end[1] + dy * 3.4, 0.345, turn, skin, { curl: [curl, curl, curl, curl], mirror: side > 0 !== back, thumb: curl });
+        else hand(end[0] + dx * 3.4, end[1] + dy * 3.4, 0.345, turn + late, skin, { curl: rig ? [curl * 0.86, curl * 0.95, curl + 0.05, Math.min(1, curl + 0.12)] : [curl, curl, curl, curl], mirror: side > 0 !== back, thumb: curl });
         const pts: P[] = [[from[0] - side * 9, from[1] - 7], from, elbow, end];
         // the outline grows from nothing: at the shoulder the sleeve and the coat are one cloth
         k.tube("#070403", pts, [8, 22, 20.5, 18.5]);
@@ -180,12 +206,16 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
       if (!back) for (const [side, to] of arms) if (raised(to) && !(holds && side < 0)) arm(side, to);
 
       /* the body */
-      const body = () => { c.moveTo(-22 * wide, -98 - up); c.bezierCurveTo(-37 * wide, -92, -42 * wide - breath * 0.6, -58, -36 * wide, -26); c.quadraticCurveTo(0, -17, 36 * wide, -26); c.bezierCurveTo(42 * wide + breath * 0.6, -58, 37 * wide, -92, 22 * wide, -98 - up); c.closePath(); };
+      const body = () => {
+        const [l1, r1] = rig?.lifts ?? [0, 0]; const [a, a2, b2, b] = [top(-22 * wide, -98 - up - l1 * 0.5), top(-37 * wide, -92 - l1 * 0.8), top(37 * wide, -92 - r1 * 0.8), top(22 * wide, -98 - up - r1 * 0.5)]; const mid = hips * 0.8 + (rig?.top[0] ?? 0) * 0.2; const fly = (rig?.drag[0] ?? 0) * 0.35;
+        c.moveTo(...a); c.bezierCurveTo(...a2, -42 * wide - breath * 0.6 + mid, -58, -36 * wide + hips + fly, -26); c.quadraticCurveTo(hips + fly, -17, 36 * wide + hips + fly, -26); c.bezierCurveTo(42 * wide + breath * 0.6 + mid, -58, ...b2, ...b); c.closePath();
+      };
       k.path("#070403", 2.4, body);
       const g = c.createLinearGradient(-40, 0, 40, 0);
       g.addColorStop(0, shade(main, 1.1)); g.addColorStop(0.5, shade(main, 0.8)); g.addColorStop(1, shade(main, 0.4));
       k.shape(g, body); k.wool(body, 9, 0.9);
       s.clipTo(body, () => {
+        if (rig) { c.translate(hips * 0.7 + rig.top[0] * 0.3, 0); c.rotate((rig.roll * 0.4 * Math.PI) / 180); }
         k.fold([[-20, -44], [-24, -34], [-26, -18]], 5, 1.1); k.fold([[18, -44], [21, -34], [22, -18]], 5, 1.1); k.fold([[2, -44], [1, -34], [3, -18]], 4, 0.9); k.fold([[-30, -80], [-18, -66], [-8, -54]], 5, 0.8); k.fold([[30, -80], [18, -66], [8, -54]], 5, 0.8);
         k.shape("#1a0f08", () => c.rect(-60, -53, 120, 9)); k.path("rgba(255,205,150,.22)", 0.7, () => { c.moveTo(-50, -52); c.lineTo(50, -52); });
         if (!back) { k.path("#c89a52", 2, () => c.roundRect(-6 + face * 8, -54, 12, 11, 2)); k.seam([[face * 8, -98], [face * 10, -54]], "rgba(230,190,140,.35)", 2); }
@@ -194,7 +224,7 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
       if (!back) for (const [side, to] of arms) if (!raised(to) || (holds && side < 0)) { if (holds && side < 0) { arm(side, to, true); staff(); } else arm(side, to); }
 
       /* the head */
-      s.at(face * 4, -110 - up + nod, known?.head ?? 1, tilt + (face * 3 + Math.sin(t * 0.9 + seed) * 1.6) * (1 - Math.abs(angry) * 0.3), () => {
+      const [neckX, neckY] = top(0, -98); s.at(face * 4 + (rig ? neckX + rig.head[0] : 0), -110 - up + nod + (rig ? neckY + 98 + rig.head[1] : 0), known?.head ?? 1, tilt + (rig?.turn ?? 0) + (face * 3 + Math.sin(t * 0.9 + seed) * 1.6) * (1 - Math.abs(angry) * 0.3), () => {
         const fx = face * 7;
         for (const side of [-1, 1]) if (side * face < 0.4) { k.shape(skin.dark, () => c.ellipse(side * 22 - fx * 0.4, 1, 6, 8.5, side * 0.3, 0, 7)); k.shape(skin.skin, () => c.ellipse(side * 21 - fx * 0.4, 1, 4, 6.4, side * 0.3, 0, 7)); }
         const headFill = c.createRadialGradient(-6 + fx, -4, 2, 0, 0, 25);
@@ -205,10 +235,10 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
           for (let i = 0; i < n; i += 1) {
             const p = i / (n - 1) - 0.5;
             const l = long * (1 - Math.abs(p) * 0.8) * (0.85 + r(i + 20) * 0.3);
-            const wave = Math.sin(t * 1.7 + i * 0.8 + seed) * 1.3;
+            const wave = Math.sin(t * 1.7 + i * 0.8 + seed) * 1.3 + (rig?.drag[0] ?? 0) * 0.85;
             const bx = p * spread * 2 + fx * from;
             const by = y0 - (Math.abs(p) * 2) ** 1.7 * 13;
-            k.tube(color(i), [[bx, by - 7], [bx, by - 1], [bx * 0.94 + wave * 0.4, by + l * 0.5], [bx * 0.62 + fx * 0.3 + wave, by + l]], [1, 10, 10, 1]);
+            k.tube(color(i), [[bx, by - 7], [bx, by - 1], [bx * 0.94 + wave * 0.4, by + l * 0.5], [bx * 0.62 + fx * 0.3 + wave, by + l + (rig?.drag[1] ?? 0) * 0.5]], [1, 10, 10, 1]);
           }
         };
         if (back) {
@@ -216,14 +246,15 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
         } else {
           const open = mouth * 10;
           const long = known?.beard ?? 30 + r(8) * 20;
-          locks(() => shade(hair, 0.5), 0.9, long + 5 + open, 9, 12, 21);
+          const bare = known?.beard === 0;
+          if (!bare) locks(() => shade(hair, 0.5), 0.9, long + 5 + open, 9, 12, 21);
           if (mouth > 0.03) {
             k.shape("#1c0605", () => c.ellipse(fx * 1.2, 13 + open * 0.55, 6.4 + mouth * 3.4, 1.4 + open * 0.82, 0, 0, 7));
             if (mouth > 0.35) { s.clipTo(() => c.ellipse(fx * 1.2, 13 + open * 0.55, 6.4 + mouth * 3.4, 1.4 + open * 0.82, 0, 0, 7), () => { k.shape("#e9d9b8", () => c.rect(fx * 1.2 - 8, 12 - open * 0.4, 16, 3.4)); k.shape("#8e2f2a", () => c.ellipse(fx * 1.2, 16 + open * 1.3, 6, 4, 0, 0, 7)); }); }
           }
-          locks((i) => shade(hair, 0.78 + (i % 3) * 0.13), 0.9, long + open * 0.6, 8, 17 + open * 0.95, 19);
+          if (!bare) locks((i) => shade(hair, 0.78 + (i % 3) * 0.13), 0.9, long + open * 0.6, 8, 17 + open * 0.95, 19);
           // the moustache
-          for (const side of [-1, 1]) k.tube(shade(hair, 1.02), [[fx * 1.3 + side * 1.5, 9 - mouth], [fx * 1.2 + side * 9, 9 - mouth * 2], [fx + side * 17, 14 - mouth * 4]], [7, 7, 0.6]);
+          if (!bare) for (const side of [-1, 1]) k.tube(shade(hair, 1.02), [[fx * 1.3 + side * 1.5, 9 - mouth], [fx * 1.2 + side * 9, 9 - mouth * 2], [fx + side * 17, 14 - mouth * 4]], [7, 7, 0.6]);
           for (const side of [-1, 1]) {
             const hidden = clamp(1 - Math.max(0, -side * face) * 0.8, 0.3, 1);
             const ex = side * 8.6 * (1 - Math.abs(face) * 0.18) + fx * 1.05;
@@ -254,9 +285,9 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
           });
         }
         if (cap) {
-          const late = Math.sin(t * 1.3 - 0.8 + seed) * 2.4 - lean * 0.5;
+          const late = Math.sin(t * 1.3 - 0.8 + seed) * 2.4 - lean * 0.5 + (rig?.drag[0] ?? 0) * 1.9;
           const bend = (known?.bend ?? (r(11) - 0.5) * 40) + late - face * 8;
-          const high = known?.high ?? -54 - r(12) * 16;
+          const high = (known?.high ?? -54 - r(12) * 16) + (rig?.drag[1] ?? 0) * 0.9;
           const draw = () => { c.moveTo(-23.5, -8); c.bezierCurveTo(-22, -34, -12 + bend * 0.2, high * 0.85, bend, high); c.bezierCurveTo(bend * 0.5 + 9, high * 0.8, 21, -34, 23.5, -8); c.quadraticCurveTo(0, -16, -23.5, -8); c.closePath(); };
           const felt = c.createLinearGradient(-22, -30, 22, -20);
           felt.addColorStop(0, shade(capColor, 1.25)); felt.addColorStop(0.5, shade(capColor, 0.85)); felt.addColorStop(1, shade(capColor, 0.4));
@@ -266,11 +297,13 @@ export function makeGnomes(s: Stage, k: Kit, hand: Hands) {
           k.path("#070403", 1.8, cuff); k.shape(known ? known.cuff : shade(capColor, 0.72), cuff); k.path("rgba(255,226,180,.22)", 1, () => { c.moveTo(-23, -14.6); c.quadraticCurveTo(0, -23.4, 23, -14.6); });
           if (o.who === "papa") { k.shape("#070403", () => c.arc(bend, high, 5.6, 0, 7)); k.shape("#d6a24a", () => c.arc(bend, high, 4.6, 0, 7)); k.shape("rgba(255,240,200,.6)", () => c.arc(bend - 1.6, high - 1.6, 1.4, 0, 7)); }
           for (let i = -5; i <= 5; i += 1) k.path("rgba(0,0,0,.32)", 1, () => { const y = -11 - (1 - (i / 5.4) ** 2) * 4.6; c.moveTo(i * 4.4, y - 4.6); c.lineTo(i * 4.5, y + 4.6); });
-        } else {
+        } else if (!o.covered) {
           for (let i = 0; i < 7; i += 1) k.tube(shade(hair, 0.7 + (i % 3) * 0.14), [[-15 + i * 5, -16 - Math.sin((i / 6) * 3.14) * 5], [-17 + i * 5.6, -25 - Math.sin((i / 6) * 3.14) * 5], [-22 + i * 7.4, -31 - r(i + 30) * 7]], [6, 5, 0.6]);
         }
+        o.over?.(fx);
       });
       if (back) for (const [side, to] of arms) arm(side, to);
+      o.front?.();
     });
   };
   /** A cap that flies on its own. */

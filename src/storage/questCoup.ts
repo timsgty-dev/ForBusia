@@ -26,6 +26,10 @@ export type CoupState = {
   proofDone: boolean;
   /** The day of February she picked for the council, 3–6. */
   councilDay?: number;
+  /** The step of the council: before the table, the phone put away, the pieces; −1: only the wait, for the author. */
+  councilStep?: number;
+  /** Who stood where: four gates and the one behind the back. */
+  stand?: string[];
   /** The pieces stand on the paper map. */
   placed: boolean;
   routeRead: boolean;

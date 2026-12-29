@@ -6,7 +6,7 @@
  * Слова нарисованы прямо в кадре. Голоса (кто и на какой секунде): lib/riotFilm/voices.ts.
  * Не выдавать: кто оратор, кто под пальто. Никаких орехов и скорлуп; росток только на шляпе самого босса.
  */
-export type RiotLook = "papa" | "boss" | "crowd" | "speaker" | "twin" | "loud";
+export type RiotLook = "papa" | "boss" | "crowd" | "speaker" | "twin" | "loud" | "she" | "friend" | "top" | "low";
 export type RiotWords = { from: number; to: number; rows: string[]; y: number; look: RiotLook; second?: number; x?: number; turn?: number };
 
 export const riotFilm = {

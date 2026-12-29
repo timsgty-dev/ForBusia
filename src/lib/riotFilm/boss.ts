@@ -1,6 +1,7 @@
 import { drawSprout } from "../film/stranger";
 import { clamp, mix, type Stage } from "../bureauFinal/stage";
 import { rnd } from "../siegeFilm/lens";
+import { limb, trail, type Rig } from "../strikeFilm/life";
 import { GLOVE, type Hands } from "./hands";
 import { spline, tubeOf, type Kit, type P } from "./kit";
 
@@ -50,6 +51,8 @@ export type Standing = {
   inside?: () => void;
   /** Two bodies inside move not quite together, 0…1. */
   two?: number;
+  /** How the body in it is bent just now (strikeFilm/life.ts). */
+  rig?: Rig;
   boots?: boolean;
   gloves?: boolean;
   /** Something round his sleeves: gets the shoulder and the elbow of each. */
@@ -339,16 +342,18 @@ export function makeBoss(s: Stage, k: Kit, hand: Hands) {
    */
   const standing = (o: Standing) => {
     const { c } = s;
-    const { t, fall = 0, wind = 0, two = 0, four = 0 } = o;
+    const { t, fall = 0, wind = 0, two = 0, four = 0, rig } = o;
     const breath = Math.sin(t * 1.6) * (1 - fall);
     const q = (x: number, y: number): P => {
       const up = clamp(-y / 240);
       const wave = Math.sin(y * 0.09 + x * 0.03 + 1) * 9 * fall;
       const shake = two * (Math.sin(t * 2.3) * 3.4 * up + (up > 0.45 ? Math.sin(t * 3.7) * 2.6 : 0));
       const low = 1 - up;
+      // the one below shifts his weight, and the one above answers later
+      const bend = rig ? mix(rig.hips * (1 - low * low), rig.top[0], up * up) : 0; const tip = rig ? (x * Math.sin((rig.roll * Math.PI) / 180) + rig.top[1]) * up * up : 0;
       return [
-        x * (1 + fall * (0.16 + 0.5 * low)) + wave + shake + wind * low * low * (x > 0 ? 34 : 24) + breath * Math.sign(x) * 0.7,
-        (y - (o.hem ?? 0) * 26 * low * low) * (1 - fall * 0.76) + Math.sin(x * 0.07 + 2) * 5 * fall * up + (y < -150 ? -breath * 1.4 : 0) - Math.abs(wind) * low * low * 9,
+        bend + (rig ? rig.drag[0] * 0.5 * low * low : 0) + x * (1 + fall * (0.16 + 0.5 * low)) + wave + shake + wind * low * low * (x > 0 ? 34 : 24) + breath * Math.sign(x) * 0.7,
+        (y - (o.hem ?? 0) * 26 * low * low) * (1 - fall * 0.76) + Math.sin(x * 0.07 + 2) * 5 * fall * up + (y < -150 ? -breath * 1.4 : 0) - Math.abs(wind) * low * low * 9 + tip,
       ];
     };
     const line = (...pts: P[]) => spline(pts.map(([x, y]) => q(x, y)), 8);
@@ -364,7 +369,7 @@ export function makeBoss(s: Stage, k: Kit, hand: Hands) {
       } else for (const side of [-1, 1]) s.at(0, 0, 1, 0, () => boot(-20, -24, 0.86, 0), -side * 0.78);
     }
     const sleeve = (side: 1 | -1, target: P | null | undefined, curl: readonly number[] | undefined) => {
-      const shoulder = q(side * 47, -212);
+      const shoulder = q(side * 47, -212 - (rig ? rig.lifts[side < 0 ? 0 : 1] : 0));
       const hangs = target === null || target === undefined;
       let to: P = hangs ? q(side * (70 + fall * 26), -104 + fall * 6) : target;
       const far = Math.hypot(to[0] - shoulder[0], to[1] - shoulder[1]);
@@ -374,13 +379,15 @@ export function makeBoss(s: Stage, k: Kit, hand: Hands) {
       const nx = -(to[1] - shoulder[1]) / (reach || 1);
       const ny = (to[0] - shoulder[0]) / (reach || 1);
       const out = Math.sign(nx * side || 1);
-      const elbow: P = [(shoulder[0] + to[0]) / 2 + nx * bend * out, (shoulder[1] + to[1]) / 2 + ny * bend * out];
+      let elbow: P = [(shoulder[0] + to[0]) / 2 + nx * bend * out, (shoulder[1] + to[1]) / 2 + ny * bend * out];
+      let late = 0;
+      if (rig && !hangs) { const n = side < 0 ? 0 : 1; const now = limb(shoulder, to, 64, rig.poles[n]); elbow = now.elbow; to = now.end; late = trail(rig.flow[n], elbow, to) * 0.8; }
       const wrist: P = [mix(elbow[0], to[0], 0.86), mix(elbow[1], to[1], 0.86)];
       const top = q(side * 40, -231);
       const pts = [top, shoulder, elbow, wrist];
       const flat = hangs ? 0.82 : 1;
       const turn = (Math.atan2(to[0] - elbow[0], -(to[1] - elbow[1])) * 180) / Math.PI;
-      if (!hangs || o.gloves) hand(wrist[0] + Math.sin((turn * Math.PI) / 180) * 5, wrist[1] - Math.cos((turn * Math.PI) / 180) * 5, 0.46, turn, GLOVE, { curl: curl ?? [0.35, 0.3, 0.3, 0.3], mirror: side > 0 });
+      if (!hangs || o.gloves) hand(wrist[0] + Math.sin((turn * Math.PI) / 180) * 5, wrist[1] - Math.cos((turn * Math.PI) / 180) * 5, 0.46, turn + late, GLOVE, { curl: curl ?? [0.35, 0.3, 0.3, 0.3], mirror: side > 0 });
       k.tube("#080403", pts, [16, 45, 38 * flat, 35 * flat]);
       const g = c.createLinearGradient(shoulder[0] - 20, shoulder[1], shoulder[0] + 24, shoulder[1] + 20);
       g.addColorStop(0, "#573926"); g.addColorStop(0.5, WOOL[1]); g.addColorStop(1, WOOL[2]);
@@ -447,7 +454,7 @@ export function makeBoss(s: Stage, k: Kit, hand: Hands) {
       k.path("#080403", 2.2, collar); k.shape(cloth(q(-44, -270), q(46, -220)), collar); k.wool(collar, 11);
       k.seam(line([side * 27, -266], [side * 37, -255], [side * 41, -238]), "rgba(232,188,136,.6)", 0);
     }
-    if (o.hat) { const [hx, hy] = q(0, -270); hat(hx + (o.hat.x ?? 0), hy + (o.hat.y ?? 0), 1, (o.hat.turn ?? 0) + two * Math.sin(t * 2.3) * 2, 7, four ? (o.hat.sway ?? 0) + Math.sin(t * 1.9) * 0.35 + wind * 0.6 : "sprout"); }
+    if (o.hat) { const [hx, hy] = q(0, -270); hat(hx + (o.hat.x ?? 0) + (rig?.head[0] ?? 0), hy + (o.hat.y ?? 0) + (rig?.head[1] ?? 0) * 0.5, 1, (o.hat.turn ?? 0) + (rig?.turn ?? 0) + two * Math.sin(t * 2.3) * 2, 7, four ? (o.hat.sway ?? 0) + Math.sin(t * 1.9) * 0.35 + wind * 0.6 : "sprout"); }
     return q;
   };
 

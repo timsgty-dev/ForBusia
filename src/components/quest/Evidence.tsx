@@ -287,7 +287,7 @@ export function EvidenceFace({ item }: { item: Evidence }) {
             <path d="M0 0l50 42L100 0M0 70l38-38M100 70L62 32" fill="none" stroke="#b79b6d" strokeWidth="1.200" />
           </svg>
           <span className="ev-seal">♥</span>
-          <span className="ev-letter-to">Тебе</span>
+          <span className="ev-letter-to">{item.id === "boss-letter" ? item.caption : "Тебе"}</span>
         </span>
       );
   }

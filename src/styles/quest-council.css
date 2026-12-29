@@ -1,0 +1,40 @@
+/* The war council: the map, the phone put away, the pieces and the sealed sheet. */
+.co-meet { display: grid; gap: 8px; padding: 12px; border: 2px solid #8c1a22; border-radius: 12px; animation: cp-in 0.3s both; }
+.co-meet p { margin: 0; font-weight: 800; }
+.co-later { min-height: 44px; border: 1px solid #7a5a30; border-radius: 10px; background: none; color: #33200f; font: inherit; cursor: pointer; }
+.co-desk { display: grid; gap: 14px; text-align: center; }
+.co-desk h2 { margin: 0; color: #fff3d6; font: 400 1.5rem "Yeseva One", Georgia, serif; }
+.co-desk > p { margin: 0; color: #ffd9a0; font: 700 1.25rem/1.2 Caveat, "Segoe Print", cursive; }
+.co-desk .os-btn { min-height: 48px; border: 0; border-radius: 10px; background: #8c1a22; color: #fff1d4; font: inherit; font-weight: 800; cursor: pointer; }
+
+.rm-map { display: block; width: 100%; height: auto; border: 3px solid #8a6434; border-radius: 10px; box-shadow: 0 16px 34px #000c; user-select: none; -webkit-user-select: none; }
+.rm-map.is-evening { filter: sepia(0.18) saturate(1.05); }
+.rm-post { transition: transform 1s cubic-bezier(0.6, -0.1, 0.3, 1.15); }
+.rm-tap { cursor: pointer; }
+.rm-spot { fill: #1a0e0888; stroke: #e9c98a; stroke-width: 2; stroke-dasharray: 5 4; }
+.rm-tap .rm-spot { stroke-dasharray: none; }
+.rm-post.is-next .rm-spot { stroke: #ffc14a; stroke-width: 4; animation: rm-wait 1s ease-in-out infinite; }
+.rm-name { font: 800 11px Nunito, sans-serif; fill: #fff6e0; stroke: #1a0e08; stroke-width: 3.5; paint-order: stroke; }
+.rm-ring { fill: none; stroke: #e0353f; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 8; animation: rm-thread 1.2s linear infinite; }
+.rm-map.is-night .rm-coat { animation: rm-argue 1.7s ease-in-out infinite; }
+.rm-map.is-night .rm-hat { animation: rm-argue 1.7s ease-in-out -0.3s infinite; }
+.rm-map.is-now .rm-coat { animation: rm-argue 0.2s linear infinite; }
+.rm-lamp { animation: rm-lamp 2.6s ease-in-out infinite; }
+@keyframes rm-wait { 50% { stroke-width: 7; } }
+@keyframes rm-thread { to { stroke-dashoffset: -34; } }
+@keyframes rm-argue { 25% { translate: -3px 0; rotate: -4deg; } 70% { translate: 3px 0; rotate: 4deg; } }
+@keyframes rm-lamp { 50% { opacity: 0.65; } }
+
+.co-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.co-roster button { min-height: 44px; padding: 6px 12px; border: 2px solid; border-radius: 22px; background: #2a1a10; color: #fff1d4; font: inherit; cursor: pointer; }
+.co-roster button:disabled { opacity: 0.4; }
+
+.co-letter { display: grid; place-items: center; min-height: 260px; padding: 28px 22px; background: repeating-linear-gradient(#0000 0 31px, #7a5a3033 31px 32px), #efe2c0; color: #2a1a10; box-shadow: 0 18px 36px #000c; rotate: -1.5deg; animation: co-unfold 0.8s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
+.co-letter p { margin: 0; font: 700 2.1rem/1.25 Caveat, "Segoe Print", cursive; }
+.co-desk > p.co-nut { padding: 10px 12px; border-left: 3px solid #b98a4a; background: #28180ceb; color: #f4e6c8; font: inherit; text-align: left; }
+@keyframes co-unfold { from { scale: 1 0.15; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .co-meet, .co-letter { animation: none; } }
+
+.co-now { justify-self: center; width: 128px; height: 128px; border: 6px solid #ffd9a0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e0353f, #8c1a22 70%); color: #fff6e0; font: 400 2rem "Yeseva One", Georgia, serif; cursor: pointer; animation: co-beat 0.9s ease-in-out infinite; }
+@keyframes co-beat { 50% { scale: 1.08; box-shadow: 0 0 0 18px #e0353f33, 0 0 50px #e0353f; } }
+@media (prefers-reduced-motion: reduce) { .co-now, .rm-map * { animation: none !important; transition: none !important; } }

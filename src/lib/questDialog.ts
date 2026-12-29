@@ -406,8 +406,6 @@ export function statusOf(contact: ChatContact): string {
   return contact.status;
 }
 
-export const isOnline = (contact: ChatContact) => /в сети|на кухне|за рулём|разбирает/.test(statusOf(contact));
-
 /* ---------- the common chat of the staff ---------- */
 
 const allTopics = [...staffTopics, ...staffSolo];

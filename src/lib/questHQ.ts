@@ -321,7 +321,8 @@ const linkKey = (a: string, b: string) => [a, b].sort().join("|");
 /** The strings on the board: the old clues are tied to the stranger until she cuts them. */
 export function links(hq: HQState, onBoard: Evidence[]): [string, string][] {
   const ids = new Set([...onBoard.map((c) => c.id), "stranger"]);
-  const usual = onBoard.filter((c) => hq.kept?.includes(c.id)).map((c) => linkKey(c.id, "stranger"));
+  // the envelope of chapter 5 is tied to him as soon as it is pinned up
+  const usual = onBoard.filter((c) => hq.kept?.includes(c.id) || c.id === "boss-letter").map((c) => linkKey(c.id, "stranger"));
   return [...new Set([...usual, ...hq.board.add])]
     .filter((key) => !hq.board.cut.includes(key))
     .map((key) => key.split("|") as [string, string])

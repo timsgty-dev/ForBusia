@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useEscape } from "../../hooks/useEscape";
 import { navigate } from "../../hooks/useRoute";
-import { authorAnimations, type AuthorAnimation } from "../../lib/authorAnimations";
+import { authorAnimations, authorFilms, type AuthorAnimation } from "../../lib/authorAnimations";
 import { addRecent, authorCatalog, searchCatalog } from "../../lib/authorCatalog";
 import { isClockMoved } from "../../lib/authorClock";
 import { authorDates } from "../../lib/authorDates";
@@ -9,6 +9,7 @@ import { readSave, refreshScreen, restoreSave, returnToToday, travelTo, type Sav
 import { AuthorBureau } from "./AuthorBureau";
 import { AuthorDates, format, hourOf, visited } from "./author/AuthorDates";
 import { AuthorFilms } from "./author/AuthorFilms";
+import { AuthorMovies } from "./author/AuthorMovies";
 import { AuthorNow } from "./author/AuthorNow";
 import { AuthorQuest } from "./author/AuthorQuest";
 import { AuthorSearch, firstFound } from "./author/AuthorSearch";
@@ -34,6 +35,7 @@ const pages = [
   { id: "side", title: "Доп." },
   { id: "bureau", title: "Бюро" },
   { id: "factions", title: "Фракции" },
+  { id: "movies", title: "Фильмы" },
   { id: "films", title: "Анимации" },
   { id: "dates", title: "Даты" },
 ] as const;
@@ -61,15 +63,15 @@ function returnFirstTimes() {
  */
 export function AuthorMenu({ inPrologue }: { inPrologue: boolean }) {
   const [open, setOpen] = useState(false);
-  const [playing, setPlaying] = useState<{ index: number; run: number } | null>(null);
+  const [playing, setPlaying] = useState<{ animation: AuthorAnimation; inRow: boolean; run: number } | null>(null);
   const [lastPlayed, setLastPlayed] = useState<string>();
 
-  const play = (animation: AuthorAnimation) => {
+  const play = (animation: AuthorAnimation, inRow = false) => {
     // the prologue under the show would go on with its sounds
     if (inPrologue) navigate({ name: "home" });
     if (!playing) hideFirstTimes();
     setLastPlayed(animation.id);
-    setPlaying((now) => ({ index: authorAnimations.indexOf(animation), run: (now?.run ?? 0) + 1 }));
+    setPlaying((now) => ({ animation, inRow, run: (now?.run ?? 0) + 1 }));
   };
   const stop = useCallback(() => {
     returnFirstTimes();
@@ -89,14 +91,18 @@ export function AuthorMenu({ inPrologue }: { inPrologue: boolean }) {
   }, []);
 
   if (playing) {
+    const { animation, inRow } = playing;
+    const list = inRow ? authorFilms : authorAnimations;
+    const index = list.indexOf(animation);
     return (
       <Suspense fallback={null}>
         <AnimationShow
           key={playing.run}
-          animation={authorAnimations[playing.index]}
-          before={authorAnimations[playing.index - 1]}
-          after={authorAnimations[playing.index + 1]}
-          onPlay={play}
+          animation={animation}
+          before={list[index - 1]}
+          after={list[index + 1]}
+          inRow={inRow}
+          onPlay={(one) => play(one, inRow)}
           onClose={stop}
         />
       </Suspense>
@@ -160,7 +166,7 @@ function DayBar({ onOpen }: { onOpen: () => void }) {
 type PanelProps = {
   inPrologue: boolean;
   lastPlayed?: string;
-  onPlay: (animation: AuthorAnimation) => void;
+  onPlay: (animation: AuthorAnimation, inRow?: boolean) => void;
   onClose: () => void;
 };
 
@@ -289,6 +295,8 @@ function Panel({ inPrologue, lastPlayed, onPlay, onClose }: PanelProps) {
             <Suspense fallback={null}>
               <AuthorFactions />
             </Suspense>
+          ) : page === "movies" ? (
+            <AuthorMovies lastPlayed={lastPlayed} onPlay={(film) => onPlay(film, true)} />
           ) : page === "films" ? (
             <AuthorFilms lastPlayed={lastPlayed} launch={launch} />
           ) : (

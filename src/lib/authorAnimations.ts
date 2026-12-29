@@ -69,10 +69,13 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "siegeFilm", chapter: chapterTitle(4), title: "Фильм «Эндокарп»", note: "С него начинается взлом. Твоя песня и звуки, слова в кадре, голос незнакомца и его смех. Конец без склейки переходит в кота в чернилах." },
   { id: "gnomesFilm", chapter: chapterTitle(4), title: "Фильм «Гномы гадают»", note: "После засады, дома. Своя музыка и голоса. Часть «Перед бурей» ещё не добавлена." },
   { id: "factionMove", chapter: chapterTitle(4), title: "Репортёр переходит к боссу", note: "Во «Фракциях», после «Гномы гадают»." },
+  { id: "banner-5", chapter: chapterTitle(5), title: "Баннер главы 5 в событиях", note: "С 23 января. Краска на стене, в пятне проступает шляпа. Через 10 секунд глава открывается." },
   { id: "riotFilm", chapter: chapterTitle(5), title: "Фильм «Бунт»", note: "С него начинается глава 5. Твоя песня, звуки и шесть голосов, слова в кадре." },
   { id: "papaTalk", chapter: chapterTitle(5), title: "Разговор с Папой гномов", note: "Сразу после «Бунта»: лицом к лицу за столом, с выбором ответов и свечой. Голоса пока нет." },
   { id: "orderCellar", chapter: chapterTitle(5), title: "Подвал приказов", note: "Экран после разговора с Папой: тень босса, свечи и четыре конверта на столе." },
   { id: "wantedWall", chapter: chapterTitle(5), title: "Стена розыска", note: "После каждого разоблачения на стене появляется ориентировка на гнома: он в розыске, не пойман. Снизу силуэт в пальто." },
+  { id: "strikeFilm", chapter: chapterTitle(5), title: "Фильм после «Сейчас!»", note: "Снежинка, полоски, погоня от первого лица и полотенце. Песня «Pursuit» целиком, звуки, слова в кадре, семь голосов. Гномы тут первые пять, в игре те, кого она поставит." },
+  { id: "coupEnd", chapter: chapterTitle(5), title: "Конец: пальто на вешалку", note: "Сразу после фильма. Она сама вешает пальто и шляпу и пришивает пуговицу, потом версия Орешка, конверт и нить. Здесь две свечи: союз принят." },
   { id: "bureauFilm", chapter: "Доп. задание «Бюро Скуки»", side: true, title: "Фильм «Лифт»", note: "Один раз после Рынка, по кнопке «Карта», перед обучением Бюро. База: своя музыка, 1,5 минуты." },
   { id: "bureauStorm", chapter: "Доп. задание «Бюро Скуки»", side: true, title: "Фильм «Последний этаж», часть 1", note: "Один раз, по кнопке «Войти в кабинет» пятого отдела. 30 секунд, дальше она осматривается и подписывает акт." },
   { id: "bureauFreedom", chapter: "Доп. задание «Бюро Скуки»", side: true, title: "Фильм «Последний этаж», часть 2", note: "Сразу после подписи в пятом отделе. Подпись в кадре её, печать ставит она сама. Чуть больше полутора минут, потом карта." },
@@ -88,3 +91,23 @@ export const authorAnimations: AuthorAnimation[] = [
   { id: "shadow-hurt", chapter: "Доп. задание «Разговор с Орешком»", side: true, title: "Театр теней: «Обиделся»" },
   { id: "shadow-busy", chapter: "Доп. задание «Разговор с Орешком»", side: true, title: "Театр теней: «Готовится»" },
 ];
+
+/** Для вкладки «Фильмы»: порядок по датам, в каком их увидит она. Новый фильм — ещё и строка здесь. */
+const filmOrder = [
+  "prologue",
+  "flash",
+  "editor",
+  "tramFilm",
+  "yadvigaFilm",
+  "cinemaFilm",
+  "scenarist",
+  "bureauFilm",
+  "gnomesFilm",
+  "siegeFilm",
+  "riotFilm",
+  "strikeFilm",
+  "bureauStorm",
+  "bureauFreedom",
+];
+
+export const authorFilms = filmOrder.flatMap((id) => authorAnimations.find((one) => one.id === id) ?? []);

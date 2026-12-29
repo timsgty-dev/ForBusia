@@ -214,7 +214,7 @@ export function factions(has: Has = hasNow): Faction[] {
           quote: g.hello,
           when: `found:${g.id}`,
           // gone to the rebels while the coup lasts
-          until: coupOrders.some((o) => o.gnome === g.id) ? `underground:${g.id}` : undefined,
+          until: coupOrders.some((o) => o.gnome === g.id) ? `underground:${g.id}` : g.id === "friend-pilczyce" ? "coupOver" : undefined,
           truth: gnomeTruth[g.id],
           unknown: "Кто-то в колпаке",
         })),

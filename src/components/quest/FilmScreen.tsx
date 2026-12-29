@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { FilmsInRow } from "../../lib/film/inRow";
 import { playRecording, type Playback, type Recording } from "../../lib/film/recording";
 import { makeRoom, playLine, type FilmLine, type Levels } from "../../lib/film/voice";
 import { silenceQuestMusic } from "../../lib/questMusic";
@@ -67,6 +68,12 @@ const SLOW_FRAMES = 15;
 /** Music that stands still longer than this is dropped, the film goes on without it. */
 const STUCK_MS = 2000;
 
+/** In a row of films: how long the last picture stays, and how soon the button in the middle presses itself. */
+const LAST_LOOK_MS = 1200;
+const SELF_PRESS_MS = 1500;
+/** Some films go on moving long after their last button, waiting for her: a row does not wait. */
+const LONGEST_TAIL = 10;
+
 const wait = (ms: number) => new Promise<null>((resolve) => window.setTimeout(resolve, ms, null));
 /** Null if the work takes too long or fails. */
 export const inTime = <T,>(work: Promise<T>) =>
@@ -88,6 +95,20 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
   useEffect(() => {
     if (isOver) finished.current();
   }, [isOver]);
+
+  const inRow = useContext(FilmsInRow);
+  const rowEnd = film.end - film.finishAt > LONGEST_TAIL ? film.finishAt : film.end;
+  const isRowOver = inRow && !film.endsItself && second >= Math.floor(rowEnd * 10) / 10;
+  useEffect(() => {
+    if (!isRowOver) return;
+    const id = window.setTimeout(() => finished.current(), LAST_LOOK_MS);
+    return () => window.clearTimeout(id);
+  }, [isRowOver]);
+  useEffect(() => {
+    if (!inRow || !isHolding) return;
+    const id = window.setTimeout(() => goOn.current(), SELF_PRESS_MS);
+    return () => window.clearTimeout(id);
+  }, [inRow, isHolding]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -304,7 +325,7 @@ export function FilmScreen({ film: given, onFinish, onClose }: Props) {
           <span>{film.hold.button}</span>
         </button>
       ) : null}
-      {second >= film.finishAt ? (
+      {second >= film.finishAt && !inRow ? (
         <button type="button" className="market-button pe-finish" onClick={onFinish}>
           {film.finish}
         </button>

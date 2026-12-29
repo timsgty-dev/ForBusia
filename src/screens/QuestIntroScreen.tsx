@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { GlobeArt } from "../components/quest/GlobeArt";
 import { BagArt, LetterArt, RinkArt, SquareArt, TowerArt } from "../components/quest/PrologueArt";
 import { PassButton } from "../components/quest/QuestPass";
 import { questIntro, type PrologueScene } from "../config/questIntro";
 import { hrefFor } from "../hooks/useRoute";
+import { FilmsInRow } from "../lib/film/inRow";
 import {
   sfxBounce,
   sfxClock,
@@ -306,6 +307,11 @@ export function QuestIntroScreen({ from, onDone }: Props) {
   }, []);
 
   const lit = scene === "dark" || scene === "case";
+  // in a row of films nobody holds the flashlight: the next film begins
+  const inRow = useContext(FilmsInRow);
+  useEffect(() => {
+    if (inRow && lit) onDone?.();
+  }, [inRow, lit, onDone]);
   useEffect(() => {
     if (!lit || prefersReducedMotion()) return;
     let frame = 0;

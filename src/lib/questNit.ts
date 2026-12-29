@@ -6,6 +6,7 @@ import { readQuestDone } from "../storage/quest";
 import { readCafe } from "../storage/questCafe";
 import { readCase } from "../storage/questCase";
 import { readCinema } from "../storage/questCinema";
+import { readCoup } from "../storage/questCoup";
 import { readFilm } from "../storage/questFilm";
 import { readMarket } from "../storage/questMarket";
 import { readNotebook } from "../storage/questNotebook";
@@ -33,6 +34,7 @@ function lived(): NitKnot[] {
     paper: paper.received && paper.filmSeen,
     cinema: readCinema().filmSeen || readCinema().pinned,
     cafe: readCafe().filmSeen || readCafe().pinned,
+    coup: readCoup().pinned,
   };
   return (Object.keys(knots) as KnotId[]).filter((id) => happened[id]).map((id) => ({ id, ...knots[id] }));
 }

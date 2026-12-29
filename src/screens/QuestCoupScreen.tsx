@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Go } from "../components/quest/CafeSteps";
+import { CoupEnd } from "../components/quest/CoupEnd";
 import { MusicToggle } from "../components/quest/MusicToggle";
+import { BossLetter, Council, Strike } from "../components/quest/Council";
 import { ChalkSteps } from "../components/quest/ChalkSteps";
 import { FakePress } from "../components/quest/FakePress";
 import { LeafletHunt } from "../components/quest/LeafletHunt";
@@ -15,8 +17,8 @@ import { coup as t, coupOrders, coupRules } from "../config/questCoup";
 import { gnomeFriends } from "../config/questGnomes";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { hintTimes, hintWait, takeHint } from "../lib/coupHints";
-import { gameDay, isCouncilTime, isCoupOpen, isNextDue } from "../lib/questCoup";
-import { sfxChime, sfxRustle, sfxTap } from "../lib/sfx";
+import { gameDay, isCoupOpen, isNextDue } from "../lib/questCoup";
+import { sfxRustle, sfxTap } from "../lib/sfx";
 import { readCoup, writeCoup, type CoupState } from "../storage/questCoup";
 import { readQuestDone } from "../storage/quest";
 import "../styles/quest-market.css";
@@ -38,28 +40,20 @@ function stageOf(state: CoupState) {
   return "end";
 }
 
-/** Frames of a film that is not drawn yet, one by one. */
-function Frames({ heading, frames, last, onEnd }: { heading: string; frames: string[]; last: string; onEnd: () => void }) {
-  const [at, setAt] = useState(0);
-  return (
-    <div className="cp-frames">
-      <h2>{heading}</h2>
-      <p key={at} aria-live="polite">{frames[at]}</p>
-      <Go
-        onClick={() => {
-          sfxTap();
-          if (at < frames.length - 1) setAt(at + 1);
-          else onEnd();
-        }}
-      >
-        {at < frames.length - 1 ? t.riot.next : last}
-      </Go>
-    </div>
-  );
-}
-
 /** Refused at the candle: the envelope waits and she may open it any evening. */
 function Envelope({ save }: { save: Save }) {
+  const [opened, setOpened] = useState(false);
+  if (opened) {
+    return (
+      <div className="cp-envelope">
+        <b>✉️ {t.envelope.title}</b>
+        <span>{t.envelope.letter}</span>
+        <button type="button" className="cf-link" onClick={() => { sfxTap(); save({ ally: true }); }}>
+          {t.envelope.keep}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="cp-envelope">
       <b>✉️ {t.envelope.title}</b>
@@ -69,7 +63,7 @@ function Envelope({ save }: { save: Save }) {
         className="cf-link"
         onClick={() => {
           sfxRustle();
-          save({ ally: true });
+          setOpened(true);
         }}
       >
         {t.envelope.open}
@@ -102,19 +96,6 @@ function OrderCard({ order, ally, onCaught }: { order: Order; ally: boolean; onC
       <h2>{order.title}</h2>
       <p className="cp-lead">{order.lead}</p>
       <Game answer={order.gnome} habit={(id) => (met.includes(id) || ally ? t.habits[id] : "")} onCaught={found} />
-    </div>
-  );
-}
-
-/** The council is played at a table together: she is warned, then asked once more. */
-function Meet({ onYes }: { onYes: () => void }) {
-  const [step, setStep] = useState(0);
-  if (!step) return <Go onClick={() => { sfxTap(); setStep(1); }}>{t.council.placed}</Go>;
-  return (
-    <div className="cp-meet" role="alertdialog" aria-label={step === 1 ? t.council.meet : t.council.sure}>
-      <p key={step}>{step === 1 ? t.council.meet : t.council.sure}</p>
-      <Go onClick={() => { sfxTap(); if (step === 1) setStep(2); else onYes(); }}>{step === 1 ? t.council.meetGo : t.council.yes}</Go>
-      <Go quiet onClick={() => setStep(0)}>{t.council.later}</Go>
     </div>
   );
 }
@@ -172,7 +153,7 @@ export function QuestCoupScreen() {
   const order = coupOrders.find((o) => !state.caught.includes(o.id));
   useEffect(() => {
     bodyRef.current?.scrollTo(0, 0);
-  }, [stage, order?.id, state.proofStep]);
+  }, [stage, order?.id, state.proofStep, state.councilStep]);
 
   if (!open) return null;
   // the order is not found yet, or the next one waits for the morning: the whole screen is the cellar
@@ -214,55 +195,17 @@ export function QuestCoupScreen() {
 
         {stage === "proof" && !quiet ? <FakePress state={state} save={save} /> : null}
 
-        {stage === "council" ? (
-          <Card title={t.council.title}>
-            {isCouncilTime() ? (
-              <>
-                <p>{t.council.text}</p>
-                <p className="cf-note">{t.council.sealed}</p>
-                <Meet onYes={() => save({ placed: true })} />
-              </>
-            ) : (
-              <p>Совет будет {t.council.wait[state.councilDay ?? 6]}. Освободите вечер.</p>
-            )}
-          </Card>
-        ) : null}
+        {stage === "council" ? <Council state={state} save={save} /> : null}
 
-        {state.caught.length && stage !== "storm" && stage !== "end" ? (
+        {state.caught.length && stage !== "council" && stage !== "route" && stage !== "storm" && stage !== "end" ? (
           <WantedWall caught={state.caught} fresh={state.caughtOn === gameDay() ? state.caught[state.caught.length - 1] : undefined} />
         ) : null}
 
-        {stage === "route" ? <Route ally={Boolean(state.ally)} onGo={() => save({ routeRead: true })} /> : null}
+        {stage === "route" ? <BossLetter ally={Boolean(state.ally)} onGo={() => save({ routeRead: true })} /> : null}
 
-        {stage === "storm" ? <Storm onEnd={() => save({ stormed: true })} /> : null}
+        {stage === "storm" ? <Strike stand={state.stand ?? []} onEnd={() => save({ stormed: true })} /> : null}
 
-        {stage === "end" ? (
-          <div className="tr-actions cf-end">
-            <div className="cp-coat" aria-hidden="true">🎩🧥</div>
-            <p>{t.end.trophy}</p>
-            <Card className="is-paper">
-              {t.end.nut.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-              <p className="cp-stamp">{t.end.stamp}</p>
-            </Card>
-            {state.pinned ? (
-              <>
-                <p className="cf-note">{t.end.pinned}</p>
-                <a className="tr-button" href={hrefFor({ name: "quest" })}>{t.end.toBoard}</a>
-              </>
-            ) : (
-              <Go
-                onClick={() => {
-                  sfxChime();
-                  save({ pinned: true });
-                }}
-              >
-                {t.end.pin}
-              </Go>
-            )}
-          </div>
-        ) : null}
+        {stage === "end" ? <CoupEnd ally={Boolean(state.ally)} pinned={state.pinned} onPin={() => save({ pinned: true })} /> : null}
 
         {error ? (
           <p className="tr-error" role="alert">
@@ -275,38 +218,3 @@ export function QuestCoupScreen() {
   );
 }
 
-function Route({ ally, onGo }: { ally: boolean; onGo: () => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Card title={t.envelope.title} className="is-paper">
-      {open ? (
-        <>
-          <p className="cf-red">{t.route.text}</p>
-          <p>{ally ? t.route.after : t.route.alone}</p>
-          <Go onClick={onGo}>{t.route.go}</Go>
-        </>
-      ) : (
-        <>
-          <p>{t.council.sealed}</p>
-          <Go
-            onClick={() => {
-              sfxRustle();
-              setOpen(true);
-            }}
-          >
-            {t.council.open}
-          </Go>
-        </>
-      )}
-    </Card>
-  );
-}
-
-function Storm({ onEnd }: { onEnd: () => void }) {
-  const [pulled, setPulled] = useState(false);
-  return pulled ? (
-    <Frames key="after" heading={t.storm.heading} frames={t.storm.after} last={t.riot.next} onEnd={onEnd} />
-  ) : (
-    <Frames key="before" heading={t.storm.heading} frames={t.storm.before} last={t.storm.now} onEnd={() => setPulled(true)} />
-  );
-}

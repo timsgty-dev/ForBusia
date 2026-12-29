@@ -40,10 +40,6 @@ export const wishes = [
   { id: "weekend", emoji: "🏔️", title: "Выходные в горах или у озера", text: "Два дня только наши.", tier: "dream" },
 ] as const;
 
-
-
-export type WishId = (typeof wishes)[number]["id"];
-
 export const decor = [
   { id: "plant", emoji: "🪴", title: "Фикус", text: "Молчит и растёт. Уже лучше некоторых работников.", price: 80, bonus: "Угощения дают чуть больше дружбы" },
   { id: "rug", emoji: "🧶", title: "Ковёр", text: "Теперь гномы топают тише.", price: 150, bonus: "На любой счёт на день больше" },

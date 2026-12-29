@@ -1134,25 +1134,6 @@
   animation: hq-steam 3.4s ease-out infinite;
 }
 
-.hq-stub {
-  display: grid;
-  grid-template-columns: 34px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 10px 14px;
-  border: 2px dashed #a97a1f;
-  border-radius: 10px;
-  background: linear-gradient(100deg, #f7d77e, #ffe9ae);
-  color: #3a2a1d;
-  font: inherit;
-  text-align: left;
-}
-.hq-stub > span {
-  font-size: 24px;
-}
-
 .hq-ticket {
   position: fixed;
   inset: 0;
@@ -1494,14 +1475,6 @@
   font-style: normal;
   font-weight: 800;
   line-height: 1.3;
-}
-
-.hq-tier {
-  margin: 14px 0 6px;
-  color: #8a5a10;
-  font: 800 12px "Courier New", monospace;
-  letter-spacing: 2px;
-  text-transform: uppercase;
 }
 
 .hq-her-plate {

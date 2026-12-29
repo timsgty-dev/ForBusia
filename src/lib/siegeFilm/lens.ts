@@ -65,4 +65,3 @@ export function makeLens(s: Stage) {
     },
   };
 }
-export type Lens = ReturnType<typeof makeLens>;

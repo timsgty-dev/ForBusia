@@ -294,3 +294,36 @@ export function CupScene() {
     </svg>
   );
 }
+
+/** Bricks of the wall: row by row, every second one shifted. */
+const bricks = Array.from({ length: 10 }, (_, row) => Array.from({ length: 7 }, (_, i) => [i * 52 - (row % 2) * 26, row * 21] as const)).flat();
+
+/** Chapter 5: night, an old wall, and somebody throws paint on it. A hat shows in the blot. */
+export function PaintScene() {
+  return (
+    <svg viewBox="0 0 320 236">
+      <defs>
+        <radialGradient id="cb-lantern" cx=".5" cy=".3" r=".75">
+          <stop offset="0" stopColor="#ffd58a" stopOpacity=".4" />
+          <stop offset="1" stopColor="#07060a" stopOpacity=".8" />
+        </radialGradient>
+      </defs>
+      <path d="M0 0H320V236H0z" fill="#3a1d18" />
+      {bricks.map(([x, y], i) => <rect key={i} x={x + 1} y={y + 1} width="50" height="19" rx="2" fill={["#7a3b2c", "#6b3226", "#84442f"][i % 3]} />)}
+      <path d="M0 0H320V236H0z" fill="url(#cb-lantern)" />
+      <path d="M0 208H320V236H0z" fill="#1b1a22" />
+      <path d="M0 208Q40 202 80 208T160 207T240 209T320 206V214H0z" fill="#dfe8f6" />
+
+      <g className="cb-blot">
+        <path d="M160 46C188 38 196 66 224 62C250 62 238 92 252 108C270 130 236 138 232 158C228 182 200 160 180 178C158 196 146 164 120 172C92 178 100 148 82 136C60 118 92 104 86 84C82 58 114 74 126 58C136 44 146 50 160 46Z" fill="#e9a62c" />
+        {[[66, 70, 7], [262, 74, 5], [250, 176, 8], [82, 180, 5], [274, 122, 4], [150, 28, 6]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#e9a62c" />)}
+      </g>
+      {[[118, 168, 26], [182, 172, 34], [232, 146, 20]].map(([x, y, long], i) => (
+        <path key={x} className="cb-drip" style={{ animationDelay: `${i * 0.25}s` }} d={`M${x} ${y}v${long}`} pathLength="1" />
+      ))}
+      <path className="cb-hat" pathLength="1" d="M104 132Q160 118 218 130Q190 138 160 137Q128 138 104 132M126 129Q122 82 142 76Q152 84 161 83Q172 80 182 76Q200 84 196 128M126 115Q160 124 196 114" />
+      {[36, 78, 140, 196, 250, 292].map((x, i) => <circle key={x} className="cb-snow" cx={x} cy="-4" r={1.4 + (i % 3) * 0.4} style={{ animationDelay: `${-i * 1.3}s` }} />)}
+    </svg>
+  );
+}
+

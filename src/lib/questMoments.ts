@@ -483,6 +483,36 @@ export const moments: Moment[] = [
       () => readCoup().caught.length === coupOrders.length && (readCoup().proofStep ?? 0) >= step,
     ),
   ),
+  ...[
+    { title: "15. Совет: ждём вечер", councilStep: -1 },
+    { title: "16. Совет: карта на столе", councilStep: 0 },
+    { title: "17. Совет: отложи телефон", councilStep: 1 },
+    { title: "18. Совет: кто где стоял", councilStep: 2 },
+    { title: "19. Листок от босса", councilStep: 2, placed: true },
+    { title: "20. Кольцо: кнопка «Сейчас!»", councilStep: 2, placed: true, routeRead: true },
+  ].map(({ title, councilStep, placed = false, routeRead = false }, i) =>
+    coupMoment(
+      `council-${i}`,
+      title,
+      "/quest/perevorot",
+      () => ({
+        talk: "yes", ally: true, met: true, caught: coupOrders.map((o) => o.id), caughtOn: undefined,
+        struck: coupProof.map((_, n) => n), proofStep: 3, proofDone: true, councilDay: 6, councilStep, placed, routeRead,
+        stand: placed ? ["friend-szczepin", "friend-nadodrze", "friend-grunwald", "friend-swidnickie", "friend-borek"] : undefined,
+      }),
+      () => readCoup().proofDone && (readCoup().councilStep ?? 0) >= councilStep && (!placed || readCoup().placed) && (!routeRead || readCoup().routeRead),
+    ),
+  ),
+  coupMoment(
+    "end",
+    "21. Конец: пальто на вешалку",
+    "/quest/perevorot",
+    () => ({
+      talk: "yes", ally: true, met: true, caught: coupOrders.map((o) => o.id), caughtOn: undefined,
+      struck: coupProof.map((_, n) => n), proofStep: 3, proofDone: true, councilDay: 6, councilStep: 2, placed: true, routeRead: true, stormed: true, pinned: false,
+    }),
+    () => readCoup().stormed,
+  ),
 ];
 
 export const momentName = ({ chapter, title }: Moment) => `${chapter}: ${title}`;

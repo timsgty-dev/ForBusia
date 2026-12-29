@@ -16,6 +16,16 @@ type Props = {
   children?: React.ReactNode;
 };
 
+/** The same little picture as at the end of chapter 5: a red scarf. His own photo comes later. */
+const TimScarf = () => (
+  <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+    <path d="M0 0H40V40H0z" fill="#5a76ae" />
+    <path d="M5 40Q7 25 20 25T35 40z" fill="#1f2740" />
+    <ellipse cx="20" cy="17" rx="8" ry="9.5" fill="#2a1d18" />
+    <path d="M11 26Q20 33 29 26L28 30Q20 36 12 30zM22 31l5-1 1 10h-6z" fill="#c12f35" />
+  </svg>
+);
+
 type Drag = { id: string; startX: number; startY: number; x: number; y: number; moved: boolean };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -103,7 +113,7 @@ export function Board({ hq, pinned, stranger, onChange, onOpen, children }: Prop
               onClick={(event) => event.detail === 0 && tap(item, event.currentTarget)}
             >
               <EvidenceFace item={item} />
-              {item.id === stranger.id && readCoup().pinned ? <i className="board-tim" role="img" aria-label="Маленькое фото Тима">🧣<b>Тим</b></i> : null}
+              {item.id === stranger.id && readCoup().pinned ? <i className="board-tim" role="img" aria-label="Маленькое фото Тима"><TimScarf /><b>Тим</b></i> : null}
             </button>
           );
         })}

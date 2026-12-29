@@ -38,7 +38,3 @@ export function readSiege(): SiegeState {
 export function writeSiege(change: Partial<SiegeState>): boolean {
   return writeJson(KEY, { ...readSiege(), ...change });
 }
-
-export function resetSiege() {
-  window.localStorage.removeItem(KEY);
-}
