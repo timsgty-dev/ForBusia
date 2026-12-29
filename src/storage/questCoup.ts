@@ -19,9 +19,13 @@ export type CoupState = {
   found: string[];
   /** The game day of the last one solved: the next order comes a day later. */
   caughtOn?: string;
+  /** The step of the fake newspaper: under the door, the pen, the letters, the deadline. */
+  proofStep?: number;
   /** Indexes of coupProof struck out. */
   struck: number[];
   proofDone: boolean;
+  /** The day of February she picked for the council, 3–6. */
+  councilDay?: number;
   /** The pieces stand on the paper map. */
   placed: boolean;
   routeRead: boolean;

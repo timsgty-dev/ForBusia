@@ -34,6 +34,9 @@ export function isNextDue(at: string, caughtOn = readCoup().caughtOn): boolean {
   return isCoupTime(at) && Date.now() >= wallStringToUtcMs(morning, appConfig.timeZone);
 }
 
+/** The council opens on the evening she picked. */
+export const isCouncilTime = (): boolean => isCoupTime(`2027-02-0${readCoup().councilDay ?? 6}T10:00:00`);
+
 /** The order of today, found or still hidden; null while the next one is not due. */
 export function dueOrder() {
   const { met, caught, caughtOn, found } = readCoup();
@@ -71,6 +74,6 @@ export function coupCall(): { text: string; answer: string } | null {
     return dueOrder() ? call(n.orders) : null;
   }
   if (!state.proofDone) return isNextDue(coupRules.proofAt) ? call(n.proof) : null;
-  if (!state.stormed) return isCoupTime(coupRules.councilAt) ? call(n.council) : null;
+  if (!state.stormed) return isCouncilTime() ? call(n.council) : null;
   return call(n.pin);
 }

@@ -7,7 +7,7 @@ import { questCase } from "../config/questCase";
 import { chapterTitle, questChapters } from "../config/questChapters";
 import { questCafe } from "../config/questCafe";
 import { coup, coupOrders, coupRules } from "../config/questCoup";
-import { dueOrder, isCoupOpen, isCoupTime, isNextDue } from "../lib/questCoup";
+import { dueOrder, isCouncilTime, isCoupOpen, isNextDue } from "../lib/questCoup";
 import { readCoup } from "../storage/questCoup";
 import { questCinema, withMovies } from "../config/questCinema";
 import { seatsText, starsText } from "../components/quest/CinemaSteps";
@@ -354,7 +354,7 @@ function coupTasks(): CaseTask[] {
     { id: "coup-riot", emoji: "🕯️", title: t.riot, text: met ? t.riotDone : t.riotText, done: met, go },
     { id: "coup-orders", emoji: "📜", title: t.orders, text: all ? t.ordersDone : !met ? t.ordersText : !dueOrder() ? t.ordersWait : dueOrder()!.found ? t.ordersText : t.ordersSearch, done: all, locked: !met, go },
     { id: "coup-proof", emoji: "📰", title: t.proof, text: proofDone ? t.proofDone : t.proofText, done: proofDone, locked: !all || !isNextDue(coupRules.proofAt), go },
-    { id: "coup-council", emoji: "🗺️", title: t.council, text: stormed ? t.councilDone : t.councilText, done: stormed, locked: !proofDone || !isCoupTime(coupRules.councilAt), go },
+    { id: "coup-council", emoji: "🗺️", title: t.council, text: stormed ? t.councilDone : t.councilText, done: stormed, locked: !proofDone || !isCouncilTime(), go },
     { id: "coup-pin", emoji: "📌", title: t.pin, text: pinned ? t.pinDone : t.pinText, done: pinned, locked: !stormed, go },
   ];
 }

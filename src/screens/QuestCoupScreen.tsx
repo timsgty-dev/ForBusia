@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Go } from "../components/quest/CafeSteps";
 import { MusicToggle } from "../components/quest/MusicToggle";
 import { ChalkSteps } from "../components/quest/ChalkSteps";
+import { FakePress } from "../components/quest/FakePress";
 import { LeafletHunt } from "../components/quest/LeafletHunt";
 import { PaintWall } from "../components/quest/PaintWall";
 import { PirateRadio } from "../components/quest/PirateRadio";
@@ -10,11 +11,11 @@ import { PapaTalk } from "../components/quest/PapaTalk";
 import { OrderScene } from "../components/quest/OrderScene";
 import { preloadRiotFilm, RiotFilm } from "../components/quest/lazyFilms";
 import { QuestBottomBar } from "../components/quest/QuestBottomBar";
-import { coup as t, coupOrders, coupProof, coupRules } from "../config/questCoup";
+import { coup as t, coupOrders, coupRules } from "../config/questCoup";
 import { gnomeFriends } from "../config/questGnomes";
 import { hrefFor, navigate } from "../hooks/useRoute";
 import { hintTimes, hintWait, takeHint } from "../lib/coupHints";
-import { gameDay, isCoupOpen, isCoupTime, isNextDue } from "../lib/questCoup";
+import { gameDay, isCouncilTime, isCoupOpen, isNextDue } from "../lib/questCoup";
 import { sfxChime, sfxRustle, sfxTap } from "../lib/sfx";
 import { readCoup, writeCoup, type CoupState } from "../storage/questCoup";
 import { readQuestDone } from "../storage/quest";
@@ -105,61 +106,16 @@ function OrderCard({ order, ally, onCaught }: { order: Order; ally: boolean; onC
   );
 }
 
-function Proof({ state, save }: { state: CoupState; save: Save }) {
-  const [refused, setRefused] = useState<number>();
-  const all = state.struck.length === coupProof.length;
+/** The council is played at a table together: she is warned, then asked once more. */
+function Meet({ onYes }: { onYes: () => void }) {
+  const [step, setStep] = useState(0);
+  if (!step) return <Go onClick={() => { sfxTap(); setStep(1); }}>{t.council.placed}</Go>;
   return (
-    <>
-      <div className="cp-paper">
-        <h2>{t.proof.title}</h2>
-        <p>{t.proof.lead}</p>
-        {coupProof.map((note, i) => {
-          const struck = state.struck.includes(i);
-          const [head, tail] = note.lie.split(note.word);
-          // the true line is not always the first
-          const lines = [
-            <button key="truth" type="button" disabled={struck} onClick={() => setRefused(i)}>
-              {note.truth}
-            </button>,
-            <button
-              key="lie"
-              type="button"
-              className={struck ? "is-struck" : ""}
-              disabled={struck}
-              onClick={() => {
-                sfxRustle();
-                setRefused(undefined);
-                save({ struck: [...state.struck, i] });
-              }}
-            >
-              {struck ? (
-                <>
-                  {head}
-                  <em>{note.word}</em>
-                  {tail}
-                </>
-              ) : (
-                note.lie
-              )}
-            </button>,
-          ];
-          return (
-            <article key={note.word}>
-              {i % 2 ? lines.reverse() : lines}
-              {refused === i ? <p className="cp-margin" role="status">{t.proof.reporter}</p> : null}
-            </article>
-          );
-        })}
-      </div>
-      {all ? (
-        <Card>
-          <p>{t.proof.found}</p>
-          <p className="cf-red">{coupProof.map((note) => note.word).join(" · ")}</p>
-          <p>{t.proof.end}</p>
-          <Go onClick={() => save({ proofDone: true })}>{t.proof.go}</Go>
-        </Card>
-      ) : null}
-    </>
+    <div className="cp-meet" role="alertdialog" aria-label={step === 1 ? t.council.meet : t.council.sure}>
+      <p key={step}>{step === 1 ? t.council.meet : t.council.sure}</p>
+      <Go onClick={() => { sfxTap(); if (step === 1) setStep(2); else onYes(); }}>{step === 1 ? t.council.meetGo : t.council.yes}</Go>
+      <Go quiet onClick={() => setStep(0)}>{t.council.later}</Go>
+    </div>
   );
 }
 
@@ -216,7 +172,7 @@ export function QuestCoupScreen() {
   const order = coupOrders.find((o) => !state.caught.includes(o.id));
   useEffect(() => {
     bodyRef.current?.scrollTo(0, 0);
-  }, [stage, order?.id]);
+  }, [stage, order?.id, state.proofStep]);
 
   if (!open) return null;
   // the order is not found yet, or the next one waits for the morning: the whole screen is the cellar
@@ -256,18 +212,18 @@ export function QuestCoupScreen() {
           <OrderCard key={order.id} order={order} ally={Boolean(state.ally)} onCaught={() => save({ caught: [...state.caught, order.id], caughtOn: gameDay() })} />
         ) : null}
 
-        {stage === "proof" && !quiet ? <Proof state={state} save={save} /> : null}
+        {stage === "proof" && !quiet ? <FakePress state={state} save={save} /> : null}
 
         {stage === "council" ? (
           <Card title={t.council.title}>
-            {isCoupTime(coupRules.councilAt) ? (
+            {isCouncilTime() ? (
               <>
                 <p>{t.council.text}</p>
                 <p className="cf-note">{t.council.sealed}</p>
-                <Go onClick={() => save({ placed: true })}>{t.council.placed}</Go>
+                <Meet onYes={() => save({ placed: true })} />
               </>
             ) : (
-              <p>{t.council.wait}</p>
+              <p>Совет будет {t.council.wait[state.councilDay ?? 6]}. Освободите вечер.</p>
             )}
           </Card>
         ) : null}

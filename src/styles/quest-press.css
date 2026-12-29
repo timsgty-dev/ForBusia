@@ -1,0 +1,64 @@
+/* The fake newspaper: the proof on an old desk in the cellar. */
+.fp-desk { display: grid; gap: 14px; justify-items: stretch; text-align: center; }
+.fp-say { margin: 0; color: #ffd9a0; font: 700 1.25rem/1.2 Caveat, "Segoe Print", cursive; }
+.fp-desk .os-btn { min-height: 48px; border: 0; border-radius: 10px; background: #8c1a22; color: #fff1d4; font: inherit; font-weight: 800; cursor: pointer; }
+
+.fp-fold { position: relative; justify-self: center; width: min(300px, 90%); height: 380px; border: 0; background: repeating-linear-gradient(#0000 0 12px, #4a392055 12px 14px) content-box, #e9dfc2; padding: 170px 22px 24px; box-shadow: 0 18px 40px #000c; cursor: pointer; perspective: 900px; }
+.fp-fold-head { position: absolute; inset: 24px 16px auto; color: #1e140c; font: 400 1.35rem/1.15 "Yeseva One", Georgia, serif; }
+.fp-fold-head small { display: block; margin-bottom: 8px; font: 700 0.66rem Georgia, serif; letter-spacing: 0.2em; text-transform: uppercase; }
+.fp-fold-head em { display: block; margin-top: 8px; padding-top: 6px; border-top: 3px double #1e140c; font: italic 0.72rem Georgia, serif; }
+.fp-fold i { position: absolute; left: 0; right: 0; height: 33.4%; background: linear-gradient(#d8cba6, #c6b68c); box-shadow: 0 4px 10px #0006; transition: transform 0.6s, opacity 0.2s 0.45s; backface-visibility: hidden; }
+.fp-fold i:first-of-type { top: 0; transform-origin: top; }
+.fp-fold i:last-of-type { bottom: 0; transform-origin: bottom; }
+.fp-fold.is-2 i:first-of-type, .fp-fold.is-3 i:first-of-type { transform: rotateX(105deg); opacity: 0; }
+.fp-fold.is-3 i:last-of-type { transform: rotateX(-105deg); opacity: 0; }
+
+.fp-paper { position: relative; display: grid; gap: 12px; padding: 18px 14px; border-radius: 2px; background: radial-gradient(120% 60% at 30% 0%, #fbf4de, #e4d6b0); color: #1e140c; box-shadow: 0 16px 34px #000b, inset 0 0 40px #8a6a3433; text-align: left; rotate: -0.4deg; }
+.fp-paper header { text-align: center; border-bottom: 4px double #1e140c; padding-bottom: 8px; }
+.fp-paper header small { display: block; font: 700 0.72rem Georgia, serif; letter-spacing: 0.22em; text-transform: uppercase; }
+.fp-paper header h2 { margin: 6px 0; color: #1e140c; font: 400 1.7rem/1.08 "Yeseva One", Georgia, serif; text-transform: uppercase; }
+.fp-paper header p { margin: 0; font: italic 0.8rem Georgia, serif; }
+.fp-stamp { position: absolute; top: 4px; right: 4px; padding: 2px 7px; border: 2px solid #b3131f99; border-radius: 4px; color: #b3131f99; font: 800 0.7rem Georgia, serif; rotate: 12deg; }
+.fp-paper section { display: grid; gap: 4px; border-bottom: 1px solid #1e140c55; padding-bottom: 10px; }
+.fp-paper h3 { margin: 0; font: 800 0.9rem Georgia, serif; text-transform: uppercase; }
+.fp-line { min-height: 44px; padding: 4px 2px; border: 0; background: none; color: inherit; font: 1rem/1.4 Georgia, serif; text-align: left; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.fp-line:disabled { cursor: default; }
+.fp-line.is-struck span { background: linear-gradient(#b3131f, #b3131f) 0 55% / 100% 2px no-repeat; box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: fp-ink 0.45s ease-out; }
+.fp-line em { display: inline-block; margin: 0 2px; font-style: normal; font-weight: 800; color: #000; rotate: -8deg; scale: 1.15; }
+.fp-margin { margin: 0; color: #b3131f; font: 700 1.2rem/1.1 Caveat, "Segoe Print", cursive; rotate: -1.5deg; }
+.fp-count { margin: 0; text-align: right; font: italic 0.8rem Georgia, serif; }
+@keyframes fp-ink { from { background-size: 0 2px; } }
+
+.fp-steps { position: fixed; inset: 0; z-index: 40; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px; background: #050302f2; color: #ffe2b4; text-align: center; animation: fp-dim 0.35s both; }
+.fp-steps h3 { margin: 0; font: 400 1.6rem "Yeseva One", Georgia, serif; }
+.fp-steps p { margin: 0; max-width: 300px; min-height: 3em; }
+.fp-door { position: relative; width: 240px; height: 26px; overflow: hidden; background: linear-gradient(#0000, #ffb45c); border-bottom: 3px solid #ffd9a0; }
+.fp-door b { position: absolute; bottom: 0; width: 34px; height: 22px; border-radius: 16px 16px 0 0; background: #050302; animation: fp-walk 3s linear infinite; }
+.fp-door b + b { animation-delay: 0.45s; }
+.fp-hand { width: 130px; height: 130px; border: 3px dashed #ffd9a088; border-radius: 50%; background: #2a1a10; font-size: 3.6rem; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fp-hand.is-held { border-style: solid; border-color: #ffd27a; background: #6e4a20; scale: 0.94; }
+@keyframes fp-walk { from { left: -40px; } to { left: 260px; } }
+@keyframes fp-dim { from { opacity: 0; } }
+
+.fp-stick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 108px; align-content: center; padding: 12px 8px; border-radius: 6px; border: 3px solid #b08d52; background: linear-gradient(#5a4a30, #2e2416); box-shadow: inset 0 8px 16px #000a; }
+.fp-stick i { width: 4px; height: 36px; background: #ffd27a; animation: fp-blink 1s steps(2) infinite; }
+.fp-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 22px 12px; border-radius: 10px; background: repeating-linear-gradient(90deg, #0000 0 68px, #0006 68px 70px), linear-gradient(#4a2e18, #24140a); box-shadow: 0 14px 30px #000a; }
+.fp-type { min-height: 46px; padding: 9px 12px; border: 0; border-radius: 4px; background: linear-gradient(150deg, #d6d3cc, #77736c 55%, #a5a199); box-shadow: 0 4px 0 #3a3732, 0 8px 12px #0008; color: #14120f; font: 800 1.05rem Georgia, serif; text-shadow: 0 1px 0 #ffffff66; cursor: pointer; }
+span.fp-type { display: grid; place-items: center; box-sizing: border-box; animation: fp-set 0.25s both; }
+.fp-tray .fp-type:nth-child(odd) { rotate: -4deg; }
+.fp-tray .fp-type:nth-child(even) { rotate: 3deg; }
+.fp-type:disabled { visibility: hidden; }
+.fp-type.is-wrong { animation: fp-no 0.35s; }
+.fp-type.is-next { outline: 3px solid #ffd27a; outline-offset: 3px; }
+.fp-message { margin: 0; padding: 16px 12px; border: 2px solid #b3131f; border-radius: 4px; background: #efe2c0; color: #7a0f18; font: 400 1.3rem/1.35 "Yeseva One", Georgia, serif; }
+@keyframes fp-set { from { translate: 0 -24px; opacity: 0; } }
+@keyframes fp-no { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+@keyframes fp-blink { 50% { opacity: 0; } }
+
+.fp-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fp-week button { display: grid; justify-items: center; min-height: 50px; padding: 4px 0; border: 1px solid #7a5a30; border-radius: 6px; background: #fff6e0; color: #33200f; font: 800 1.05rem Georgia, serif; cursor: pointer; }
+.fp-week small { font-size: 0.7rem; font-weight: 400; }
+.fp-week button:disabled { opacity: 0.4; cursor: default; }
+.fp-week button.is-print { border-color: #b3131f; border-width: 2px; }
+.fp-week button.is-on { background: #8c1a22; color: #fff1d4; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fp-steps, .fp-door b, .fp-stick i, .fp-type, .fp-line span, .fp-fold i { animation: none !important; transition: none; } }

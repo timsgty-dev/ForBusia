@@ -41,7 +41,7 @@ import { readCinema, writeCinema } from "../storage/questCinema";
 import { cafeEvents } from "../config/questCafe";
 import { readCafe, writeCafe } from "../storage/questCafe";
 import { isCafeOpen, keepCafeDate, openCafeEarly } from "./questCafe";
-import { coupOrders } from "../config/questCoup";
+import { coupOrders, coupProof } from "../config/questCoup";
 import { isCoupOpen, keepCoupDate, openCoupEarly } from "./questCoup";
 import { readCoup, writeCoup, type CoupState } from "../storage/questCoup";
 import { siege, siegeRules } from "../config/questSiege";
@@ -471,6 +471,18 @@ export const moments: Moment[] = [
       ),
     ];
   }),
+  ...["1. оттиск под дверью", "2. красная ручка", "3. кривые буквы", "4. срок и совет"].map((title, step) =>
+    coupMoment(
+      `proof-${step}`,
+      `${step + 11}. Газета ${title}`,
+      "/quest/perevorot",
+      () => ({
+        talk: "yes", ally: true, met: true, caught: coupOrders.map((o) => o.id), caughtOn: undefined,
+        proofStep: step, proofDone: false, struck: step > 1 ? coupProof.map((_, i) => i) : [],
+      }),
+      () => readCoup().caught.length === coupOrders.length && (readCoup().proofStep ?? 0) >= step,
+    ),
+  ),
 ];
 
 export const momentName = ({ chapter, title }: Moment) => `${chapter}: ${title}`;
