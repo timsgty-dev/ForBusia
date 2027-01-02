@@ -22,12 +22,11 @@ export const questCinema = {
   storageError: "Телефону не хватило места. Удали пару старых фото и попробуй снова.",
   photoError: "Не получилось открыть снимок. Попробуй ещё раз.",
 
-  /** Метки на карте: подходит любой из двух кинотеатров. Главное задание, фиолетовые. */
+  /** Метка на карте, главное задание, фиолетовая. 2.01.2027: сеансы на 4 и 5 января нашлись только в Multikino. */
   places: [
-    { id: "cinema-wroclavia", title: "Кино: Wroclavia", lat: 51.0957, lon: 17.0336, where: "Cinema City, Sucha 1" },
-    { id: "cinema-grunwaldzki", title: "Кино: Pasaż Grunwaldzki", lat: 51.1124, lon: 17.0597, where: "Helios, pl. Grunwaldzki 22" },
+    { id: "cinema-grunwaldzki", title: "Кино: Pasaż Grunwaldzki", lat: 51.1124, lon: 17.0597, where: "Multikino, pl. Grunwaldzki 22" },
   ],
-  cityTask: "{where}. Фильм из его правки, «{movie}». Подойдёт любой из двух кинотеатров.",
+  cityTask: "{where}. Фильм из его правки, «{movie}».",
   openPoster: "К афише",
 
   /** Афиша: первый экран главы. */

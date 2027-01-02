@@ -137,7 +137,7 @@ export function cityPoints(): City {
   }
 
   if (isCinemaOpen()) {
-    // the film is seen in one of them: both are done
+    // the film is seen: nothing left to do there
     const seen = Boolean(readCinema().tickets);
     for (const { id, title, lat, lon, where } of questCinema.places) {
       add(
